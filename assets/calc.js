@@ -21,7 +21,7 @@
   // ---------- 공통 판정 규칙
   const LONG = (s) => s >= 80 ? ['크게 저평가', 'ok'] : s >= 60 ? ['저평가', 'ok'] : s >= 40 ? ['적정', 'neu'] : s >= 20 ? ['고평가', 'warn'] : ['크게 고평가', 'bad'];
   const ULTRA = LONG;
-  const SHORT = LONG;
+  const SHORT = (s) => s >= 80 ? ['강한 상승세', 'ok'] : s >= 60 ? ['상승세', 'ok'] : s >= 40 ? ['중립', 'neu'] : s >= 20 ? ['하락세', 'warn'] : ['강한 하락세', 'bad'];
   const CHEAP = (s) => s >= 60 ? ['저평가', 'ok'] : s >= 40 ? ['적정', 'neu'] : ['고평가', 'bad'];
   MK.LONG = LONG; MK.ULTRA = ULTRA; MK.SHORT = SHORT;
   const devScore = (dev) => clip(50 - dev * 5 / 6);          // 기준 대비 ±60% → 0/100
@@ -299,7 +299,7 @@
   const G5 = [[0, 20, TONE.bad], [20, 40, TONE.warn], [40, 60, TONE.neu], [60, 80, okL], [80, 100, TONE.ok]];
   MK.LONG_GAUGE = (s) => gauge(G5, s, [['크게 고평가', 10], ['고평가', 30], ['적정', 50], ['저평가', 70], ['크게 저평가', 90]]);
   MK.ULTRA_GAUGE = (s) => gauge(G5, s, [['크게 고평가', 10], ['고평가', 30], ['적정', 50], ['저평가', 70], ['크게 저평가', 90]]);
-  MK.SHORT_GAUGE = MK.LONG_GAUGE;
+  MK.SHORT_GAUGE = (s) => gauge(G5, s, [['강한 하락세', 10], ['하락세', 30], ['중립', 50], ['상승세', 70], ['강한 상승세', 90]]);
   const lensLine = (h) => h.lenses.map((l) => `${l.title} ${l.score}점`).join(' · ');
   const cnt = (rows) => `유리 ${rows.filter((r) => r.tone === 'ok').length} · 중립 ${rows.filter((r) => r.tone === 'neu').length} · 불리 ${rows.filter((r) => r.tone !== 'ok' && r.tone !== 'neu').length}`;
   MK.cnt = cnt; MK.lensLine = lensLine;
@@ -311,7 +311,7 @@
       <div class="vc-big" style="color:${TONE[a.long.tone]}">${a.long.label}<small> ${a.long.score}점</small></div>
       <p class="vc-desc">${esc(opt.desc || a.headline || '')}</p>
       <div class="vc-rows">
-        <div class="vc-row"><div class="vc-h"><b>단기</b><span>몇 주~몇 달 · 추세와 영향 요인</span></div><div class="vc-v">${pill(`${a.short.label} · ${a.short.score}점`, a.short.tone)}${MK.SHORT_GAUGE(a.short.score)}<p class="vc-why">${a.short.rows.length}개 요인 중 ${cnt(a.short.rows)}</p></div></div>
+        <div class="vc-row"><div class="vc-h"><b>단기</b><span>몇 주~몇 달 · 추세와 영향 요인${a.inv ? ' · 채권 가격 기준' : ''}</span></div><div class="vc-v">${pill(`${a.short.label} · ${a.short.score}점`, a.short.tone)}${MK.SHORT_GAUGE(a.short.score)}<p class="vc-why">${a.short.rows.length}개 요인 중 ${cnt(a.short.rows)}</p></div></div>
         <div class="vc-row"><div class="vc-h"><b>장기</b><span>3~5년 · 최근 5년 기준</span></div><div class="vc-v">${pill(`${a.long.label} · ${a.long.score}점`, a.long.tone)}${MK.LONG_GAUGE(a.long.score)}<p class="vc-why">${esc(lensLine(a.long))}</p></div></div>
         <div class="vc-row"><div class="vc-h"><b>초장기</b><span>10~15년 · 최근 ${LR.WINDOW}년 기준</span></div><div class="vc-v">${pill(`${a.ultra.label} · ${a.ultra.score}점`, a.ultra.tone)}${MK.ULTRA_GAUGE(a.ultra.score)}<p class="vc-why">${esc(lensLine(a.ultra))}</p></div></div>
       </div>
@@ -330,7 +330,7 @@
         <div class="jt-w"><table><thead><tr><th>관점</th><th>지표</th><th>지금 · 기준</th><th>판정</th></tr></thead><tbody>${hz(a.long)}</tbody></table></div></div>
       <div class="jt-sec"><div class="jt-h"><h3>초장기 <small>10~15년 · 최근 ${LR.WINDOW}년 기준${a.chart && a.chart.kind === 'mean' ? '' : ' · 가격은 로그 추세'}</small></h3>${pill(`${a.ultra.label} · ${a.ultra.score}점`, a.ultra.tone)}</div>
         <div class="jt-w"><table><thead><tr><th>관점</th><th>지표</th><th>지금 · 기준</th><th>판정</th></tr></thead><tbody>${hz(a.ultra)}</tbody></table></div></div>
-      <p class="mut">점수는 0~100이고 50이 보통, 높을수록 지금 사기에 유리(싼 쪽)해요. 단기·장기·초장기 모두 20점 간격 5단계: 0~20 크게 고평가 · 20~40 고평가 · 40~60 적정 · 60~80 저평가 · 80~100 크게 저평가. 장기·초장기 점수 = 가격 위치와 현실 지표 점수의 평균. 단기 점수 = 요인별 유리 100 · 중립 50 · 불리 0의 평균(유리한 요인이 많을수록 지금 사기 좋은 쪽).</p>
+      <p class="mut">점수는 0~100이고 50이 보통, 높을수록 지금 사기에 유리(싼 쪽)해요. 장기·초장기 모두 20점 간격 5단계: 0~20 크게 고평가 · 20~40 고평가 · 40~60 적정 · 60~80 저평가 · 80~100 크게 저평가. 장기·초장기 점수 = 가격 위치와 현실 지표 점수의 평균. 단기는 같은 20점 간격으로 강한 하락세 · 하락세 · 중립 · 상승세 · 강한 상승세(채권은 채권 가격 기준). 단기 점수 = 요인별 유리 100 · 중립 50 · 불리 0의 평균.</p>
     </section>`;
   };
   MK.chart = (host, a, opt) => {
