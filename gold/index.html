@@ -111,9 +111,11 @@ footer { color: var(--muted); font-size: 12px; text-align: center; }
     <p class="take" id="take">불러오는 중…</p>
   </header>
 
-  <div id="vc"></div>
+  <div id="mk"></div>
+  <h2 class="ref-h">참고자료</h2>
 
-  <section class="card lt" id="longterm">
+
+  <section class="card lt" id="longterm" hidden>
     <div class="lt-top"><div><h2>3년 장기 판단 근거</h2><p class="cap">반전 시점은 빼고 '지금 얼마나 싼가'만 봅니다 · 바닥은 미리 알 수 없어요</p></div><span class="lt-pill" id="lt-pill">—</span></div>
     <div class="lt-grid">
       <div><h3 class="lt-ok">장기적으로 유리한 점</h3><ul id="lt-plus"></ul></div>
@@ -122,7 +124,7 @@ footer { color: var(--muted); font-size: 12px; text-align: center; }
     <p class="lt-note" id="lt-note"></p>
   </section>
 
-  <section id="lr"></section>
+  <section id="lr" hidden></section>
 
   <section class="card">
     <h2>지표별 판정</h2>
@@ -460,13 +462,7 @@ load();
 </script>
 <script>
 (function () {
-  const CFG = (a, c) => ({ title: `초장기 관점 · ${'최근 ' + c.win + '년'} 추세 대비`, sub: `${c.start}년 이후 연평균 금값의 로그 추세(매년 같은 비율로 오르는 선)와 비교`, log: true, color: 'var(--accent)', what: '평균 금값', refLabel: `${c.start}년~ 추세선 (연 ${(c.cagr * 100).toFixed(1)}%)`, explain: `지금 금값은 최근 ${c.win}년 추세선(연 ${(c.cagr * 100).toFixed(1)}% 상승)이 가리키는 $${Math.round(c.base).toLocaleString('en-US')}보다 ${Math.abs(Math.round(a.ultra.dev))}% ${a.ultra.dev >= 0 ? '높아요' : '낮아요'}. 최근 고점에서 많이 내려왔어도 장기 평균 상승 속도로 보면 아직 비싼 편이에요. 기간을 어떻게 잡느냐에 따라 숫자가 꽤 달라져서 아래에 기간별 결과도 같이 보여 드려요.`, method: '연평균 가격의 로그 추세(평균 상승률)와 지금 가격의 차이' });
-  MK.load(['gold']).then((D) => {
-    const a = MK.compute(D, ['gold'])[0];
-    MK.card(document.getElementById('vc'), a);
-    const u = a.ultra, c = u && u.calc, host = document.getElementById('lr');
-    if (host && c && c.rows) LR.box(host, Object.assign({ dev: u.dev, rows: c.rows, ref: c.ref, cur: c.cur, source: c.source, start: c.start, win: c.win, sens: u.sens }, CFG(a, c)));
-  }).catch((e) => console.error(e));
+  MK.page(document.getElementById('mk'), ['gold']).catch((e) => console.error(e));
 })();
 </script>
 </body>

@@ -80,9 +80,11 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
     <p class="bv-muted" data-draw="updated"></p>
   </header>
 
-  <div id="vc"></div>
+  <div id="mk"></div>
+  <h2 class="ref-h">참고자료</h2>
 
-  <section class="bv-card" id="verdict">
+
+  <section class="bv-card" id="verdict" hidden>
     <div class="bv-muted">오늘의 판정 (UTXO 손실 비율 기준)</div>
     <div class="bv-verdict-label" data-draw="zoneBig">—</div>
     <p class="bv-verdict-desc" data-draw="zoneDesc">—</p>
@@ -127,7 +129,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
     <p class="bv-muted">2016년부터 표시합니다. 2024년 11월 20일부터는 매일, 그 전은 주 1회 값입니다. 출처: CoinGlass '수익 상태 UTXO 비율'(손실 비율 = 100% − 수익 비율). 가격이 빈 날은 가격선을 건너뜁니다.</p>
   </section>
 
-  <section id="lr"></section>
+  <section id="lr" hidden></section>
 
   <section class="bv-card" id="explain">
     <h2 class="bv-h2">이게 무슨 뜻이에요? (쉽게)</h2>
@@ -385,13 +387,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 </script>
 <script>
 (function () {
-  const CFG = (a, c) => ({ title: '초장기 관점 · 파워 법칙 추세 대비', sub: '비트코인 탄생(2009년) 이후 시간과 가격의 장기 관계(로그-로그 추세)', log: true, color: 'var(--series-0)', what: '가격', refLabel: '장기 추세선', explain: `장기 추세선이 가리키는 지금 가격은 약 $${Math.round(a.ultra.fair).toLocaleString('en-US')}인데, 실제 가격은 그보다 ${Math.abs(Math.round(a.ultra.dev))}% 낮아요. 2013년 이후 가격이 이 추세선보다 이만큼 아래에 있던 때는 큰 하락장 바닥 근처뿐이었어요. 다만 이 추세가 앞으로도 이어진다는 보장은 없어요.`, method: '2013년 이후 주 1회 가격으로 그은 로그-로그 추세' });
-  MK.load(['btc']).then((D) => {
-    const a = MK.compute(D, ['btc'])[0];
-    MK.card(document.getElementById('vc'), a);
-    const u = a.ultra, c = u && u.calc, host = document.getElementById('lr');
-    if (host && c && c.rows) LR.box(host, Object.assign({ dev: u.dev, rows: c.rows, ref: c.ref, cur: c.cur, source: c.source, start: c.start, win: c.win, sens: u.sens }, CFG(a, c)));
-  }).catch((e) => console.error(e));
+  MK.page(document.getElementById('mk'), ['btc']).catch((e) => console.error(e));
 })();
 </script>
 </body>

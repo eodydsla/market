@@ -536,5 +536,11 @@
   "month": "2026-10",
   "unit": "십억 달러",
   "source": "FRED M2SL"
+ },
+ "gdp": {
+  "value": 33056.203,
+  "quarter": "2026-Q3",
+  "unit": "십억 달러 (연율)",
+  "source": "FRED GDP"
  }
 }

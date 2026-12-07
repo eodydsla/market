@@ -48,3 +48,4 @@ nav.tabs a { border-bottom: 0 !important; margin-bottom: 0 !important; border-ra
 nav.tabs a[aria-current="page"] { background: var(--site-fg); color: var(--site-bg) !important; }
 .ranges { border-radius: 12px !important; }
 .ranges button { border-radius: 8px !important; }
+[hidden]{display:none!important}

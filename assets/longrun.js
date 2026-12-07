@@ -70,7 +70,7 @@
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
 
   // 자산별 초장기 계산 — 기본 20년 창(window). 첫 화면과 각 페이지가 같은 숫자를 쓰도록 한곳에.
-  LR.WINDOW = 20;
+  LR.WINDOW = 15;
   LR.WINDOWS = [10, 15, 20, 30, 0]; // 0 = 데이터 전체
   const startOf = (date, win, floor) => Math.max(floor || 0, win ? new Date(date).getUTCFullYear() - win : 0);
   const trendCalc = (rows, now, date, win, floor) => { const s0 = startOf(date, win, floor), use = rows.filter((r) => r[0] >= s0), f = LR.fitLog(use), t = LR.yearFrac(date), base = f.at(t);
@@ -89,6 +89,8 @@
   };
   // S&P 500 ÷ 미국 M2: 지금 비율이 기간 평균보다 얼마나 높은가 (+면 비쌈)
   LR.spM2 = (L, spNow, m2Now, scale, win = LR.WINDOW) => { const m = new Map(L.series.us_m2.rows), y1 = new Date().getUTCFullYear(), use = L.series.us_share.rows.filter((r) => m.has(r[0]) && (!win || r[0] >= y1 - win)).map((r) => r[1] * scale / m.get(r[0])), avg = use.reduce((a, b) => a + b, 0) / use.length, cur = spNow / m2Now; return { avg, cur, dev: (cur / avg - 1) * 100 }; };
+  // S&P 500 ÷ 미국 명목 GDP (버핏 지표와 같은 생각, KOSPI의 시가총액/GDP에 해당)
+  LR.spGDP = (L, spNow, gdpNow, scale, win = LR.WINDOW) => { const m = new Map(L.series.us_gdp.rows), y1 = new Date().getUTCFullYear(), use = L.series.us_share.rows.filter((r) => m.has(r[0]) && (!win || r[0] >= y1 - win)).map((r) => r[1] * scale / m.get(r[0])), avg = use.reduce((a, b) => a + b, 0) / use.length, cur = spNow / gdpNow; return { avg, cur, dev: (cur / avg - 1) * 100 }; };
   // 기간별 민감도: [{win, start, dev, label, tone}]
   LR.sens = (fn) => LR.WINDOWS.map((w) => { const c = fn(w), v = LR.verdict(c.dev); return { win: w, start: c.start, dev: c.dev, label: v[0], tone: v[1], cagr: c.cagr, base: c.base }; });
   // 비트코인: 2009-01-03(제네시스) 이후 일수와 가격의 로그-로그 추세(파워 법칙)

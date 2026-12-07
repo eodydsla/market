@@ -188,7 +188,9 @@ footer a{color:inherit}
     </div>
   </header>
 
-  <div id="vc"></div>
+  <div id="mk"></div>
+  <h2 class="ref-h">참고자료</h2>
+
 
   <nav class="tabs" aria-label="지표">
     <a href="#summary" data-tab="summary">종합분석</a>
@@ -209,14 +211,14 @@ footer a{color:inherit}
 
   <!-- 0. 종합분석 -->
   <section class="view" id="v-summary" hidden>
-    <section class="ltv" id="ltv">
+    <section class="ltv" id="ltv" hidden>
       <div class="ltk">중장기 판단 · KOSPI 밸류에이션</div>
       <div class="vrow"><span class="chip big neu" id="ltChip">불러오는 중</span><span class="adate" id="ltCount"></span><span class="chip neu" id="ltFx" hidden></span><span class="chip neu" id="ltFwd" hidden></span></div>
       <div class="adate" id="ltBasis"></div>
       <p class="headline" id="ltText"></p>
       <div class="ltitems" id="ltItems"></div>
     </section>
-    <section id="lr"></section>
+    <section id="lr" hidden></section>
     <section class="panel">
       <div class="ph"><h2>핵심 지표</h2><div class="legend">KOSPI 방향을 가장 직접 보여 주는 지표만 골랐습니다</div></div>
       <div class="core" id="core"><div class="empty">핵심 지표를 불러오는 중입니다.</div></div>
@@ -1366,13 +1368,7 @@ ${SRC.wrap}
 
 <script>
 (function () {
-  const CFG = (a, c) => ({ title: `초장기 관점 · 최근 ${c.win}년 추세 대비`, sub: `${c.start}년 이후 OECD 한국 주가지수(KOSPI 수준으로 환산)의 로그 추세와 비교`, log: true, color: 'var(--us)', what: 'KOSPI (환산)', refLabel: `${c.start}년~ 추세선 (연 ${(c.cagr * 100).toFixed(1)}%)`, explain: `지금 KOSPI는 최근 ${c.win}년 추세선(연 ${(c.cagr * 100).toFixed(1)}% 상승)이 가리키는 ${Math.round(c.base).toLocaleString('ko-KR')}보다 ${Math.abs(Math.round(a.ultra.dev))}% ${a.ultra.dev >= 0 ? '높아요' : '낮아요'}. 2011~2020년 박스권 동안 추세가 완만했던 만큼, 최근 급등이 추세보다 크게 앞서 있어요. 종합분석의 시가총액/GDP·시가총액/M2 판단(고평가)과 같은 방향이에요.`, method: '연평균 지수의 로그 추세(평균 상승률)와 지금 지수의 차이' });
-  MK.load(['kospi']).then((D) => {
-    const a = MK.compute(D, ['kospi'])[0];
-    MK.card(document.getElementById('vc'), a);
-    const u = a.ultra, c = u && u.calc, host = document.getElementById('lr');
-    if (host && c && c.rows) LR.box(host, Object.assign({ dev: u.dev, rows: c.rows, ref: c.ref, cur: c.cur, source: c.source, start: c.start, win: c.win, sens: u.sens }, CFG(a, c)));
-  }).catch((e) => console.error(e));
+  MK.page(document.getElementById('mk'), ['kospi']).catch((e) => console.error(e));
 })();
 </script>
 </body></html>

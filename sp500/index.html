@@ -74,9 +74,11 @@ details li { line-height: 1.7; font-size: 14px; }
     <p class="sub">미국 대표 500개 기업 지수 · 이익 대비 가격(PER), 금리 대비 매력, 수십 년 평균과 비교 · 데이터 <span id="upd">—</span></p>
   </header>
 
-  <div id="vc"></div>
+  <div id="mk"></div>
+  <h2 class="ref-h">참고자료</h2>
 
-  <section class="card" id="longterm">
+
+  <section class="card" id="longterm" hidden>
     <div class="lt-top"><div><h2>3년 장기 판단 근거 · 이익 대비 얼마나 싼가</h2><p class="cap">앞으로 12개월 예상 이익 기준 PER과, 같은 돈을 미국 국채에 넣었을 때와 비교합니다</p></div><span class="pill big" id="lt-pill">—</span></div>
     <div class="comps">
       <div class="comp"><div class="n">선행 PER · 10년 평균 대비</div><div class="v" id="c1">—</div><div class="s" id="c1s"></div><div class="bar"><i id="c1b"></i></div></div>
@@ -91,7 +93,7 @@ details li { line-height: 1.7; font-size: 14px; }
     <p class="note" id="lt-note"></p>
   </section>
 
-  <section id="lr"></section>
+  <section id="lr" hidden></section>
 
   <section class="kpis">
     <div class="card kpi"><div class="l">S&amp;P 500</div><div class="v" id="k1">—</div><div class="s" id="k1s"></div></div>
@@ -146,7 +148,7 @@ details li { line-height: 1.7; font-size: 14px; }
     const pe = D.fwd_pe, ey = 100 / pe.value, erp = y10 != null ? ey - y10 : null;
     const s1 = clip(50 + (pe.avg10 / pe.value - 1) * 250), s2 = erp == null ? 50 : clip(erp / 4 * 100), s3 = clip(-dd / 30 * 100);
     const sc0 = D.annual_avg['2025'] / L.series.us_share.rows.find((r) => r[0] === 2025)[1], M2 = D.m2 ? LR.spM2(L, close, D.m2.value, sc0) : null, s4 = M2 ? clip(50 - M2.dev * 5 / 3) : 50;
-    const score = MK.spScore(pe, erp, M2, dd);
+    const score = Math.round((s1 + s2 + s3 + s4) / 4);
     const lv = score >= 60 ? ['매력 높음', 'ok'] : score >= 40 ? ['매력 있음', 'ok'] : score >= 20 ? ['보통', 'neu'] : ['매력 낮음', 'bad'];
     pill('lt-pill', `${lv[0]} · ${score}점`, lv[1]);
     $('c1').textContent = `${pe.value.toFixed(1)}배`; $('c1s').textContent = `${pe.asOf} · 10년 평균 ${pe.avg10}배 · 5년 ${pe.avg5}배 · 25년 ${pe.avg25}배`; $('c1b').style.width = s1 + '%';
@@ -222,11 +224,7 @@ details li { line-height: 1.7; font-size: 14px; }
 </script>
 <script>
 (function () {
-  
-  MK.load(['sp500']).then((D) => {
-    const a = MK.compute(D, ['sp500'])[0];
-    MK.card(document.getElementById('vc'), a);
-  }).catch((e) => console.error(e));
+  MK.page(document.getElementById('mk'), ['sp500']).catch((e) => console.error(e));
 })();
 </script>
 </body>

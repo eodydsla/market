@@ -74,9 +74,11 @@ details li { line-height: 1.7; font-size: 14px; }
     <p class="sub">원화로 달러를 사는 입장에서 봅니다 · 원/달러는 한국은행 매매기준율(일별) · 데이터 <span id="upd">—</span></p>
   </header>
 
-  <div id="vc"></div>
+  <div id="mk"></div>
+  <h2 class="ref-h">참고자료</h2>
 
-  <section class="card" id="longterm">
+
+  <section class="card" id="longterm" hidden>
     <div class="lt-top"><div><h2>3년 장기 판단 근거 · 달러가 얼마나 싼가</h2><p class="cap">반전 시점은 빼고 지금 가격 수준만 봅니다 · 바닥은 미리 알 수 없어요</p></div><span class="pill big" id="lt-pill">—</span></div>
     <div class="comps">
       <div class="comp"><div class="n">2017년 이후 원/달러 위치</div><div class="v" id="c1">—</div><div class="s" id="c1s"></div><div class="bar"><i id="c1b"></i></div></div>
@@ -90,7 +92,7 @@ details li { line-height: 1.7; font-size: 14px; }
     <p class="note" id="lt-note"></p>
   </section>
 
-  <section id="lr"></section>
+  <section id="lr" hidden></section>
 
   <section class="kpis">
     <div class="card kpi"><div class="l">원/달러</div><div class="v" id="k1">—</div><div class="s" id="k1s"></div></div>
@@ -226,13 +228,7 @@ details li { line-height: 1.7; font-size: 14px; }
 </script>
 <script>
 (function () {
-  const CFG = (a, c) => ({ title: `초장기 관점 · 최근 ${c.win}년 평균 대비`, sub: `${c.start}년 이후 연평균 원/달러와 비교`, log: false, color: 'var(--usd)', what: '평균 원/달러', refLabel: `${c.start}년~ 평균 ${Math.round(c.base).toLocaleString('ko-KR')}원`, fmt: (v) => Math.round(v).toLocaleString('ko-KR'), explain: `지금 원/달러는 최근 ${c.win}년 평균(${Math.round(c.base).toLocaleString('ko-KR')}원)보다 ${Math.abs(Math.round(a.ultra.dev))}% ${a.ultra.dev >= 0 ? '높아요. 달러가 장기 평균으로 싼 편은 아니에요' : '낮아요. 달러가 장기 평균보다 싼 편이에요'}. 2022년 이후 1,300원대 이상이 이어져 평균 자체가 올라가는 중일 수 있어요.`, method: '연평균 원/달러의 기간 평균과 지금 환율의 차이' });
-  MK.load(['usd']).then((D) => {
-    const a = MK.compute(D, ['usd'])[0];
-    MK.card(document.getElementById('vc'), a);
-    const u = a.ultra, c = u && u.calc, host = document.getElementById('lr');
-    if (host && c && c.rows) LR.box(host, Object.assign({ dev: u.dev, rows: c.rows, ref: c.ref, cur: c.cur, source: c.source, start: c.start, win: c.win, sens: u.sens }, CFG(a, c)));
-  }).catch((e) => console.error(e));
+  MK.page(document.getElementById('mk'), ['usd']).catch((e) => console.error(e));
 })();
 </script>
 </body>
