@@ -26,6 +26,9 @@
   MK.LONG = LONG; MK.ULTRA = ULTRA; MK.SHORT = SHORT;
   const devScore = (dev) => clip(50 - dev * 5 / 6);          // 기준 대비 ±60% → 0/100
   const ratioScore = (dev) => clip(50 - dev * 5 / 3);        // 기준 대비 ±30% → 0/100
+  const T5 = (pts, now, date) => { const tn = LR.yearFrac(date), use = pts.filter((p) => p[0] >= tn - MK.LONG_YEARS && p[0] <= tn && p[1] > 0), f = LR.fitLog(use), base = f.at(tn); return { dev: (now / base - 1) * 100, base, cagr: f.cagr }; };
+  const trendRow = (t, fmt) => R('최근 5년 로그 추세선 대비', `${sg(t.dev)}%`, `5년 추세 연 ${sg(t.cagr * 100, 1)}% · 추세가 ${fmt(t.base)}`, devScore(t.dev), '5년 동안의 평균 상승 흐름보다 위인지 아래인지');
+  const meanRow = (now, avg, txt, score, note) => R('최근 5년 평균 대비', txt, `5년 평균 ${avg}`, score, note);
   const toneScore = { ok: 100, neu: 50, warn: 0, bad: 0 };
   const S = (name, value, tone, note) => ({ name, value, tone, verdict: tone === 'ok' ? '유리' : tone === 'neu' ? '중립' : '불리', note });
   const R = (name, value, base, score, note) => { const c = CHEAP(score); return { name, value, base, score: Math.round(score), verdict: c[0], tone: c[1], note }; };
@@ -77,7 +80,7 @@
     const gm = (yrs) => m2Now ? ratioVs(D.L.series.gold.rows, D.L.series.us_m2.rows, 1, price, m2Now, yrs) : null;
     const g5 = gm(MK.LONG_YEARS), g15 = gm(LR.WINDOW);
     const long = horizon([
-      lens('price', [R('사상 최고가 대비', `${sg(dd)}%`, '최고 $5,594.8 (2026-01-29)', clip(-dd / 40 * 100), '40% 빠지면 100점')]),
+      lens('price', [trendRow(T5(D.L.series.gold.rows.map((r) => [r[0] + 0.5, r[1]]).concat([[LR.yearFrac(H[0].month + '-01') + H.length / 24, mean(H.map((r) => r.gold_close))]]), price, asOf), (v) => usd(v))]),
       lens('real', [g5 && R('금값 ÷ 미국 M2 통화량', `5년 평균 대비 ${sg(g5.dev)}%`, '풀린 돈에 비해 금값 위치', ratioScore(g5.dev)),
         R('실질금리 (금을 들고 있는 비용)', ry.display, '0%면 100점 · 2.5% 이상이면 0점', clip(100 - ry.value / 2.5 * 100), '실질금리가 높으면 이자 없는 금에 부담')].filter(Boolean))], LONG);
     const pc = LR.calc.gold(D.L, price, asOf);
@@ -105,7 +108,7 @@
     const p5 = since(P, LP.d, MK.LONG_YEARS), ath = Math.max(...p5.map((r) => r.p)), athR = p5.find((r) => r.p === ath), dd = (LP.p / ath - 1) * 100;
     const lossScore = loss <= 55 ? clip(loss / 55 * 60) : clip(60 + (loss - 55) / 15 * 40);
     const long = horizon([
-      lens('price', [R('5년 최고가 대비', `${sg(dd)}%`, `최고 ${usd(ath)} (${athR.d})`, clip(-dd / 80 * 100), '80% 빠지면 100점')]),
+      lens('price', [trendRow(T5(P.map((r) => [LR.yearFrac(r.d), r.p]), LP.p, LP.d), (v) => usd(v))]),
       lens('real', [R('UTXO 손실 비율 (보유자 단가 대비)', `${loss.toFixed(1)}%`, '55% 이상이면 역사적 바닥권', lossScore, '보유 물량 중 산 가격보다 싸게 들고 있는 비율')])], LONG);
     const pw = LR.btcPower(P.map((r) => [r.d, r.p])), fair = pw.fair(LP.d), dev = (LP.p / fair - 1) * 100;
     const all = rows.filter((r) => r[0] >= `${YEAR - LR.WINDOW}`).map((r) => parseFloat(r[1])), lp = pct(all, loss);
@@ -132,7 +135,7 @@
     const vt = (t) => t === 'ok' ? 80 : t === 'bad' ? 15 : 50;
     const valRows = (v.items || []).map((r) => R(r.name, String(r.value || '').replace(/\s*\(.*\)$/, ''), r.base || '', vt(r.tone)));
     const long = horizon([
-      lens('price', [R('5년 최고점 대비', `${sg(dd, 1)}%`, `최고 ${f(hi)}`, clip(-dd / 30 * 100), '30% 빠지면 100점')]),
+      lens('price', [trendRow(T5(mon.map((r) => [LR.yearFrac(r.d), r.c]), LK.c, LK.d), f)]),
       lens('real', valRows.length ? valRows : [R('밸류에이션', '—', '', 50)])], LONG);
     const yr = {}; for (const r of mon) (yr[+r.d.slice(0, 4)] = yr[+r.d.slice(0, 4)] || []).push(r.c);
     const oe = new Map(D.L.series.kr_share.rows), ratios = Object.entries(yr).filter(([y, x]) => x.length === 12 && oe.has(+y)).map(([y, x]) => mean(x) / oe.get(+y)), scale = ratios.length ? mean(ratios) : 20;
@@ -164,7 +167,7 @@
     const rv = (yrs) => ({ g: P.gdp ? ratioVs(D.L.series.us_share.rows, D.L.series.us_gdp.rows, sc, close, P.gdp.value, yrs) : null, m: P.m2 ? ratioVs(D.L.series.us_share.rows, D.L.series.us_m2.rows, sc, close, P.m2.value, yrs) : null });
     const r5 = rv(MK.LONG_YEARS), r15 = rv(LR.WINDOW);
     const long = horizon([
-      lens('price', [R('최고점 대비', `${sg(dd, 1)}%`, `최고 ${rec.value.toLocaleString('en-US')} (${rec.date})`, clip(-dd / 30 * 100), '30% 빠지면 100점')]),
+      lens('price', [trendRow(T5(M.map((r) => [LR.yearFrac(r[0] + '-15'), r[1]]), close, P.asOf), (v) => Math.round(v).toLocaleString('en-US'))]),
       lens('real', [r5.g && R('지수 ÷ 미국 명목 GDP', `5년 평균 대비 ${sg(r5.g.dev)}%`, `GDP ${Math.round(P.gdp.value).toLocaleString('en-US')}십억 달러 (${P.gdp.quarter})`, ratioScore(r5.g.dev), '경제 규모에 비해 주가 위치'),
         r5.m && R('지수 ÷ 미국 M2 통화량', `5년 평균 대비 ${sg(r5.m.dev)}%`, `M2 ${Math.round(P.m2.value).toLocaleString('en-US')}십억 달러 (${P.m2.month})`, ratioScore(r5.m.dev), '풀린 돈에 비해 주가 위치'),
         R('선행 PER (이익 대비)', `${pe.value}배`, `10년 평균 ${pe.avg10}배 (${pe.asOf})`, clip(50 + (pe.avg10 / pe.value - 1) * 250), '앞으로 12개월 예상 이익 기준')].filter(Boolean))], LONG);
@@ -196,7 +199,7 @@
     const Rr = (St.reer || {}).kr || {}, rk = Object.keys(Rr).filter((k) => /^\d{4}-\d{2}$/.test(k)).sort(), rk5 = rk.filter((k) => k >= `${YEAR - MK.LONG_YEARS}`), reL = Rr[rk[rk.length - 1]], re5 = mean(rk5.map((k) => Rr[k])), reAll = mean(rk.map((k) => Rr[k]));
     const reDev5 = (reL / re5 - 1) * 100, reDevAll = (reL / reAll - 1) * 100;
     const long = horizon([
-      lens('price', [R('원/달러 · 최근 5년 범위 안 위치', `${won(L.usd)}원`, `5년 범위 ${won(mn)}~${won(mx)}원 · 평균 ${won(avg5)}원`, clip((mx - L.usd) / (mx - mn) * 100), '5년 최저면 100점, 최고면 0점')]),
+      lens('price', [meanRow(L.usd, won(avg5) + '원', `${won(L.usd)}원 (${sg((L.usd / avg5 - 1) * 100, 1)}%)`, devScore((L.usd / avg5 - 1) * 200), `환율은 오르는 자산이 아니라 평균과 비교 · 5년 범위 ${won(mn)}~${won(mx)}원`)]),
       lens('real', [R('원화 실질가치 (BIS 실질실효환율)', `${reL.toFixed(1)}`, `5년 평균 ${re5.toFixed(1)} 대비 ${sg(reDev5, 1)}%`, clip(50 + reDev5 * 5), '원화가 실질적으로 강할수록 달러가 쌈')])], LONG);
     const pc = LR.calc.usdkrw(D.L, L.usd, L.d);
     const ultra = horizon([
@@ -223,7 +226,7 @@
       fed && S('연준 금리 기대', fed.display, fed.score < 0 ? 'warn' : fed.score > 0 ? 'ok' : 'neu', '인하 기대가 커지면 채권에 유리'),
       bei && S('기대인플레이션 (10년 BEI)', bei.display, bei.score > 0 ? 'warn' : bei.score < 0 ? 'ok' : 'neu', '물가 기대가 오르면 장기채에 불리')].filter(Boolean);
     const long = horizon([
-      lens('price', [R('30년 금리 · 최근 5년 중 위치', `${c.y.toFixed(2)}%`, `5년 평균 ${c.avg5.toFixed(2)}% · 지금보다 낮았던 날 ${Math.round(c.p5)}%`, c.p5, '금리가 높을수록 채권이 쌈')]),
+      lens('price', [meanRow(c.y, c.avg5.toFixed(2) + '%', `${c.y.toFixed(2)}% (${sg((c.y - c.avg5) * 100)}bp)`, clip(50 + (c.y - c.avg5) * 25), '금리가 평균보다 높을수록 채권이 쌈 · 1%p 높으면 75점')]),
       lens('real', [ry && R('실질금리 (물가 뺀 금리, 10년 TIPS)', ry.display, '2.5% 이상이면 100점', clip(ry.value / 2.5 * 100), '물가를 빼고도 이자가 높을수록 채권이 쌈')].filter(Boolean))], LONG);
     const pc = LR.calc.us30(D.L, c.y, c.L.d);
     const rs = D.L.series.us_real10.rows.filter((r) => r[0] >= YEAR - LR.WINDOW), rAvg = mean(rs.map((r) => r[1]));
@@ -245,7 +248,7 @@
       S('경기 방향 (선행지수 순환변동치)', `${lei.toFixed(1)} (${lm[lm.length - 1]}, 전월 ${leiP.toFixed(1)})`, lei < leiP ? 'ok' : lei > leiP ? 'warn' : 'neu', lei < leiP ? '경기가 꺾이면 금리 하락에 유리' : '경기가 좋아지면 금리가 내려가기 어려움'),
       S('미국 30년 금리 흐름', `${us.y.toFixed(2)}% · ${us.tt[0]}`, us.tt[1], '미국 장기금리가 한국 장기금리를 끌고 가는 경향')];
     const long = horizon([
-      lens('price', [R('30년 금리 · 최근 5년 중 위치', `${c.y.toFixed(3)}%`, `5년 평균 ${c.avg5.toFixed(2)}% · 지금보다 낮았던 날 ${Math.round(c.p5)}%`, c.p5, '금리가 높을수록 채권이 쌈')]),
+      lens('price', [meanRow(c.y, c.avg5.toFixed(2) + '%', `${c.y.toFixed(3)}% (${sg((c.y - c.avg5) * 100)}bp)`, clip(50 + (c.y - c.avg5) * 25), '금리가 평균보다 높을수록 채권이 쌈 · 1%p 높으면 75점')]),
       lens('real', [R('경기 수준 (선행지수 순환변동치)', lei.toFixed(1), '100 = 추세 · 높을수록 금리가 내려가기 어려움', clip(50 - (lei - 100) * 12.5), '경기가 추세보다 강하면 장기채에 불리')])], LONG);
     const pc = LR.calc.kr30(D.L, c.y, c.L.d), leis = lm.map((m) => KR[m].lei);
     const ultra = horizon([
