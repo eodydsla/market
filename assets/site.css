@@ -1,7 +1,7 @@
 /* 마켓 데일리 체크 — 모든 페이지 공통 스타일 (각 페이지 스타일 뒤에 불러옴) */
 :root {
   --site-bg: #f5f6f8; --site-panel: #ffffff; --site-line: #dce0e7; --site-fg: #16191f; --site-muted: #5e6573;
-  --site-gold: #b8860b; --site-btc: #e07a10; --site-kospi: #3b4bc8;
+  --site-gold: #b8860b; --site-btc: #e07a10; --site-kospi: #3b4bc8; --site-usd: #17845f; --site-bond: #8a4fbf;
   --site-radius: 16px;
   --site-shadow: 0 1px 2px rgba(20,25,35,.04), 0 8px 24px rgba(20,25,35,.06);
   --site-font: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
@@ -10,7 +10,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root { --site-bg: #0e1115; --site-panel: #161a20; --site-line: #2a303a; --site-fg: #e7eaf0; --site-muted: #98a0ae;
-    --site-gold: #e3bb4f; --site-btc: #f39a3c; --site-kospi: #8c98ff;
+    --site-gold: #e3bb4f; --site-btc: #f39a3c; --site-kospi: #8c98ff; --site-usd: #4fc79a; --site-bond: #c79bf2;
     --site-shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25); }
 }
 body { font-family: var(--site-font) !important; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
@@ -19,7 +19,7 @@ body { font-family: var(--site-font) !important; -webkit-font-smoothing: antiali
 .site-nav { position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--site-bg) 85%, transparent); -webkit-backdrop-filter: saturate(1.4) blur(12px); backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid var(--site-line); }
 .site-nav .in { max-width: 1160px; margin: 0 auto; padding: 0 24px; height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .site-nav .brand { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; color: var(--site-fg); text-decoration: none; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
-.site-nav .brand i { width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(135deg, var(--site-gold), var(--site-btc) 55%, var(--site-kospi)); display: inline-block; }
+.site-nav .brand i { width: 22px; height: 22px; border-radius: 7px; background: conic-gradient(var(--site-gold) 0 20%, var(--site-btc) 0 40%, var(--site-kospi) 0 60%, var(--site-usd) 0 80%, var(--site-bond) 0); display: inline-block; }
 .site-nav .links { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .site-nav .links a { position: relative; display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: var(--site-muted); text-decoration: none; padding: 8px 12px; border-radius: 10px; white-space: nowrap; }
 .site-nav .links a:hover { color: var(--site-fg); background: color-mix(in srgb, var(--site-line) 55%, transparent); }

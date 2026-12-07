@@ -171,7 +171,7 @@ footer a{color:inherit}
 </style>
 
 <link rel="stylesheet" href="../assets/site.css">
-<div class="site-nav"><div class="in"><a class="brand" href="../"><i></i><span>마켓 데일리 체크</span></a><nav class="links" aria-label="대시보드"><a href="../gold/" style="--c:var(--site-gold)"><span class="d"></span>금</a><a href="../btc/" style="--c:var(--site-btc)"><span class="d"></span>비트코인</a><a href="../kospi/" style="--c:var(--site-kospi)" aria-current="page"><span class="d"></span>KOSPI</a></nav></div></div>
+<div class="site-nav"><div class="in"><a class="brand" href="../"><i></i><span>마켓 데일리 체크</span></a><nav class="links" aria-label="대시보드"><a href="../gold/" style="--c:var(--site-gold)"><span class="d"></span>금</a><a href="../btc/" style="--c:var(--site-btc)"><span class="d"></span>비트코인</a><a href="../kospi/" style="--c:var(--site-kospi)" aria-current="page"><span class="d"></span>KOSPI</a><a href="../usd/" style="--c:var(--site-usd)"><span class="d"></span>달러</a><a href="../bond/" style="--c:var(--site-bond)"><span class="d"></span>채권</a></nav></div></div>
 <div class="wrap">
   <header>
     <div>
@@ -191,9 +191,8 @@ footer a{color:inherit}
     <a href="#cycle" data-tab="cycle">경기</a>
     <a href="#market" data-tab="market">증시·유동성</a>
     <a href="#val" data-tab="val">PBR·PER 밴드</a>
-    <a href="#fx" data-tab="fx">환율</a>
-    <a href="#rates" data-tab="rates">한·미 30년 금리차</a>
-    <a href="#curve" data-tab="curve">미국 장단기 금리차</a>
+    <a href="../usd/">환율 → 달러</a>
+    <a href="../bond/">금리 → 채권</a>
   </nav>
 
   <div class="ph" style="margin:0" id="rangeBar">
@@ -578,6 +577,7 @@ footer a{color:inherit}
   try{ const r = localStorage.getItem('range3'); if(r!==null) range = +r; }catch(e){}
   const h0 = location.hash.slice(1);
   if(TABS[h0]) tab = h0; else { try{ const t=localStorage.getItem('tab'); if(TABS[t]) tab=t; }catch(e){} }
+  if(['fx','rates','curve'].includes(tab)) tab='summary';
 
   const fmt = (v,n) => v==null||isNaN(v) ? '–' : v.toFixed(n);
   const comma = (v,n) => v==null||isNaN(v) ? '–' : v.toLocaleString('ko-KR',{minimumFractionDigits:n,maximumFractionDigits:n});
@@ -1313,7 +1313,7 @@ ${SRC.wrap}
   }
   function setTab(t){ if(!TABS[t]||t===tab) return; tab=t; try{localStorage.setItem('tab',t);}catch(e){} render(); }
 
-  document.querySelectorAll('nav.tabs a').forEach(a=>a.addEventListener('click',e=>{ e.preventDefault(); setTab(a.dataset.tab); try{ history.replaceState(null,'','#'+a.dataset.tab); }catch(_){} }));
+  document.querySelectorAll('nav.tabs a[data-tab]').forEach(a=>a.addEventListener('click',e=>{ e.preventDefault(); setTab(a.dataset.tab); try{ history.replaceState(null,'','#'+a.dataset.tab); }catch(_){} }));
   addEventListener('hashchange',()=>setTab(location.hash.slice(1)));
   document.querySelectorAll('.ranges button').forEach(b=>{
     b.setAttribute('aria-pressed', String(+b.dataset.r===range));
