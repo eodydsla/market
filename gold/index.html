@@ -9,18 +9,18 @@
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
 <style>
 :root {
-  --fg: #1d1b16; --muted: #6b665c; --bg: #faf8f3; --panel: #ffffff; --line: #e6e1d6;
+  --fg: #16191f; --muted: #5e6573; --bg: #f5f6f8; --panel: #ffffff; --line: #dce0e7;
   --ok: #2f7d4f; --bad: #b4412f; --warn: #b7791f; --neutral: #8a857a;
-  --accent: #b8860b; --accent2: #3b6ea5; --grid: #eeeae1; --axis: #cfc8b8;
+  --accent: #b8860b; --accent2: #3b6ea5; --grid: #eceef2; --axis: #c4c9d2;
   --radius: 12px;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --fg: #ece8df; --muted: #a39d90; --bg: #1b1a17; --panel: #22201c; --line: #37342d;
+    --fg: #e7eaf0; --muted: #98a0ae; --bg: #0e1115; --panel: #161a20; --line: #2a303a;
     --ok: #5fb383; --bad: #e07a66; --warn: #e0a84f; --neutral: #9a958a;
-    --accent: #e0b84f; --accent2: #7aa7d9; --grid: #2e2b25; --axis: #4a463d;
+    --accent: #e0b84f; --accent2: #7aa7d9; --grid: #20252d; --axis: #3a414d;
   }
-  body { background: #171613; }
+  body { background: #0e1115; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; line-height: 1.5; }
@@ -90,6 +90,13 @@ details ul { padding-left: 18px; }
 .bt-item .sub { color: var(--muted); font-size: 12px; }
 .bt-item .sc { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 footer { color: var(--muted); font-size: 12px; text-align: center; }
+.lt-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.lt h2 { margin: 0; }
+.lt-pill { font-size: 18px; font-weight: 700; padding: 6px 16px; border-radius: 999px; background: color-mix(in srgb, var(--tone, var(--neutral)) 14%, transparent); color: var(--tone, var(--neutral)); white-space: nowrap; }
+.lt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 24px; margin-top: 12px; }
+.lt h3 { font-size: 14px; margin: 0 0 6px; } .lt-ok { color: var(--ok); } .lt-bad { color: var(--bad); }
+.lt ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.65; }
+.lt-note { font-size: 13px; color: var(--muted); margin: 12px 0 0; line-height: 1.6; }
 </style>
 </head>
 <body>
@@ -99,6 +106,15 @@ footer { color: var(--muted); font-size: 12px; text-align: center; }
     <p class="sub">주요 지표 12개를 하나씩 '매수 유리 / 중립 / 매수 불리'로 판정하고, 종합 점수는 참고로 보여줍니다 · 기준일 <span id="asof">—</span> · 매일 아침 갱신</p>
     <p class="take" id="take">불러오는 중…</p>
   </header>
+
+  <section class="card lt" id="longterm">
+    <div class="lt-top"><div><h2>3년 장기 관점</h2><p class="cap">반전 시점은 빼고 '지금 얼마나 싼가'만 봅니다 · 바닥은 미리 알 수 없어요</p></div><span class="lt-pill" id="lt-pill">—</span></div>
+    <div class="lt-grid">
+      <div><h3 class="lt-ok">장기적으로 유리한 점</h3><ul id="lt-plus"></ul></div>
+      <div><h3 class="lt-bad">부담·위험</h3><ul id="lt-minus"></ul></div>
+    </div>
+    <p class="lt-note" id="lt-note"></p>
+  </section>
 
   <section class="card">
     <h2>지표별 판정</h2>
@@ -403,6 +419,36 @@ async function load() {
   }
 }
 load();
+</script>
+<script>
+(function () {
+  const get = (f) => fetch('data/' + f + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
+  const el = (id) => document.getElementById(id);
+  const li = (ul, items) => { el(ul).replaceChildren(...items.filter(Boolean).map((t) => { const x = document.createElement('li'); x.textContent = t; return x; })); };
+  Promise.all([get('bottom.json'), get('indicators.json')]).then(([bot, ind]) => {
+    const B = bot.rows || [], I = ind.rows || [];
+    const by = (arr, id) => arr.find((r) => r.id === id) || {};
+    const wavg = (g) => { const r = B.filter((x) => x.group === g), w = r.reduce((s, x) => s + x.weight, 0); return w ? Math.round(r.reduce((s, x) => s + x.weight * x.score, 0) / w) : null; };
+    const E = wavg('극단도'), T = wavg('반전 신호');
+    const lv = E >= 60 ? ['매력 높음', 'var(--ok)'] : E >= 40 ? ['매력 있음', 'var(--ok)'] : E >= 20 ? ['보통', 'var(--neutral)'] : ['매력 낮음', 'var(--bad)'];
+    const pill = el('lt-pill'); pill.textContent = lv[0]; pill.style.setProperty('--tone', lv[1]);
+    const dd = by(B, 'drawdown'), ry = by(I, 'real_yield'), cb = by(I, 'cb'), etf = by(I, 'etf'), dxy = by(I, 'dxy'), krw = by(I, 'usdkrw');
+    li('lt-plus', [
+      dd.display && `가격이 사상 최고가($5,594.8)보다 ${dd.display.replace('−', '')} 낮아요. 비관 극단도 ${E}/100.`,
+      cb.display && `중앙은행 매수가 이어지고 있어요: ${cb.display}.`,
+      ry.display && `실질금리 ${ry.display}는 오랜만의 최고 수준이라, 3년 안에 내려오기만 해도 금에는 순풍이 돼요.`,
+      krw.display && krw.score > 0 && `원/달러가 ${krw.display}까지 내려와 원화가 강해요. 원화로 사기엔 국내 금값이 상대적으로 싸요.`
+    ]);
+    li('lt-minus', [
+      ry.display && `실질금리가 높게 유지되면 이자 없는 금을 들고 있는 기회비용이 계속 커요.`,
+      dxy.display && dxy.score < 0 && `달러 강세(${dxy.display})가 이어지고 있어요.`,
+      etf.display && etf.score < 0 && `투자 자금이 빠지고 있어요(GLD ${etf.display}).`,
+      `반전 신호는 ${T}/100으로 아직 하락 추세예요. 싸다고 곧바로 오르진 않아요.`,
+      '2011년 고점 뒤에는 2015년까지 약 45% 떨어지며 몇 년간 약세가 이어진 적도 있어요.'
+    ]);
+    el('lt-note').textContent = `장기 판정은 비관 극단도(고점 대비 하락폭, 달러·실질금리 과열, 자금 이탈, 공포지수)만으로 정해요: 60 이상 매력 높음 · 40~60 매력 있음 · 20~40 보통 · 20 미만 매력 낮음. 이런 구간에서 장기 투자자들은 한 번에 사기보다 몇 달에 걸쳐 나눠 사는 경우가 많아요. 참고용이며 투자 권유가 아닙니다.`;
+  }).catch(() => { el('lt-note').textContent = '장기 관점 데이터를 불러오지 못했습니다.'; });
+})();
 </script>
 </body>
 </html>
