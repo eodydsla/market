@@ -129,7 +129,7 @@
     const m50 = maOf(K, 'c', 50), m200 = maOf(K, 'c', 200), tt = trendTone(LK.c, m50, m200, true), f = (x) => Math.round(x).toLocaleString('ko-KR');
     const fM = keys.filter((k) => k.startsWith('M-')).sort().reverse().map((k) => St.assess[k].forecast).find((x) => x && x.rows);
     const shortRows = [S('KOSPI 추세 (50·200일선)', `${f(LK.c)} · 50일선 ${m50 ? f(m50) : '—'} · 200일선 ${m200 ? f(m200) : '—'}`, tt[1], tt[0])]
-      .concat(fM ? fM.rows.slice(0, 6).map((r) => S(r.name, String(r.value || '').replace(/\s*\(.*\)$/, ''), r.tone === 'ok' ? 'ok' : r.tone === 'bad' ? 'warn' : 'neu', r.verdict)) : []);
+      .concat(fM ? fM.rows.filter((r) => r.name !== '수출액').slice(0, 6).map((r) => S(r.name, String(r.value || '').replace(/\s*\(.*\)$/, ''), r.tone === 'ok' ? 'ok' : r.tone === 'bad' ? 'warn' : 'neu', r.verdict)) : []);
     const mon = Object.entries((St.macro || {}).kr || {}).filter(([m, x]) => /^\d{4}-\d{2}$/.test(m) && x && typeof x.kospi === 'number').map(([m, x]) => ({ d: m + '-28', c: x.kospi }));
     const ser = mon.concat(K).sort((p, q) => (p.d < q.d ? -1 : 1)), s5 = since(ser, LK.d, MK.LONG_YEARS), hi = Math.max(...s5.map((r) => r.c)), dd = (LK.c / hi - 1) * 100;
     const vt = (t) => t === 'ok' ? 80 : t === 'bad' ? 15 : 50;
