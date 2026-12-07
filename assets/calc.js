@@ -278,11 +278,11 @@
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pill = (t, tone, cls) => `<span class="${cls || 'vc-pill'}" style="--tone:${TONE[tone] || TONE.neu}">${esc(t)}</span>`;
   MK.pill = pill; MK.esc = esc;
-  const gauge = (segs, pos, ticks) => `<div class="vc-g">${segs.map((s) => `<span style="left:${s[0]}%;width:${s[1] - s[0]}%;background:${s[2]}"></span>`).join('')}<b style="left:${Math.max(0, Math.min(100, pos))}%"></b></div><div class="vc-t">${ticks.map((t) => `<span>${t}</span>`).join('')}</div>`;
+  const gauge = (segs, pos, ticks) => `<div class="vc-g">${segs.map((s) => `<span style="left:${s[0]}%;width:${s[1] - s[0]}%;background:${s[2]}"></span>`).join('')}<b style="left:${Math.max(0, Math.min(100, pos))}%"></b></div><div class="vc-t">${ticks.map((t) => `<span style="left:${t[1]}%">${t[0]}</span>`).join('')}</div>`;
   const okL = 'color-mix(in srgb, ' + TONE.ok + ' 55%, transparent)';
-  MK.LONG_GAUGE = (s) => gauge([[0, 20, TONE.bad], [20, 40, TONE.neu], [40, 60, okL], [60, 100, TONE.ok]], s, ['매력 낮음', '보통', '매력 있음', '매력 높음']);
-  MK.ULTRA_GAUGE = (s) => gauge([[0, 30, TONE.bad], [30, 45, TONE.warn], [45, 55, TONE.neu], [55, 70, okL], [70, 100, TONE.ok]], s, ['크게 고평가', '적정', '크게 저평가']);
-  MK.SHORT_GAUGE = (s) => gauge([[0, 35, TONE.warn], [35, 65, TONE.neu], [65, 100, TONE.ok]], s, ['단기 비우호', '혼조', '단기 우호']);
+  MK.LONG_GAUGE = (s) => gauge([[0, 20, TONE.bad], [20, 40, TONE.neu], [40, 60, okL], [60, 100, TONE.ok]], s, [['매력 낮음', 10], ['보통', 30], ['매력 있음', 50], ['매력 높음', 80]]);
+  MK.ULTRA_GAUGE = (s) => gauge([[0, 30, TONE.bad], [30, 45, TONE.warn], [45, 55, TONE.neu], [55, 70, okL], [70, 100, TONE.ok]], s, [['크게 고평가', 15], ['고평가', 37.5], ['적정', 50], ['저평가', 62.5], ['크게 저평가', 85]]);
+  MK.SHORT_GAUGE = (s) => gauge([[0, 35, TONE.warn], [35, 65, TONE.neu], [65, 100, TONE.ok]], s, [['단기 비우호', 17.5], ['혼조', 50], ['단기 우호', 82.5]]);
   const lensLine = (h) => h.lenses.map((l) => `${l.title} ${l.score}점`).join(' · ');
   const cnt = (rows) => `유리 ${rows.filter((r) => r.tone === 'ok').length} · 중립 ${rows.filter((r) => r.tone === 'neu').length} · 불리 ${rows.filter((r) => r.tone !== 'ok' && r.tone !== 'neu').length}`;
   MK.cnt = cnt; MK.lensLine = lensLine;
@@ -354,7 +354,7 @@
   .jt-pill{font-size:12.5px;padding:3px 10px}
   .vc-g{position:relative;height:12px;border-radius:999px;background:var(--track,#eceef2);margin:12px 0 4px;max-width:640px}.vc-g span{position:absolute;top:0;bottom:0;opacity:.8}.vc-g span:first-child{border-radius:999px 0 0 999px}.vc-g span:nth-last-child(2){border-radius:0 999px 999px 0}
   .vc-g b{position:absolute;top:-6px;width:5px;height:24px;border-radius:3px;background:var(--fg,#16191f);transform:translateX(-2.5px);box-shadow:0 0 0 2px var(--panel,#fff)}
-  .vc-t{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted,#5e6573);max-width:640px}
+  .vc-t{position:relative;height:16px;font-size:11.5px;color:var(--muted,#5e6573);max-width:640px}.vc-t span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
   .vc-why{font-size:13px;color:var(--muted,#5e6573);margin:6px 0 0}
   .vc-note{font-size:12.5px;color:var(--muted,#5e6573);margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--track,#eceef2);line-height:1.6}
   .jt h2{font-size:19px;margin:0 0 4px}.jt h2 small{font-size:14px;color:var(--muted,#5e6573);font-weight:500}.jt-sec{margin-top:16px}.jt-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
@@ -364,7 +364,7 @@
   .jt td.lens{background:var(--track,#eceef2);width:96px}.jt td.lens b{display:block}.jt td.lens span{font-size:12px;color:var(--muted,#5e6573)}
   .jt p.mut{margin:12px 0 0}
   .ref-h{font-size:14px;font-weight:700;color:var(--muted,#5e6573);margin:34px 0 4px;display:flex;align-items:center;gap:10px}.ref-h::after{content:"";flex:1;height:1px;background:var(--line,#dce0e7)}
-  @media (max-width:640px){.vc-row{grid-template-columns:1fr;gap:6px}.vc,.jt{padding:18px 14px 14px}}`;
+  @media (max-width:640px){.vc-t{font-size:10.5px}.vc-t span:nth-child(2):nth-last-child(4),.vc-t span:nth-child(4):nth-last-child(2){display:none}.vc-row{grid-template-columns:1fr;gap:6px}.vc,.jt{padding:18px 14px 14px}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   window.MK = MK;
 })();
