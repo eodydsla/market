@@ -260,13 +260,21 @@
       S('1개월 금리 변화', c.ch == null ? '—' : `${sg(c.ch)}bp`, c.ch == null ? 'neu' : c.ch > 10 ? 'warn' : c.ch < -10 ? 'ok' : 'neu', '30년물은 금리 1%p에 가격이 약 15% 안팎 움직여요'),
       S('경기 방향 (선행지수 순환변동치)', `${lei.toFixed(1)} (${lm[lm.length - 1]}, 전월 ${leiP.toFixed(1)})`, lei < leiP ? 'ok' : lei > leiP ? 'warn' : 'neu', lei < leiP ? '경기가 꺾이면 금리 하락에 유리' : '경기가 좋아지면 금리가 내려가기 어려움'),
       S('미국 30년 금리 흐름', `${us.y.toFixed(2)}% · ${us.tt[0]}`, us.tt[1], '미국 장기금리가 한국 장기금리를 끌고 가는 경향')];
+    const NW = D.L.now || {}, cpiNow = NW.kr_cpi_yoy, baseNow = NW.kr_base, CP = new Map(D.L.series.kr_cpi.rows), BS = new Map(D.L.series.kr_base.rows);
+    const hist = D.L.series.kr30.rows.filter((r) => CP.has(r[0]) && CP.has(r[0] - 1)).map((r) => ({ y: r[0], real: r[1] - (CP.get(r[0]) / CP.get(r[0] - 1) - 1) * 100, sp: BS.has(r[0]) ? r[1] - BS.get(r[0]) : null }));
+    const krReal = (yrs) => { const h = hist.filter((r) => r.y >= YEAR - yrs), from = h[0].y, out = [];
+      if (cpiNow) { const real = c.y - cpiNow.value, avg = mean(h.map((r) => r.real));
+        out.push(R('실질금리 (30년 금리 − 물가 상승률)', `${real.toFixed(2)}%`, `물가 ${cpiNow.value}% (${cpiNow.month}) · ${from}년~ 평균 ${avg.toFixed(2)}%`, clip(50 + (real - avg) * 25), '물가를 빼고도 받는 이자가 평균보다 많을수록 쌈 · 1%p 높으면 75점')); }
+      if (baseNow) { const sp = c.y - baseNow.value, hs = h.filter((r) => r.sp != null), avg = mean(hs.map((r) => r.sp));
+        out.push(R('기준금리 대비 가산 폭 (30년 − 기준금리)', `${sg(sp, 2)}%p`, `기준금리 ${baseNow.value}% (${baseNow.month}) · ${hs[0].y}년~ 평균 ${sg(avg, 2)}%p`, clip(50 + (sp - avg) * 25), '장기로 묶는 대가를 평균보다 많이 받을수록 쌈')); }
+      return out.length ? out : [R('현실 지표', '—', '', 50)]; };
     const long = horizon([
       lens('price', [meanRow(c.y, c.avg5.toFixed(2) + '%', `${c.y.toFixed(3)}% (${sg((c.y - c.avg5) * 100)}bp)`, clip(50 + (c.y - c.avg5) * 25), '금리가 평균보다 높을수록 채권이 쌈 · 1%p 높으면 75점')]),
-      lens('real', [R('경기 수준 (선행지수 순환변동치)', lei.toFixed(1), '100 = 추세 · 높을수록 금리가 내려가기 어려움', clip(50 - (lei - 100) * 12.5), '경기가 추세보다 강하면 장기채에 불리')])], LONG);
-    const pc = LR.calc.kr30(D.L, c.y, c.L.d), leis = lm.map((m) => KR[m].lei);
+      lens('real', krReal(MK.LONG_YEARS))], LONG);
+    const pc = LR.calc.kr30(D.L, c.y, c.L.d);
     const ultra = horizon([
       lens('price', [R(`${pc.start}년(첫 발행)~ 평균 금리 대비`, `${c.y.toFixed(3)}%`, `평균 ${pc.base.toFixed(2)}%`, clip(50 + (c.y - pc.base) * 25), '30년물은 2012년에 처음 나와 15년이 안 돼요')]),
-      lens('real', [R(`경기 수준 · ${lm[0].slice(0, 4)}년~ 중 위치`, lei.toFixed(1), `${lm[0].slice(0, 4)}년~ 평균 ${mean(leis).toFixed(1)}`, clip(100 - pct(leis, lei)), '선행지수 자료가 2017년부터라 그 기간과 비교')])], ULTRA);
+      lens('real', krReal(LR.WINDOW))], ULTRA);
     return { id: 'bond_kr', name: '한국채 30년', tenor: '장기채 · 30년물', href: 'bond/', asOf: c.L.d, price: c.y, chart: pc, sens: LR.sens((w) => LR.calc.kr30(D.L, c.y, c.L.d, w)), inv: true,
       now: { text: `${c.y.toFixed(3)}%`, sub: `한국 30년 국고채 · ${kDate(c.L.d)}` },
       short: shortOf(shortRows), long, ultra,
