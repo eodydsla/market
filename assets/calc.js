@@ -61,9 +61,9 @@
     const n = (k) => want.has(k);
     const store = (n('kospi') || n('usd') || n('bond') || n('sp500')) ? get('kospi/data/store.json').catch(() => null) : Promise.resolve(null);
     const goldF = (n('gold') || n('bond') || n('usd') || n('sp500') || n('btc')) ? Promise.all(['indicators', 'bottom', 'history', 'brief'].map((f) => get(`gold/data/${f}.json`))).catch(() => null) : Promise.resolve(null);
-    const btcF = n('btc') ? get('btc/data/loss_history.csv', 'text').catch(() => null) : Promise.resolve(null);
+    const btcF = n('btc') ? Promise.all([get('btc/data/loss_history.csv', 'text'), get('btc/data/onchain.json').catch(() => null)]).catch(() => null) : Promise.resolve(null);
     const spF = (n('sp500') || n('gold') || n('btc') || n('bond')) ? get('sp500/data/sp500.json').catch(() => null) : Promise.resolve(null);
-    return Promise.all([LR.load(), store, goldF, btcF, spF]).then(([L, St, G, B, SP]) => ({ L, S: St, G: G && { ind: G[0], bot: G[1], hist: G[2], brief: G[3] }, B, SP }));
+    return Promise.all([LR.load(), store, goldF, btcF, spF]).then(([L, St, G, B, SP]) => ({ L, S: St, G: G && { ind: G[0], bot: G[1], hist: G[2], brief: G[3] }, B: B && B[0], OC: B && B[1], SP }));
   };
   const gRow = (D, id) => D.G && (D.G.ind.rows || []).find((r) => r.id === id);
 
@@ -91,13 +91,12 @@
     const long = horizon([
       lens('price', [trendRow(T5(D.L.series.gold.rows.map((r) => [r[0] + 0.5, r[1]]).concat([[LR.yearFrac(H[0].month + '-01') + H.length / 24, mean(H.map((r) => r.gold_close))]]), price, asOf), (v) => usd(v))]),
       lens('real', [g5 && R('금값 ÷ 미국 M2 통화량', `5년 평균 대비 ${sg(g5.dev)}%`, '풀린 돈에 비해 금값 위치', ratioScore(g5.dev)),
-        R('실질금리 (금을 들고 있는 비용)', ry.display, '0%면 100점 · 2.5% 이상이면 0점', clip(100 - ry.value / 2.5 * 100), '실질금리가 높으면 이자 없는 금에 부담'), cbRow].filter(Boolean))], LONG);
+        cbRow].filter(Boolean))], LONG);
     const pc = LR.calc.gold(D.L, price, asOf);
     const rAvgG = (mean(D.L.series.us_real10.rows.filter((r) => r[0] >= YEAR - 10).map((r) => r[1])) + mean(D.L.series.us_real10.rows.filter((r) => r[0] >= YEAR - 15).map((r) => r[1]))) / 2;
     const ultra = horizon([
       lens('price', [trendU(U2((w) => LR.calc.gold(D.L, price, asOf, w)), (v) => usd(v))]),
-      lens('real', [g15 && R('금값 ÷ 미국 M2 통화량', `10~15년 평균 대비 ${sg(g15.dev)}%`, `10년 ${sg(g10.dev)}% · 15년 ${sg(g15r.dev)}%의 평균 · 풀린 돈에 비해 금값 위치`, ratioScore(g15.dev)), cbRow,
-        R('실질금리 · 최근 10~15년 평균 대비', ry.display, `10년·15년 평균의 평균 ${rAvgG.toFixed(2)}%`, clip(50 - (ry.value - rAvgG) * 25), '실질금리가 평균보다 높으면 이자 없는 금에 부담')].filter(Boolean))], ULTRA);
+      lens('real', [g15 && R('금값 ÷ 미국 M2 통화량', `10~15년 평균 대비 ${sg(g15.dev)}%`, `10년 ${sg(g10.dev)}% · 15년 ${sg(g15r.dev)}%의 평균 · 풀린 돈에 비해 금값 위치`, ratioScore(g15.dev)), cbRow].filter(Boolean))], ULTRA);
     return { id: 'gold', name: '금', href: 'gold/', asOf, price, chart: pc, sens: LR.sens((w) => LR.calc.gold(D.L, price, asOf, w)),
       now: { text: usd(price, 1), sub: `사상 최고가 대비 ${sg(dd)}%` },
       short: shortOf(shortRows), long, ultra,
@@ -125,16 +124,21 @@
     const p5 = since(P, LP.d, MK.LONG_YEARS), ath = Math.max(...p5.map((r) => r.p)), athR = p5.find((r) => r.p === ath), dd = (LP.p / ath - 1) * 100;
     const byY = {}; for (const r of P) (byY[+r.d.slice(0, 4)] = byY[+r.d.slice(0, 4)] || []).push(r.p);
     const bm = D.SP && D.SP.m2 ? ratioVs(Object.entries(byY).filter(([y]) => +y < YEAR).map(([y, x]) => [+y, mean(x)]), D.L.series.us_m2.rows, 1, LP.p, D.SP.m2.value, MK.LONG_YEARS) : null;
+    const P14 = P.filter((r) => r.d >= new Date(new Date(LP.d).getTime() - 1400 * 864e5).toISOString().slice(0, 10)), wkB = {};
+    for (const r of P14) { const k = Math.floor(new Date(r.d).getTime() / (7 * 864e5)); (wkB[k] = wkB[k] || []).push(r.p); }
+    const w200 = Object.keys(wkB).length >= 150 ? mean(Object.values(wkB).map(mean)) : null, wRatio = w200 ? LP.p / w200 : null;
+    const wRow = w200 && R('200주 이동평균 대비', `${wRatio.toFixed(2)}배`, `200주 평균 약 ${usd(w200)} · 역대 바닥은 대개 1배 근처, 고점은 3~5배`, clip(100 - (wRatio - 0.8) / 2.2 * 100), '약 4년(반감기 한 바퀴) 평균 가격과 비교');
+    const mv = D.OC && D.OC.mvrv, mvRow = mv && R('MVRV (시가총액 ÷ 실현가치)', `${mv.value}`, `${mv.date} · 실현가격 약 ${usd(LP.p / mv.value)} · 1 아래면 전체 보유자가 평균 손실`, clip(100 - (mv.value - 0.8) / 2.7 * 100), '역대 바닥 1 안팎 · 고점 3.5 이상 · 1이면 93점, 2면 56점');
     const lossScore = loss <= 55 ? clip(loss / 55 * 60) : clip(60 + (loss - 55) / 15 * 40);
     const long = horizon([
       lens('price', [trendRow(T5(P.map((r) => [LR.yearFrac(r.d), r.p]), LP.p, LP.d), (v) => usd(v))]),
-      lens('real', [R('UTXO 손실 비율 (보유자 단가 대비)', `${loss.toFixed(1)}%`, '55% 이상이면 역사적 바닥권', lossScore, '보유 물량 중 산 가격보다 싸게 들고 있는 비율')]
-        .concat(bm ? [R('비트코인 ÷ 미국 M2 통화량', `5년 평균 대비 ${sg(bm.dev)}%`, `M2 ${Math.round(D.SP.m2.value).toLocaleString('en-US')}십억 달러 (${D.SP.m2.month})`, ratioScore(bm.dev / 2), '풀린 돈에 비해 가격 위치 · 변동이 커서 ±60%를 0/100점으로')] : []))], LONG);
+      lens('real', [mvRow, wRow].filter(Boolean).concat([R('UTXO 손실 비율 (보유자 단가 대비)', `${loss.toFixed(1)}%`, '55% 이상이면 역사적 바닥권', lossScore, '보유 물량 중 산 가격보다 싸게 들고 있는 비율')]
+        .concat(bm ? [R('비트코인 ÷ 미국 M2 통화량', `5년 평균 대비 ${sg(bm.dev)}%`, `M2 ${Math.round(D.SP.m2.value).toLocaleString('en-US')}십억 달러 (${D.SP.m2.month})`, ratioScore(bm.dev / 2), '풀린 돈에 비해 가격 위치 · 변동이 커서 ±60%를 0/100점으로')] : [])))], LONG);
     const pw = LR.btcPower(P.map((r) => [r.d, r.p])), fair = pw.fair(LP.d), dev = (LP.p / fair - 1) * 100;
     const all = rows.filter((r) => r[0] >= `${YEAR - LR.WINDOW}`).map((r) => parseFloat(r[1])), lp = pct(all, loss);
     const ultra = horizon([
       lens('price', [R('장기 로그 추세선(파워 법칙) 대비', `${sg(dev)}%`, `추세가 약 ${usd(fair)} · 2013년~ 가격으로 그은 선`, devScore(dev))]),
-      lens('real', [R(`UTXO 손실 비율 · 최근 ${LR.WINDOW}년 중 위치`, `${loss.toFixed(1)}%`, `${rows.find((r) => r[0] >= `${YEAR - LR.WINDOW}`)[0].slice(0, 4)}년~ 기록 중 지금보다 손실 비율이 낮았던 때 ${Math.round(lp)}%`, lp)])], ULTRA);
+      lens('real', [mvRow, wRow].filter(Boolean).concat([R(`UTXO 손실 비율 · 최근 ${LR.WINDOW}년 중 위치`, `${loss.toFixed(1)}%`, `${rows.find((r) => r[0] >= `${YEAR - LR.WINDOW}`)[0].slice(0, 4)}년~ 기록 중 지금보다 손실 비율이 낮았던 때 ${Math.round(lp)}%`, lp)]))], ULTRA);
     return { id: 'btc', name: '비트코인', href: 'btc/', asOf: last[0], price: LP.p, power: pw, fair,
       now: { text: usd(LP.p), sub: `손실 상태 UTXO ${loss.toFixed(1)}%` },
       short: shortOf(shortRows), long, ultra,
