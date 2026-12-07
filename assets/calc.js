@@ -58,7 +58,7 @@
     const store = (n('kospi') || n('usd') || n('bond') || n('sp500')) ? get('kospi/data/store.json').catch(() => null) : Promise.resolve(null);
     const goldF = (n('gold') || n('bond') || n('usd') || n('sp500') || n('btc')) ? Promise.all(['indicators', 'bottom', 'history', 'brief'].map((f) => get(`gold/data/${f}.json`))).catch(() => null) : Promise.resolve(null);
     const btcF = n('btc') ? get('btc/data/loss_history.csv', 'text').catch(() => null) : Promise.resolve(null);
-    const spF = (n('sp500') || n('gold') || n('btc')) ? get('sp500/data/sp500.json').catch(() => null) : Promise.resolve(null);
+    const spF = (n('sp500') || n('gold') || n('btc') || n('bond')) ? get('sp500/data/sp500.json').catch(() => null) : Promise.resolve(null);
     return Promise.all([LR.load(), store, goldF, btcF, spF]).then(([L, St, G, B, SP]) => ({ L, S: St, G: G && { ind: G[0], bot: G[1], hist: G[2], brief: G[3] }, B, SP }));
   };
   const gRow = (D, id) => D.G && (D.G.ind.rows || []).find((r) => r.id === id);
@@ -88,9 +88,11 @@
       lens('real', [g5 && R('금값 ÷ 미국 M2 통화량', `5년 평균 대비 ${sg(g5.dev)}%`, '풀린 돈에 비해 금값 위치', ratioScore(g5.dev)),
         R('실질금리 (금을 들고 있는 비용)', ry.display, '0%면 100점 · 2.5% 이상이면 0점', clip(100 - ry.value / 2.5 * 100), '실질금리가 높으면 이자 없는 금에 부담')].filter(Boolean))], LONG);
     const pc = LR.calc.gold(D.L, price, asOf);
+    const rAvgG = mean(D.L.series.us_real10.rows.filter((r) => r[0] >= YEAR - LR.WINDOW).map((r) => r[1]));
     const ultra = horizon([
       lens('price', [R(`최근 ${pc.win}년 로그 추세선 대비`, `${sg(pc.dev)}%`, `${pc.start}년~ 추세 연 ${(pc.cagr * 100).toFixed(1)}% · 추세가 $${Math.round(pc.base).toLocaleString('en-US')}`, devScore(pc.dev))]),
-      lens('real', [g15 && R('금값 ÷ 미국 M2 통화량', `${LR.WINDOW}년 평균 대비 ${sg(g15.dev)}%`, '풀린 돈에 비해 금값 위치', ratioScore(g15.dev))].filter(Boolean))], ULTRA);
+      lens('real', [g15 && R('금값 ÷ 미국 M2 통화량', `${LR.WINDOW}년 평균 대비 ${sg(g15.dev)}%`, '풀린 돈에 비해 금값 위치', ratioScore(g15.dev)),
+        R(`실질금리 · 최근 ${LR.WINDOW}년 평균 대비`, ry.display, `${YEAR - LR.WINDOW}년~ 평균 ${rAvgG.toFixed(2)}%`, clip(50 - (ry.value - rAvgG) * 25), '실질금리가 평균보다 높으면 이자 없는 금에 부담')].filter(Boolean))], ULTRA);
     return { id: 'gold', name: '금', href: 'gold/', asOf, price, chart: pc, sens: LR.sens((w) => LR.calc.gold(D.L, price, asOf, w)),
       now: { text: usd(price, 1), sub: `사상 최고가 대비 ${sg(dd)}%` },
       short: shortOf(shortRows), long, ultra,
@@ -147,15 +149,19 @@
     const ser = mon.concat(K).sort((p, q) => (p.d < q.d ? -1 : 1)), s5 = since(ser, LK.d, MK.LONG_YEARS), hi = Math.max(...s5.map((r) => r.c)), dd = (LK.c / hi - 1) * 100;
     const vt = (t) => t === 'ok' ? 80 : t === 'bad' ? 15 : 50;
     const valRows = (v.items || []).map((r) => R(r.name, String(r.value || '').replace(/\s*\(.*\)$/, ''), r.base || '', vt(r.tone)));
+    const KRm = (St.macro || {}).kr || {}, pm = Object.keys(KRm).filter((m) => /^\d{4}-\d{2}$/.test(m) && KRm[m] && typeof KRm[m].per === 'number' && typeof KRm[m].kospi === 'number').sort();
+    const perRow = (yrs) => { if (!pm.length) return null; const lm = pm[pm.length - 1], perNow = KRm[lm].per * LK.c / KRm[lm].kospi, use = pm.filter((m) => !yrs || m >= `${YEAR - yrs}`), avg = mean(use.map((m) => KRm[m].per));
+      return R('PER (이익 대비 주가)', `${perNow.toFixed(1)}배`, `${lm} PER ${KRm[lm].per}배를 지금 지수로 환산 · ${use[0].slice(0, 4)}년~ 평균 ${avg.toFixed(1)}배`, clip(50 + (avg / perNow - 1) * 100), '평균보다 낮을수록 이익에 비해 쌈 · 이익이 갑자기 늘면 PER이 크게 낮아져요'); };
+    const per5 = perRow(MK.LONG_YEARS), perAll = perRow(0);
     const long = horizon([
       lens('price', [trendRow(T5(mon.map((r) => [LR.yearFrac(r.d), r.c]), LK.c, LK.d), f)]),
-      lens('real', valRows.length ? valRows : [R('밸류에이션', '—', '', 50)])], LONG);
+      lens('real', (valRows.length ? valRows : [R('밸류에이션', '—', '', 50)]).concat(per5 ? [per5] : []))], LONG);
     const yr = {}; for (const r of mon) (yr[+r.d.slice(0, 4)] = yr[+r.d.slice(0, 4)] || []).push(r.c);
     const oe = new Map(D.L.series.kr_share.rows), ratios = Object.entries(yr).filter(([y, x]) => x.length === 12 && oe.has(+y)).map(([y, x]) => mean(x) / oe.get(+y)), scale = ratios.length ? mean(ratios) : 20;
     const pc = LR.calc.kospi(D.L, LK.c, LK.d, scale);
     const ultra = horizon([
       lens('price', [R(`최근 ${pc.win}년 로그 추세선 대비`, `${sg(pc.dev)}%`, `${pc.start}년~ 추세 연 ${(pc.cagr * 100).toFixed(1)}% · 추세가 ${f(pc.base)}`, devScore(pc.dev))]),
-      lens('real', valRows.length ? valRows.map((r) => Object.assign({}, r, { note: '시가총액 자료가 2017년부터라 장기와 같은 기간으로 비교' })) : [R('밸류에이션', '—', '', 50)])], ULTRA);
+      lens('real', (valRows.length ? valRows.map((r) => Object.assign({}, r, { note: '시가총액 자료가 2017년부터라 장기와 같은 기간으로 비교' })) : [R('밸류에이션', '—', '', 50)]).concat(perAll ? [perAll] : []))], ULTRA);
     return { id: 'kospi', name: 'KOSPI', href: 'kospi/', asOf: LK.d, price: LK.c, chart: pc, sens: LR.sens((w) => LR.calc.kospi(D.L, LK.c, LK.d, scale, w)),
       now: { text: f(LK.c), sub: `${kDate(LK.d)} 종가` },
       short: shortOf(shortRows), long, ultra,
@@ -233,6 +239,14 @@
   };
   A.bond_us = (D) => {
     const c = bondCommon(D, 'us'), fed = gRow(D, 'fed'), bei = gRow(D, 'breakeven'), ry = gRow(D, 'real_yield');
+    const U10 = daily(D.S, 'ust', ['y10']).filter((r) => r.y10 != null), m10 = new Map(U10.map((r) => [r.d, r.y10])), TS = c.T.filter((r) => m10.has(r.d)).map((r) => ({ d: r.d, s: r.us - m10.get(r.d) }));
+    const a10 = new Map(D.L.series.us10.rows), tsL = D.L.series.us30.rows.filter((r) => r[0] >= YEAR - LR.WINDOW && a10.has(r[0])).map((r) => r[1] - a10.get(r[0]));
+    const U3 = daily(D.S, 'ust', ['m3']).filter((r) => r.m3 != null), m3m = new Map(U3.map((r) => [r.d, r.m3])), CS = c.T.filter((r) => m3m.has(r.d)).map((r) => ({ d: r.d, s: r.us - m3m.get(r.d), m3: m3m.get(r.d) }));
+    const cs = CS.length ? { now: CS[CS.length - 1].s, m3: CS[CS.length - 1].m3, avg5: mean(since(CS, CS[CS.length - 1].d, MK.LONG_YEARS).map((r) => r.s)), avgAll: mean(CS.map((r) => r.s)), from: CS[0].d.slice(0, 4) } : null;
+    const GD = D.L.series.us_gdp.rows, gm = new Map(GD), a30 = new Map(D.L.series.us30.rows), gH = GD.filter((r) => gm.has(r[0] - 1) && a30.has(r[0])).map((r) => ({ y: r[0], s: a30.get(r[0]) - (r[1] / gm.get(r[0] - 1) - 1) * 100 }));
+    let gg = null; if (D.SP && D.SP.gdp && gm.has(YEAR - 1)) { const q = D.SP.gdp.quarter, tq = +q.slice(0, 4) + (+q.slice(-1) - 0.5) / 4, g = (Math.pow(D.SP.gdp.value / gm.get(YEAR - 1), 1 / (tq - (YEAR - 0.5))) - 1) * 100;
+      gg = { g, now: c.y - g, avg5: mean(gH.filter((r) => r.y >= YEAR - MK.LONG_YEARS).map((r) => r.s)), avgL: mean(gH.filter((r) => r.y >= YEAR - LR.WINDOW).map((r) => r.s)) }; }
+    const ts = TS.length ? { now: TS[TS.length - 1].s, avg5: mean(since(TS, TS[TS.length - 1].d, MK.LONG_YEARS).map((r) => r.s)), avgL: tsL.length ? mean(tsL) : 0 } : null;
     const shortRows = [
       S('30년 금리 추세 (50·200일선)', `${c.y.toFixed(2)}% · 50일선 ${c.m50.toFixed(2)}% · 200일선 ${c.m200.toFixed(2)}%`, c.tt[1], c.tt[0] + ' · 금리가 오르면 장기채 가격은 약세'),
       S('1개월 금리 변화', c.ch == null ? '—' : `${sg(c.ch)}bp`, c.ch == null ? 'neu' : c.ch > 10 ? 'warn' : c.ch < -10 ? 'ok' : 'neu', '30년물은 금리 1%p에 가격이 약 15% 안팎 움직여요'),
@@ -240,12 +254,18 @@
       bei && S('기대인플레이션 (10년 BEI)', bei.display, bei.score > 0 ? 'warn' : bei.score < 0 ? 'ok' : 'neu', '물가 기대가 오르면 장기채에 불리')].filter(Boolean);
     const long = horizon([
       lens('price', [meanRow(c.y, c.avg5.toFixed(2) + '%', `${c.y.toFixed(2)}% (${sg((c.y - c.avg5) * 100)}bp)`, clip(50 + (c.y - c.avg5) * 25), '금리가 평균보다 높을수록 채권이 쌈 · 1%p 높으면 75점')]),
-      lens('real', [ry && R('실질금리 (물가 뺀 금리, 10년 TIPS)', ry.display, '2.5% 이상이면 100점', clip(ry.value / 2.5 * 100), '물가를 빼고도 이자가 높을수록 채권이 쌈')].filter(Boolean))], LONG);
+      lens('real', [ry && R('실질금리 (물가 뺀 금리, 10년 TIPS)', ry.display, '2.5% 이상이면 100점', clip(ry.value / 2.5 * 100), '물가를 빼고도 이자가 높을수록 채권이 쌈'),
+        ts && R('기간 가산 폭 (30년 − 10년 금리)', `${sg(ts.now, 2)}%p`, `5년 평균 ${sg(ts.avg5, 2)}%p`, clip(50 + (ts.now - ts.avg5) * 50), '30년으로 길게 묶는 대가를 평균보다 많이 받을수록 쌈 · 0.5%p 많으면 75점'),
+        cs && R('단기금리 대비 가산 폭 (30년 − 3개월)', `${sg(cs.now, 2)}%p`, `3개월 ${cs.m3.toFixed(2)}% · 5년 평균 ${sg(cs.avg5, 2)}%p`, clip(50 + (cs.now - cs.avg5) * 25), '정책금리 수준의 단기금리보다 얼마나 더 받나 · 1%p 많으면 75점'),
+        gg && R('명목 성장률 대비 (30년 − 명목 GDP 성장률)', `${sg(gg.now, 2)}%p`, `명목 GDP 성장 연 ${gg.g.toFixed(1)}% · 5년 평균 ${sg(gg.avg5, 2)}%p`, clip(50 + (gg.now - gg.avg5) * 25), '금리가 경제 성장 속도보다 높을수록 채권이 쌈')].filter(Boolean))], LONG);
     const pc = LR.calc.us30(D.L, c.y, c.L.d);
     const rs = D.L.series.us_real10.rows.filter((r) => r[0] >= YEAR - LR.WINDOW), rAvg = mean(rs.map((r) => r[1]));
     const ultra = horizon([
       lens('price', [R(`최근 ${pc.win}년 평균 금리 대비`, `${c.y.toFixed(2)}%`, `${pc.start}년~ 평균 ${pc.base.toFixed(2)}%`, clip(50 + (c.y - pc.base) * 25), '평균보다 1%p 높으면 75점, 2%p 높으면 100점')]),
-      lens('real', [ry && R(`실질금리 · 최근 ${LR.WINDOW}년 평균 대비`, ry.display, `${rs[0][0]}년~ 평균 ${rAvg.toFixed(2)}%`, clip(50 + (ry.value - rAvg) * 25), '실질금리가 평균보다 높을수록 채권이 쌈')].filter(Boolean))], ULTRA);
+      lens('real', [ry && R(`실질금리 · 최근 ${LR.WINDOW}년 평균 대비`, ry.display, `${rs[0][0]}년~ 평균 ${rAvg.toFixed(2)}%`, clip(50 + (ry.value - rAvg) * 25), '실질금리가 평균보다 높을수록 채권이 쌈'),
+        ts && R('기간 가산 폭 (30년 − 10년 금리)', `${sg(ts.now, 2)}%p`, `${YEAR - LR.WINDOW}년~ 평균 ${sg(ts.avgL, 2)}%p`, clip(50 + (ts.now - ts.avgL) * 50), '30년으로 길게 묶는 대가를 평균보다 많이 받을수록 쌈'),
+        cs && R('단기금리 대비 가산 폭 (30년 − 3개월)', `${sg(cs.now, 2)}%p`, `${cs.from}년~ 평균 ${sg(cs.avgAll, 2)}%p`, clip(50 + (cs.now - cs.avgAll) * 25), '일별 자료가 2017년부터라 그 기간과 비교'),
+        gg && R('명목 성장률 대비 (30년 − 명목 GDP 성장률)', `${sg(gg.now, 2)}%p`, `${YEAR - LR.WINDOW}년~ 평균 ${sg(gg.avgL, 2)}%p`, clip(50 + (gg.now - gg.avgL) * 25), '금리가 경제 성장 속도보다 높을수록 채권이 쌈')].filter(Boolean))], ULTRA);
     return { id: 'bond_us', name: '미국채 30년', tenor: '장기채 · 30년물', href: 'bond/', asOf: c.L.d, price: c.y, chart: pc, sens: LR.sens((w) => LR.calc.us30(D.L, c.y, c.L.d, w)), inv: true,
       now: { text: `${c.y.toFixed(2)}%`, sub: `미국 30년 국채 · ${kDate(c.L.d)}` },
       short: shortOf(shortRows), long, ultra,
@@ -262,11 +282,21 @@
       S('미국 30년 금리 흐름', `${us.y.toFixed(2)}% · ${us.tt[0]}`, us.tt[1], '미국 장기금리가 한국 장기금리를 끌고 가는 경향')];
     const NW = D.L.now || {}, cpiNow = NW.kr_cpi_yoy, baseNow = NW.kr_base, CP = new Map(D.L.series.kr_cpi.rows), BS = new Map(D.L.series.kr_base.rows);
     const hist = D.L.series.kr30.rows.filter((r) => CP.has(r[0]) && CP.has(r[0] - 1)).map((r) => ({ y: r[0], real: r[1] - (CP.get(r[0]) / CP.get(r[0] - 1) - 1) * 100, sp: BS.has(r[0]) ? r[1] - BS.get(r[0]) : null }));
+    const mAvg = {}; for (const r of c.T) (mAvg[r.d.slice(0, 7)] = mAvg[r.d.slice(0, 7)] || []).push(r.kr);
+    const k10s = Object.keys(KR).filter((m) => /^\d{4}-\d{2}$/.test(m) && typeof (KR[m] || {}).k10 === 'number' && mAvg[m]).sort().map((m) => ({ m, k: KR[m].k10, s: mean(mAvg[m]) - KR[m].k10 }));
+    const KQ = (D.S.macro || {}).krq || {}, qk = Object.keys(KQ).filter((k) => KQ[k] && typeof KQ[k].gdp === 'number').sort(), qLast = qk[qk.length - 1], qPrev = qLast && `${+qLast.slice(0, 4) - 1}${qLast.slice(4)}`;
+    const yG = {}; for (const k of qk) (yG[+k.slice(0, 4)] = yG[+k.slice(0, 4)] || []).push(KQ[k].gdp); const k30 = new Map(D.L.series.kr30.rows);
+    const kgh = Object.keys(yG).map(Number).filter((y) => yG[y].length === 4 && yG[y - 1] && yG[y - 1].length === 4 && k30.has(y)).map((y) => ({ y, s: k30.get(y) - (yG[y].reduce((a, b) => a + b) / yG[y - 1].reduce((a, b) => a + b) - 1) * 100 }));
+    const q8 = qk.slice(-8), kg = q8.length === 8 && kgh.length ? (() => { const sum = (a) => a.reduce((x, k) => x + KQ[k].gdp, 0), g = (sum(q8.slice(4)) / sum(q8.slice(0, 4)) - 1) * 100; return { q: `${q8[4]}~${q8[7]}`, g, now: c.y - g, hist: kgh }; })() : null;
     const krReal = (yrs) => { const h = hist.filter((r) => r.y >= YEAR - yrs), from = h[0].y, out = [];
       if (cpiNow) { const real = c.y - cpiNow.value, avg = mean(h.map((r) => r.real));
         out.push(R('실질금리 (30년 금리 − 물가 상승률)', `${real.toFixed(2)}%`, `물가 ${cpiNow.value}% (${cpiNow.month}) · ${from}년~ 평균 ${avg.toFixed(2)}%`, clip(50 + (real - avg) * 25), '물가를 빼고도 받는 이자가 평균보다 많을수록 쌈 · 1%p 높으면 75점')); }
       if (baseNow) { const sp = c.y - baseNow.value, hs = h.filter((r) => r.sp != null), avg = mean(hs.map((r) => r.sp));
         out.push(R('기준금리 대비 가산 폭 (30년 − 기준금리)', `${sg(sp, 2)}%p`, `기준금리 ${baseNow.value}% (${baseNow.month}) · ${hs[0].y}년~ 평균 ${sg(avg, 2)}%p`, clip(50 + (sp - avg) * 25), '장기로 묶는 대가를 평균보다 많이 받을수록 쌈')); }
+      if (k10s.length) { const now = c.y - k10s[k10s.length - 1].k, avg5 = mean(k10s.filter((r) => r.m >= `${YEAR - MK.LONG_YEARS}`).map((r) => r.s)), hk = D.L.series.kr10.rows, h10 = new Map(hk), hl = D.L.series.kr30.rows.filter((r) => r[0] >= YEAR - yrs && h10.has(r[0])).map((r) => r[1] - h10.get(r[0])), avg = yrs === MK.LONG_YEARS ? avg5 : mean(hl);
+        out.push(R('기간 가산 폭 (30년 − 10년 금리)', `${sg(now, 2)}%p`, `10년 ${k10s[k10s.length - 1].k.toFixed(2)}% (${k10s[k10s.length - 1].m} 평균) · ${yrs === MK.LONG_YEARS ? '5년' : from + '년~'} 평균 ${sg(avg, 2)}%p`, clip(50 + (now - avg) * 50), '30년으로 길게 묶는 대가를 평균보다 많이 받을수록 쌈 · 0.5%p 많으면 75점')); }
+      if (kg) { const avg = mean(kg.hist.filter((r) => r.y >= YEAR - yrs).map((r) => r.s)), from2 = kg.hist.filter((r) => r.y >= YEAR - yrs)[0].y;
+        out.push(R('명목 성장률 대비 (30년 − 명목 GDP 성장률)', `${sg(kg.now, 2)}%p`, `명목 GDP 최근 4분기(${kg.q}) 전년비 ${sg(kg.g, 1)}% · ${from2}년~ 평균 ${sg(avg, 2)}%p`, clip(50 + (kg.now - avg) * 25), yrs === MK.LONG_YEARS ? '금리가 경제 성장 속도보다 높을수록 채권이 쌈' : '금리가 경제 성장 속도보다 높을수록 채권이 쌈 · 분기 GDP 자료가 2017년부터')); }
       return out.length ? out : [R('현실 지표', '—', '', 50)]; };
     const long = horizon([
       lens('price', [meanRow(c.y, c.avg5.toFixed(2) + '%', `${c.y.toFixed(3)}% (${sg((c.y - c.avg5) * 100)}bp)`, clip(50 + (c.y - c.avg5) * 25), '금리가 평균보다 높을수록 채권이 쌈 · 1%p 높으면 75점')]),
