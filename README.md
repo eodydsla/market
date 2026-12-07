@@ -11,7 +11,7 @@
 - `bond/` — 채권(국채 금리) 데일리 체크 (KOSPI 데이터의 금리 + 금 데이터의 실질금리)
 - `assets/site.css` — 모든 페이지 공통 메뉴·스타일
 - `assets/calc.js` — 6개 자산의 단기·장기 3년·초장기 판정 계산 (첫 화면과 각 페이지가 같이 씀)
-- `assets/longrun.js`, `longrun/longrun.json` — 초장기(수십 년) 연간 데이터와 추세 계산 (매년 1월 전년 값 추가)
+- `assets/longrun.js`, `longrun/longrun.json` — 초장기(수십 년) 연간 데이터와 추세 계산 (매년 1월 전년 값 추가). 초장기 기본 기간은 최근 20년(`LR.WINDOW`), 각 페이지에 10·15·20·30년·전체 결과를 함께 표시
 
 매일 Claude 예약 작업이 각 `data/` 폴더만 갱신·커밋하면 GitHub Pages가 자동으로 다시 배포합니다.
 

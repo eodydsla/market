@@ -530,5 +530,11 @@
   "longavg": 17.1,
   "source": "Shiller CAPE (보도 인용)"
  },
- "updated": "2026-12-08 01:20"
+ "updated": "2026-12-08 01:20",
+ "m2": {
+  "value": 23532.8,
+  "month": "2026-10",
+  "unit": "십억 달러",
+  "source": "FRED M2SL"
+ }
 }

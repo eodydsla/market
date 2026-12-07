@@ -460,12 +460,12 @@ load();
 </script>
 <script>
 (function () {
-  const CFG = (a, c) => ({ title: '초장기 관점 · 1971년 이후 추세 대비', sub: '금 태환 중단(1971년) 이후 연평균 가격의 추세선과 비교', log: true, color: 'var(--accent)', what: '평균 금값', refLabel: `장기 추세선 (연 ${(c.cagr * 100).toFixed(1)}%)`, explain: `지금 금값은 1971년 이후 추세선(연 ${(c.cagr * 100).toFixed(1)}% 상승)이 가리키는 $${Math.round(c.base).toLocaleString('en-US')}보다 ${Math.round(a.ultra.dev)}% 높아요. 최근 고점에서 많이 내려왔어도, 수십 년 평균 상승 속도로 보면 아직 비싼 편이에요. 1980년과 2011년 고점 뒤에도 추세선 근처로 내려오기까지 몇 년이 걸렸어요.`, method: '연평균 가격의 로그 추세(평균 상승률)와 지금 가격의 차이' });
+  const CFG = (a, c) => ({ title: `초장기 관점 · ${'최근 ' + c.win + '년'} 추세 대비`, sub: `${c.start}년 이후 연평균 금값의 로그 추세(매년 같은 비율로 오르는 선)와 비교`, log: true, color: 'var(--accent)', what: '평균 금값', refLabel: `${c.start}년~ 추세선 (연 ${(c.cagr * 100).toFixed(1)}%)`, explain: `지금 금값은 최근 ${c.win}년 추세선(연 ${(c.cagr * 100).toFixed(1)}% 상승)이 가리키는 $${Math.round(c.base).toLocaleString('en-US')}보다 ${Math.abs(Math.round(a.ultra.dev))}% ${a.ultra.dev >= 0 ? '높아요' : '낮아요'}. 최근 고점에서 많이 내려왔어도 장기 평균 상승 속도로 보면 아직 비싼 편이에요. 기간을 어떻게 잡느냐에 따라 숫자가 꽤 달라져서 아래에 기간별 결과도 같이 보여 드려요.`, method: '연평균 가격의 로그 추세(평균 상승률)와 지금 가격의 차이' });
   MK.load(['gold']).then((D) => {
     const a = MK.compute(D, ['gold'])[0];
     MK.card(document.getElementById('vc'), a);
     const u = a.ultra, c = u && u.calc, host = document.getElementById('lr');
-    if (host && c && c.rows) LR.box(host, Object.assign({ dev: u.dev, rows: c.rows, ref: c.ref, cur: c.cur, source: c.source }, CFG(a, c)));
+    if (host && c && c.rows) LR.box(host, Object.assign({ dev: u.dev, rows: c.rows, ref: c.ref, cur: c.cur, source: c.source, start: c.start, win: c.win, sens: u.sens }, CFG(a, c)));
   }).catch((e) => console.error(e));
 })();
 </script>

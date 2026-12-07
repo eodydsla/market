@@ -390,7 +390,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
     const a = MK.compute(D, ['btc'])[0];
     MK.card(document.getElementById('vc'), a);
     const u = a.ultra, c = u && u.calc, host = document.getElementById('lr');
-    if (host && c && c.rows) LR.box(host, Object.assign({ dev: u.dev, rows: c.rows, ref: c.ref, cur: c.cur, source: c.source }, CFG(a, c)));
+    if (host && c && c.rows) LR.box(host, Object.assign({ dev: u.dev, rows: c.rows, ref: c.ref, cur: c.cur, source: c.source, start: c.start, win: c.win, sens: u.sens }, CFG(a, c)));
   }).catch((e) => console.error(e));
 })();
 </script>

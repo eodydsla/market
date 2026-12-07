@@ -40,6 +40,7 @@ a.card:focus-visible { outline: 3px solid var(--c); outline-offset: 3px; }
 .nsub { font-size: 12.5px; color: var(--muted); }
 .hz { display: grid; grid-template-columns: 62px 1fr; gap: 7px 10px; align-items: center; font-size: 13px; }
 .hz .k { color: var(--muted); font-size: 12.5px; }
+.hz.two { grid-template-columns: 58px minmax(0,1fr) minmax(0,1fr); gap: 6px 6px; } .hz.two .pill { font-size: 11.5px; padding: 3px 8px; white-space: normal; line-height: 1.3; } .hz .hd { font-size: 12px; font-weight: 700; color: var(--fg); }
 .pill { justify-self: start; font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--tone, var(--neutral)) 14%, transparent); color: var(--tone, var(--neutral)); white-space: nowrap; }
 .desc { font-size: 13.5px; line-height: 1.6; margin: 0; color: var(--fg); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 3.2em; }
 .spark { width: 100%; height: 48px; display: block; }
@@ -94,9 +95,9 @@ a.card:focus-visible { outline: 3px solid var(--c); outline-offset: 3px; }
 
   <section class="sum" aria-labelledby="sum-h">
     <h2 id="sum-h">오늘의 종합</h2>
-    <p class="sub">여섯 자산을 같은 잣대로 · 장기 3년과 초장기는 반전 시점을 빼고 '지금 가격이 얼마나 싼가'만 봅니다</p>
+    <p class="sub">같은 잣대로 · 장기 3년과 초장기는 반전 시점을 빼고 '지금 가격이 얼마나 싼가'만 봅니다 · 초장기는 최근 20년(비트코인은 2013년~, 한국 30년물은 첫 발행 2012년~) 기준</p>
     <table class="st">
-      <thead><tr><th>자산</th><th>현재 상태</th><th>단기 추세<small>몇 주~몇 달</small></th><th class="long">장기 3년<small>지금 얼마나 싼가</small></th><th>초장기<small>수십 년 평균·추세 대비</small></th></tr></thead>
+      <thead><tr><th>자산</th><th>현재 상태</th><th>단기 추세<small>몇 주~몇 달</small></th><th class="long">장기 3년<small>지금 얼마나 싼가</small></th><th>초장기<small>최근 20년 평균·추세 대비</small></th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
     <p class="caveat"><b>바닥과 고점은 미리 알 수 없어요.</b> 단기 추세의 반전 신호는 실제로 오르기 시작한 걸 확인하는 신호라, 켜질 때는 보통 저점에서 이미 꽤 오른 뒤예요. 장기·초장기는 반전 여부를 빼고 가격 수준만 봅니다. 싸다고 곧바로 오르진 않아서, 장기 투자자들은 이런 구간에서 몇 달에 걸쳐 나눠 사는 경우가 많아요. 참고용이며 투자 권유가 아닙니다.</p>
@@ -116,7 +117,7 @@ a.card:focus-visible { outline: 3px solid var(--c); outline-offset: 3px; }
     usd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M14.2 9.6c-.5-.6-1.3-.9-2.2-.9-1.2 0-2.1.6-2.1 1.5 0 2 4.4 1 4.4 3.1 0 .9-1 1.6-2.3 1.6-1 0-1.8-.4-2.3-1M12 7.6v1.1M12 15v1.2"/></svg>',
     bond: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 17l6-6"/><circle cx="9.5" cy="11.5" r="1.1"/><circle cx="14.5" cy="16.5" r="1.1"/></svg>'
   };
-  const META = { gold: ['금', '매수 타이밍 · 지표 12개'], btc: ['비트코인', 'UTXO 손실 비율'], kospi: ['KOSPI', '종합분석 · 밸류에이션'], sp500: ['S&P 500', '선행 PER · CAPE'], usd: ['달러', '원/달러 · 달러가 얼마나 싼가'], bond: ['채권', '국채 금리 · 미국채 vs 한국채'] };
+  const META = { gold: ['금', '매수 타이밍 · 지표 12개'], btc: ['비트코인', 'UTXO 손실 비율'], kospi: ['KOSPI', '종합분석 · 밸류에이션'], sp500: ['S&P 500', '선행 PER · CAPE'], usd: ['달러', '원/달러 · 달러가 얼마나 싼가'], bond: ['채권 · 장기채 30년물', '미국채 · 한국채 30년 국채 금리'] };
   const IDS = ['gold', 'btc', 'kospi', 'sp500', 'usd', 'bond'];
   const T = MK.TONE;
   const pill = (t, tone) => `<span class="pill" style="--tone:${T[tone] || T.neu}">${t}</span>`;
@@ -124,7 +125,7 @@ a.card:focus-visible { outline: 3px solid var(--c); outline-offset: 3px; }
   $('grid').innerHTML = IDS.map((id) => `<a class="card" href="${id}/" style="--c: var(--${id})" id="c-${id}">
       <div class="top"><div class="icon">${ICON[id]}</div><div><div class="name">${META[id][0].replace('&', '&amp;')}</div><div class="what">${META[id][1]}</div></div></div>
       <div class="now"><span class="big skeleton">00,000</span><span class="nsub"></span></div>
-      <div class="hz"><span class="k">단기 추세</span><span class="pill">—</span><span class="k">장기 3년</span><span class="pill">—</span><span class="k">초장기</span><span class="pill">—</span></div>
+      ${id === 'bond' ? '<div class="hz two"><span></span><span class="hd">미국 30년</span><span class="hd">한국 30년</span><span class="k">단기 추세</span><span class="pill">—</span><span class="pill">—</span><span class="k">장기 3년</span><span class="pill">—</span><span class="pill">—</span><span class="k">초장기</span><span class="pill">—</span><span class="pill">—</span></div>' : '<div class="hz"><span class="k">단기 추세</span><span class="pill">—</span><span class="k">장기 3년</span><span class="pill">—</span><span class="k">초장기</span><span class="pill">—</span></div>'}
       <p class="desc"></p>
       <div><svg class="spark" preserveAspectRatio="none"></svg><div class="sparkcap"></div></div>
       <div class="foot"><span class="d"></span><span class="go">자세히 →</span></div></a>`).join('');
@@ -136,30 +137,46 @@ a.card:focus-visible { outline: 3px solid var(--c); outline-offset: 3px; }
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.innerHTML = `<defs><linearGradient id="${gid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".22"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs><polygon points="0,${H} ${pts.join(' ')} ${W},${H}" fill="url(#${gid})"/><polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
   }
+  const P3 = (a) => { const u = a.ultra; return [[a.short.label, a.short.tone], [`${a.long.label} · ${a.long.score}점`, a.long.tone], u ? [`${u.label} · ${u.dev > 0 ? '+' : ''}${Math.round(u.dev)}%`, u.tone] : ['—', 'neu']]; };
+  const setP = (el, [t, tone]) => { el.textContent = t; el.style.setProperty('--tone', T[tone] || T.neu); };
+  const uWhy = (a) => { const u = a.ultra; if (!u) return ''; const c = u.calc || {};
+    if (a.id === 'btc') return `장기 추세선(파워 법칙, 2013년~) 약 $${Math.round(u.fair).toLocaleString('en-US')} 대비`;
+    const per = c.win ? `최근 ${c.win}년(${c.start}~)` : '';
+    if (a.id === 'sp500') return `${per} 추세선(연 ${(c.cagr * 100).toFixed(1)}%) 대비 · CAPE ${u.cape.value}`;
+    if (a.id === 'usd') return `${per} 평균 ${Math.round(c.base).toLocaleString('ko-KR')}원 대비`;
+    if (a.id.startsWith('bond')) return `${per} 평균 금리 ${c.base.toFixed(2)}% 대비 (금리 높을수록 쌈)`;
+    return `${per} 추세선(연 ${(c.cagr * 100).toFixed(1)}%) 대비`; };
   MK.load().then((D) => {
-    const all = MK.compute(D);
-    $('rows').innerHTML = all.map((a) => {
-      const id = a.id, u = a.ultra;
-      const c = $('c-' + id);
-      if (a.error) { c.querySelector('.big').classList.remove('skeleton'); c.querySelector('.big').textContent = '—'; c.querySelector('.desc').textContent = '데이터를 불러오지 못했습니다.'; return ''; }
-      const big = c.querySelector('.big'); big.classList.remove('skeleton'); big.textContent = a.now.text;
-      c.querySelector('.nsub').textContent = a.now.sub;
-      const ps = c.querySelectorAll('.hz .pill');
-      [[a.short.label, a.short.tone], [`${a.long.label} · ${a.long.score}점`, a.long.tone], u ? [`${u.label} · ${u.dev > 0 ? '+' : ''}${Math.round(u.dev)}%`, u.tone] : ['—', 'neu']].forEach(([t, tone], i) => { ps[i].textContent = t; ps[i].style.setProperty('--tone', T[tone] || T.neu); });
+    const all = MK.compute(D), by = Object.fromEntries(all.map((a) => [a.id, a]));
+    for (const id of IDS) {
+      const c = $('c-' + id), big = c.querySelector('.big'); big.classList.remove('skeleton');
+      if (id === 'bond') {
+        const us = by.bond_us, kr = by.bond_kr; if (!us || us.error || !kr || kr.error) { big.textContent = '—'; continue; }
+        big.textContent = `${us.big} · ${kr.big}`; c.querySelector('.nsub').textContent = '미국 · 한국 30년 국채';
+        const ps = c.querySelectorAll('.hz .pill'), pu = P3(us), pk = P3(kr);
+        [pu[0], pk[0], pu[1], pk[1], pu[2], pk[2]].forEach((v, i) => setP(ps[i], v));
+        c.querySelector('.desc').textContent = `30년물 금리차 ${Math.round((kr.spark.slice(-1)[0] - us.spark.slice(-1)[0]) * 100)}bp. 미국채는 이자가 더 많지만 원화로 사면 환율 위험이 함께 따라와요.`;
+        spark(c.querySelector('.spark'), us.spark, 'var(--bond)'); c.querySelector('.sparkcap').innerHTML = '<span>미국 30년 금리 최근 1년</span>';
+        c.querySelector('.foot .d').textContent = MK.kDate(kr.asOf) + ' 기준'; continue;
+      }
+      const a = by[id]; if (!a || a.error) { big.textContent = '—'; c.querySelector('.desc').textContent = '데이터를 불러오지 못했습니다.'; continue; }
+      big.textContent = a.now.text; c.querySelector('.nsub').textContent = a.now.sub;
+      const ps = c.querySelectorAll('.hz .pill'); P3(a).forEach((v, i) => setP(ps[i], v));
       c.querySelector('.desc').textContent = a.headline || '';
       spark(c.querySelector('.spark'), a.spark || [], `var(--${id})`);
       c.querySelector('.sparkcap').innerHTML = `<span>${a.sparkCap || ''}</span>`;
       c.querySelector('.foot .d').textContent = a.asOf ? MK.kDate(a.asOf) + ' 기준' : '';
-      const uwhy = !u ? '' : id === 'sp500' ? `CAPE ${u.cape.value} · 140여 년 평균 약 ${u.cape.longavg}` : id === 'btc' ? `장기 추세선(파워 법칙) 약 $${Math.round(u.fair).toLocaleString('en-US')} 대비` : id === 'usd' ? `1998년 이후 평균 ${Math.round(u.calc.base).toLocaleString('ko-KR')}원 대비` : id === 'bond' ? `1954년 이후 평균 금리 ${u.calc.base.toFixed(2)}% 대비 (금리 높을수록 쌈)` : `${id === 'gold' ? '1971' : '1981'}년 이후 추세선(연 ${(u.calc.cagr * 100).toFixed(1)}%) 대비`;
-      return `<tr><td><div class="asset" style="--c: var(--${id})"><span class="icon">${ICON[id]}</span><a href="${id}/">${a.name.replace('&', '&amp;')}</a></div></td>
-        <td data-l="현재 상태"><span class="cv">${a.now.text}</span><span class="why">${a.now.sub}</span></td>
+    }
+    const rows = all.filter((a) => !a.error);
+    $('rows').innerHTML = rows.map((a) => { const ic = a.id.startsWith('bond') ? 'bond' : a.id, u = a.ultra;
+      return `<tr><td><div class="asset" style="--c: var(--${ic})"><span class="icon">${ICON[ic]}</span><div><a href="${a.href}">${a.name.replace('&', '&amp;')}</a>${a.tenor ? `<span class="why" style="margin:0">${a.tenor}</span>` : ''}</div></div></td>
+        <td data-l="현재 상태"><span class="cv"></span><span class="why"></span></td>
         <td data-l="단기 추세">${pill(a.short.label, a.short.tone)}<span class="why"></span></td>
         <td data-l="장기 3년" class="long">${pill(a.long.label + ' · ' + a.long.score + '점', a.long.tone)}<span class="why"></span></td>
-        <td data-l="초장기">${u ? pill(u.label + ' · ' + (u.dev > 0 ? '+' : '') + Math.round(u.dev) + '%', u.tone) : '—'}<span class="why">${uwhy}</span></td></tr>`;
-    }).join('');
-    // 설명 글은 textContent로 (데이터 속 문자열을 안전하게)
+        <td data-l="초장기">${u ? pill(u.label + ' · ' + (u.dev > 0 ? '+' : '') + Math.round(u.dev) + '%', u.tone) : '—'}<span class="why"></span></td></tr>`; }).join('');
     const trs = $('rows').querySelectorAll('tr');
-    all.filter((a) => !a.error).forEach((a, i) => { const w = trs[i].querySelectorAll('.why'); w[1].textContent = a.shortWhy || ''; w[2].textContent = a.long.why || ''; });
+    rows.forEach((a, i) => { const w = trs[i].querySelectorAll('td .why'), off = a.tenor ? 1 : 0; trs[i].querySelector('.cv').textContent = a.now.text;
+      w[off].textContent = a.now.sub; w[off + 1].textContent = a.shortWhy || ''; w[off + 2].textContent = a.long.why || ''; w[off + 3].textContent = uWhy(a); });
   }).catch((e) => { console.error(e); $('rows').innerHTML = '<tr><td>데이터를 불러오지 못했습니다.</td></tr>'; });
 })();
 </script>

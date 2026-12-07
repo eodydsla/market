@@ -81,6 +81,7 @@ details li { line-height: 1.7; font-size: 14px; }
     <div class="comps">
       <div class="comp"><div class="n">선행 PER · 10년 평균 대비</div><div class="v" id="c1">—</div><div class="s" id="c1s"></div><div class="bar"><i id="c1b"></i></div></div>
       <div class="comp"><div class="n">주식 위험 프리미엄 (이익수익률 − 미 10년 금리)</div><div class="v" id="c2">—</div><div class="s" id="c2s"></div><div class="bar"><i id="c2b"></i></div></div>
+      <div class="comp"><div class="n">S&amp;P 500 ÷ 미국 M2 통화량 · 20년 평균 대비</div><div class="v" id="c4">—</div><div class="s" id="c4s"></div><div class="bar"><i id="c4b"></i></div></div>
       <div class="comp"><div class="n">최고점 대비</div><div class="v" id="c3">—</div><div class="s" id="c3s"></div><div class="bar"><i id="c3b"></i></div></div>
     </div>
     <div class="lt-grid">
@@ -109,11 +110,12 @@ details li { line-height: 1.7; font-size: 14px; }
   <details class="card">
     <summary>판정 기준 보기</summary>
     <ul>
-      <li><b>장기 3년 · 매력도 (0~100)</b> = 선행 PER 40% + 주식 위험 프리미엄 40% + 최고점 대비 하락폭 20%. 60 이상 매력 높음 · 40~60 매력 있음 · 20~40 보통 · 20 미만 매력 낮음.</li>
+      <li><b>장기 3년 · 매력도 (0~100)</b> = 선행 PER 30% + 주식 위험 프리미엄 30% + 지수÷M2 통화량 30% + 최고점 대비 하락폭 10%. 60 이상 매력 높음 · 40~60 매력 있음 · 20~40 보통 · 20 미만 매력 낮음.</li>
+      <li><b>지수÷M2</b>: S&amp;P 500을 미국 M2 통화량으로 나눈 값이 최근 20년 평균과 같으면 50점, 30% 낮으면 100점, 30% 높으면 0점. KOSPI의 시가총액/M2와 같은 생각이에요.</li>
       <li><b>선행 PER</b>: 10년 평균보다 낮을수록 높은 점수 (평균과 같으면 50점, 20% 낮으면 100점, 20% 높으면 0점).</li>
       <li><b>주식 위험 프리미엄</b>: 이익수익률(1÷선행 PER) − 미국 10년 국채 금리. 0%p면 0점, 4%p 이상이면 100점. 낮을수록 같은 돈을 국채에 넣는 쪽이 상대적으로 나아요.</li>
       <li><b>최고점 대비</b>: 0%면 0점, −30% 이상 빠지면 100점.</li>
-      <li><b>초장기</b>: CAPE(10년 물가조정 평균 이익 기준 PER)를 140여 년 평균과 비교. 가격 자체의 장기 추세도 함께 표시.</li>
+      <li><b>초장기</b>: 최근 20년 연평균 지수의 로그 추세(매년 같은 비율로 오르는 선)와 지금 지수의 차이. CAPE(10년 물가조정 평균 이익 기준 PER)도 함께 표시.</li>
       <li><b>단기 추세</b>: 지금 지수가 10개월 이동평균보다 위면 상승 추세, 아래면 하락 추세. 최고점에서 5% 넘게 빠져 있으면 '조정 중'.</li>
     </ul>
   </details>
@@ -143,12 +145,14 @@ details li { line-height: 1.7; font-size: 14px; }
     if (S) for (const body of Object.values(S.ust || {})) for (const [d, v] of Object.entries(body || {})) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && v && typeof v.y10 === 'number' && (!y10d || d > y10d)) { y10 = v.y10; y10d = d; }
     const pe = D.fwd_pe, ey = 100 / pe.value, erp = y10 != null ? ey - y10 : null;
     const s1 = clip(50 + (pe.avg10 / pe.value - 1) * 250), s2 = erp == null ? 50 : clip(erp / 4 * 100), s3 = clip(-dd / 30 * 100);
-    const score = Math.round(0.4 * s1 + 0.4 * s2 + 0.2 * s3);
+    const sc0 = D.annual_avg['2025'] / L.series.us_share.rows.find((r) => r[0] === 2025)[1], M2 = D.m2 ? LR.spM2(L, close, D.m2.value, sc0) : null, s4 = M2 ? clip(50 - M2.dev * 5 / 3) : 50;
+    const score = MK.spScore(pe, erp, M2, dd);
     const lv = score >= 60 ? ['매력 높음', 'ok'] : score >= 40 ? ['매력 있음', 'ok'] : score >= 20 ? ['보통', 'neu'] : ['매력 낮음', 'bad'];
     pill('lt-pill', `${lv[0]} · ${score}점`, lv[1]);
     $('c1').textContent = `${pe.value.toFixed(1)}배`; $('c1s').textContent = `${pe.asOf} · 10년 평균 ${pe.avg10}배 · 5년 ${pe.avg5}배 · 25년 ${pe.avg25}배`; $('c1b').style.width = s1 + '%';
     if (erp != null) { $('c2').textContent = `${erp >= 0 ? '+' : ''}${erp.toFixed(2)}%p`; $('c2s').textContent = `이익수익률 ${ey.toFixed(2)}% − 미 10년 ${y10.toFixed(2)}% (${y10d})`; }
     $('c2b').style.width = s2 + '%';
+    if (M2) { $('c4').textContent = `${M2.dev > 0 ? '+' : ''}${Math.round(M2.dev)}%`; $('c4s').textContent = `M2 ${Math.round(D.m2.value).toLocaleString('en-US')}십억 달러(${D.m2.month}) · 지수가 돈의 양보다 ${M2.dev > 0 ? '빨리' : '느리게'} 올랐어요`; $('c4b').style.width = s4 + '%'; }
     $('c3').textContent = `${dd.toFixed(1)}%`; $('c3s').textContent = `최고 종가 ${num(rec.value, 2)} (${kd(rec.date)})`; $('c3b').style.width = s3 + '%';
     // 단기
     const lastMa = [...M].reverse().find((r) => r.ma);
@@ -162,6 +166,7 @@ details li { line-height: 1.7; font-size: 14px; }
     if (pe.value < pe.avg10) plus.push(`선행 PER ${pe.value}배로 10년 평균(${pe.avg10}배)·5년 평균(${pe.avg5}배)보다 낮아요. 이익 전망이 크게 늘어난 덕이에요.`);
     if (dd <= -5) plus.push(`최고점보다 ${Math.abs(dd).toFixed(1)}% 내려와 있어요.`);
     if (erp != null && erp < 2) minus.push(`이익수익률 ${ey.toFixed(2)}%가 미 10년 국채(${y10.toFixed(2)}%)보다 ${erp.toFixed(2)}%p밖에 높지 않아요. 국채 대비 주식의 보상이 얇아요.`);
+    if (M2 && M2.dev > 0) minus.push(`지수÷M2 통화량이 20년 평균보다 ${Math.round(M2.dev)}% 높아요. 풀린 돈에 비해 주가가 앞서 있어요.`);
     if (pe.value > pe.avg25) minus.push(`25년 평균(${pe.avg25}배)보다는 아직 높아요.`);
     minus.push(`이익 전망이 깎이면 PER이 바로 올라가요. 지금 낮은 PER은 높은 이익 전망이 맞는다는 전제예요.`);
     minus.push('원화로 투자하면 원/달러 환율 변동도 같이 받아요.');
@@ -170,11 +175,11 @@ details li { line-height: 1.7; font-size: 14px; }
     $('lt-note').textContent = '바닥과 고점은 미리 알 수 없어서, 장기 투자자들은 한 번에 사기보다 몇 달에 걸쳐 나눠 사는 경우가 많아요. 참고용이며 투자 권유가 아닙니다.';
     // 초장기
     const scale = D.annual_avg['2025'] / L.series.us_share.rows.find((r) => r[0] === 2025)[1];
-    const P = LR.calc.sp500price(L, close, D.asOf, scale), capeDev = (D.cape.value / D.cape.longavg - 1) * 100;
-    LR.box($('lr'), { title: '초장기 관점 · 140여 년 평균 대비', sub: 'CAPE(10년 물가조정 평균 이익 기준 PER)로 판정하고, 가격의 장기 추세도 같이 봅니다', dev: capeDev,
-      explain: `CAPE ${D.cape.value}는 장기 평균(약 ${D.cape.longavg})의 ${(D.cape.value / D.cape.longavg).toFixed(1)}배로, 2000년 닷컴 버블 때 다음으로 높은 수준이에요. 반면 가격 자체는 1957년 이후 연 ${(P.cagr * 100).toFixed(1)}% 추세선과 거의 같은 자리(${P.dev >= 0 ? '+' : ''}${P.dev.toFixed(0)}%)에 있어요. 가격이 과하게 오른 게 아니라 이익이 크게 늘어난 상태지만, 10년 평균 이익과 비교하면 여전히 매우 비싼 편이에요.`,
-      rows: P.rows, ref: P.ref, cur: P.cur, log: true, color: 'var(--usd)', what: 'S&P 500 (환산)', refLabel: `장기 추세선 (연 ${(P.cagr * 100).toFixed(1)}%)`,
-      method: '판정은 CAPE÷장기 평균, 차트는 OECD 미국 주가지수를 S&P 500 수준으로 환산한 연평균', source: `${D.cape.source}, ${P.source}` });
+    const P = LR.calc.sp500price(L, close, D.asOf, scale), sens = LR.sens((w) => LR.calc.sp500price(L, close, D.asOf, scale, w));
+    LR.box($('lr'), { title: `초장기 관점 · 최근 ${P.win}년 추세 대비`, sub: `${P.start}년 이후 S&P 500(환산) 연평균의 로그 추세와 비교하고, CAPE도 함께 봅니다`, dev: P.dev, start: P.start, win: P.win, sens,
+      explain: `지금 지수는 최근 ${P.win}년 추세선(연 ${(P.cagr * 100).toFixed(1)}% 상승)이 가리키는 ${Math.round(P.base).toLocaleString('en-US')}보다 ${Math.abs(Math.round(P.dev))}% ${P.dev >= 0 ? '높아요' : '낮아요'}. 이익까지 감안한 CAPE는 ${D.cape.value}로 140여 년 평균(약 ${D.cape.longavg})의 ${(D.cape.value / D.cape.longavg).toFixed(1)}배예요. 이익이 크게 늘어 가격만큼 과열은 아니어도, 10년 평균 이익 기준으로는 여전히 비싼 편이에요.`,
+      rows: P.rows, ref: P.ref, cur: P.cur, log: true, color: 'var(--usd)', what: 'S&P 500 (환산)', refLabel: `${P.start}년~ 추세선 (연 ${(P.cagr * 100).toFixed(1)}%)`,
+      method: '연평균 지수의 로그 추세(평균 상승률)와 지금 지수의 차이 · 차트는 OECD 미국 주가지수를 S&P 500 수준으로 환산', source: `${P.source}, ${D.cape.source}` });
     draw();
   }).catch((e) => { $('lede').textContent = '데이터를 불러오지 못했습니다.'; console.error(e); });
 
