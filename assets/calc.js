@@ -190,13 +190,13 @@
     const shortRows = [
       S('환율 추세 (50·200일선)', `${won(L.usd)}원 · 50일선 ${won(m50)} · 200일선 ${won(m200)}`, tt[1], tt[0].replace('상승', '달러 상승').replace('하락', '달러 하락')),
       S('1개월 변화', ch == null ? '—' : `${sg(ch, 1)}%`, ch == null ? 'neu' : ch > 1 ? 'ok' : ch < -1 ? 'warn' : 'neu', '달러 값의 최근 한 달 흐름'),
-      dxy && S('세계 달러 강도 (DXY)', dxy.display, dxy.score < 0 ? 'ok' : dxy.score > 0 ? 'warn' : 'neu', '달러가 전 세계적으로 강하면 원/달러도 오르기 쉬움'),
+      dxy && S('달러인덱스 (DXY) 흐름', `${dxy.display}${dxy.change ? ' · ' + dxy.change : ''}`, dxy.score < 0 ? 'ok' : dxy.score > 0 ? 'warn' : 'neu', '달러가 전 세계적으로 강하면 원/달러도 오르기 쉬움'),
       dS != null && S('한미 30년 금리차 변화 (미국 − 한국)', `${Math.round(sN.s * 100)}bp · 1개월 ${sg(dS)}bp`, dS > 5 ? 'ok' : dS < -5 ? 'warn' : 'neu', '미국 금리가 더 높아질수록 달러에 힘')].filter(Boolean);
     const f5 = since(FX, L.d, MK.LONG_YEARS), v5 = f5.map((r) => r.usd), mx = Math.max(...v5), mn = Math.min(...v5), avg5 = mean(v5);
     const Rr = (St.reer || {}).kr || {}, rk = Object.keys(Rr).filter((k) => /^\d{4}-\d{2}$/.test(k)).sort(), rk5 = rk.filter((k) => k >= `${YEAR - MK.LONG_YEARS}`), reL = Rr[rk[rk.length - 1]], re5 = mean(rk5.map((k) => Rr[k])), reAll = mean(rk.map((k) => Rr[k]));
     const reDev5 = (reL / re5 - 1) * 100, reDevAll = (reL / reAll - 1) * 100;
     const long = horizon([
-      lens('price', [R('최근 5년 범위 안 위치', `${won(L.usd)}원`, `5년 범위 ${won(mn)}~${won(mx)}원 · 평균 ${won(avg5)}원`, clip((mx - L.usd) / (mx - mn) * 100), '5년 최저면 100점, 최고면 0점')]),
+      lens('price', [R('원/달러 · 최근 5년 범위 안 위치', `${won(L.usd)}원`, `5년 범위 ${won(mn)}~${won(mx)}원 · 평균 ${won(avg5)}원`, clip((mx - L.usd) / (mx - mn) * 100), '5년 최저면 100점, 최고면 0점')]),
       lens('real', [R('원화 실질가치 (BIS 실질실효환율)', `${reL.toFixed(1)}`, `5년 평균 ${re5.toFixed(1)} 대비 ${sg(reDev5, 1)}%`, clip(50 + reDev5 * 5), '원화가 실질적으로 강할수록 달러가 쌈')])], LONG);
     const pc = LR.calc.usdkrw(D.L, L.usd, L.d);
     const ultra = horizon([
@@ -256,6 +256,19 @@
       short: shortOf(shortRows), long, ultra,
       headline: `한국 30년 ${c.y.toFixed(3)}%. 최근 5년 중 상위 ${Math.max(1, Math.round(100 - c.p5))}% 금리이고 환율 위험이 없어요.`,
       spark: c.T.slice(-250).map((r) => r.kr), sparkCap: '한국 30년 금리 최근 1년' };
+  };
+
+  // 미국채 vs 한국채 (30년물, 원화로 3~5년) — 금리차와 달러 장기 점수로 판정
+  MK.bondPick = (us, kr, fx) => {
+    if (!us || us.error || !kr || kr.error) return null;
+    const sp = us.price - kr.price, be = (Math.pow((1 + us.price / 100) / (1 + kr.price / 100), 3) - 1) * 100, fs = fx && !fx.error ? fx.long.score : null;
+    const beFx = fx && !fx.error ? Math.round(fx.price * (1 - be / 100)) : null;
+    let v;
+    if (sp < 0.5) v = ['한국채 쪽이 단순', 'neu'];
+    else if (fs == null || fs >= 40) v = [fs != null && fs >= 60 ? '미국채(환노출) 우위' : '미국채 우위 · 환율이 변수', 'ok'];
+    else v = ['한국채 또는 환헤지 미국채', 'warn'];
+    return { label: v[0], tone: v[1], sp, be, beFx, fxScore: fs,
+      why: `30년 금리차 ${sg(sp, 2)}%p → 3년간 약 ${be.toFixed(1)}% 더 받음${beFx ? ` · 원/달러가 ${beFx.toLocaleString('ko-KR')}원 아래로 내려가면 역전` : ''}` };
   };
   MK.compute = (D, ids) => (ids || ['gold', 'btc', 'kospi', 'sp500', 'usd', 'bond_us', 'bond_kr']).map((id) => { try { return A[id](D); } catch (e) { console.error(id, e); return { id, error: true }; } });
 
