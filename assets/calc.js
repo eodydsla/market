@@ -56,9 +56,9 @@
     const want = new Set((need || ['gold', 'btc', 'kospi', 'sp500', 'usd', 'bond']).map((x) => x.startsWith('bond') ? 'bond' : x));
     const n = (k) => want.has(k);
     const store = (n('kospi') || n('usd') || n('bond') || n('sp500')) ? get('kospi/data/store.json').catch(() => null) : Promise.resolve(null);
-    const goldF = (n('gold') || n('bond') || n('usd') || n('sp500')) ? Promise.all(['indicators', 'bottom', 'history', 'brief'].map((f) => get(`gold/data/${f}.json`))).catch(() => null) : Promise.resolve(null);
+    const goldF = (n('gold') || n('bond') || n('usd') || n('sp500') || n('btc')) ? Promise.all(['indicators', 'bottom', 'history', 'brief'].map((f) => get(`gold/data/${f}.json`))).catch(() => null) : Promise.resolve(null);
     const btcF = n('btc') ? get('btc/data/loss_history.csv', 'text').catch(() => null) : Promise.resolve(null);
-    const spF = (n('sp500') || n('gold')) ? get('sp500/data/sp500.json').catch(() => null) : Promise.resolve(null);
+    const spF = (n('sp500') || n('gold') || n('btc')) ? get('sp500/data/sp500.json').catch(() => null) : Promise.resolve(null);
     return Promise.all([LR.load(), store, goldF, btcF, spF]).then(([L, St, G, B, SP]) => ({ L, S: St, G: G && { ind: G[0], bot: G[1], hist: G[2], brief: G[3] }, B, SP }));
   };
   const gRow = (D, id) => D.G && (D.G.ind.rows || []).find((r) => r.id === id);
@@ -110,11 +110,19 @@
       oversold(LP.p, m200, -25, '200일선'),
       S('손실 비율 1주 변화', d7 == null ? '—' : `${sg(d7, 1)}%p`, d7 == null ? 'neu' : d7 > 2 ? 'warn' : d7 < -2 ? 'ok' : 'neu', '오르면 물린 사람이 늘어나는 중 · 내리면 회복 중')];
     const fed = gRow(D, 'fed'); if (fed) shortRows.push(S('연준 금리 기대', fed.display, fed.score > 0 ? 'ok' : fed.score < 0 ? 'warn' : 'neu', '돈이 풀릴 기대가 커지면 위험자산에 유리'));
+    const gb = (id) => D.G && (D.G.bot.rows || []).find((r) => r.id === id), t4 = (r) => r.score >= 60 ? 'ok' : r.score >= 30 ? 'neu' : 'warn';
+    const dT = gb('dxy_turn'), rT = gb('ry_turn'), vx = gRow(D, 'risk');
+    if (dT) shortRows.push(S('달러 방향 (DXY)', dT.display, t4(dT), '달러가 꺾이면 위험자산·비트코인에 유리'));
+    if (rT) shortRows.push(S('실질금리 방향', rT.display, t4(rT), '실질금리가 내려가면 유동성 자산에 유리'));
+    if (vx) shortRows.push(S('공포지수 (VIX)', vx.display, vx.value >= 30 ? 'warn' : vx.value >= 20 ? 'neu' : 'ok', '위험회피가 커지면 비트코인도 같이 빠지는 경우가 많아요'));
     const p5 = since(P, LP.d, MK.LONG_YEARS), ath = Math.max(...p5.map((r) => r.p)), athR = p5.find((r) => r.p === ath), dd = (LP.p / ath - 1) * 100;
+    const byY = {}; for (const r of P) (byY[+r.d.slice(0, 4)] = byY[+r.d.slice(0, 4)] || []).push(r.p);
+    const bm = D.SP && D.SP.m2 ? ratioVs(Object.entries(byY).filter(([y]) => +y < YEAR).map(([y, x]) => [+y, mean(x)]), D.L.series.us_m2.rows, 1, LP.p, D.SP.m2.value, MK.LONG_YEARS) : null;
     const lossScore = loss <= 55 ? clip(loss / 55 * 60) : clip(60 + (loss - 55) / 15 * 40);
     const long = horizon([
       lens('price', [trendRow(T5(P.map((r) => [LR.yearFrac(r.d), r.p]), LP.p, LP.d), (v) => usd(v))]),
-      lens('real', [R('UTXO 손실 비율 (보유자 단가 대비)', `${loss.toFixed(1)}%`, '55% 이상이면 역사적 바닥권', lossScore, '보유 물량 중 산 가격보다 싸게 들고 있는 비율')])], LONG);
+      lens('real', [R('UTXO 손실 비율 (보유자 단가 대비)', `${loss.toFixed(1)}%`, '55% 이상이면 역사적 바닥권', lossScore, '보유 물량 중 산 가격보다 싸게 들고 있는 비율')]
+        .concat(bm ? [R('비트코인 ÷ 미국 M2 통화량', `5년 평균 대비 ${sg(bm.dev)}%`, `M2 ${Math.round(D.SP.m2.value).toLocaleString('en-US')}십억 달러 (${D.SP.m2.month})`, ratioScore(bm.dev / 2), '풀린 돈에 비해 가격 위치 · 변동이 커서 ±60%를 0/100점으로')] : []))], LONG);
     const pw = LR.btcPower(P.map((r) => [r.d, r.p])), fair = pw.fair(LP.d), dev = (LP.p / fair - 1) * 100;
     const all = rows.filter((r) => r[0] >= `${YEAR - LR.WINDOW}`).map((r) => parseFloat(r[1])), lp = pct(all, loss);
     const ultra = horizon([
