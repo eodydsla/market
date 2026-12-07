@@ -1,14 +1,17 @@
 # 마켓 데일리 체크
 
-금·비트코인·KOSPI·달러·채권 대시보드를 한곳에 모은 정적 사이트입니다 (GitHub Pages).
+금·비트코인·KOSPI·S&P 500·달러·채권 대시보드를 한곳에 모은 정적 사이트입니다 (GitHub Pages).
 
 - `/` — 모든 대시보드의 현재·단기·장기(3년) 판정을 한눈에 보는 첫 화면
 - `gold/` — 금 매수 타이밍 대시보드 (`gold/data/*.json`)
 - `btc/` — 비트코인 저평가·고평가 데일리 체크 (`btc/data/*.csv`)
 - `kospi/` — KOSPI 종합분석 대시보드 (`kospi/data/store.json`)
+- `sp500/` — S&P 500 데일리 체크 (`sp500/data/sp500.json`, 매일 예약 작업이 갱신)
 - `usd/` — 달러(원/달러) 데일리 체크 (KOSPI 데이터의 환율·BIS 실질실효환율 + 금 데이터의 달러인덱스)
 - `bond/` — 채권(국채 금리) 데일리 체크 (KOSPI 데이터의 금리 + 금 데이터의 실질금리)
 - `assets/site.css` — 모든 페이지 공통 메뉴·스타일
+- `assets/calc.js` — 6개 자산의 단기·장기 3년·초장기 판정 계산 (첫 화면과 각 페이지가 같이 씀)
+- `assets/longrun.js`, `longrun/longrun.json` — 초장기(수십 년) 연간 데이터와 추세 계산 (매년 1월 전년 값 추가)
 
 매일 Claude 예약 작업이 각 `data/` 폴더만 갱신·커밋하면 GitHub Pages가 자동으로 다시 배포합니다.
 

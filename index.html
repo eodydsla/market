@@ -3,317 +3,164 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>마켓 데일리 체크 · 금 · 비트코인 · KOSPI · 달러 · 채권</title>
+<title>마켓 데일리 체크 · 금 · 비트코인 · KOSPI · S&amp;P 500 · 달러 · 채권</title>
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
 <style>
 :root {
   --fg: #16191f; --muted: #5e6573; --faint: #8c93a1; --bg: #f5f6f8; --panel: #ffffff; --line: #dce0e7; --track: #eceef2;
   --ok: #2f7d4f; --bad: #b4412f; --warn: #b7791f; --neutral: #8a857a;
-  --gold: #b8860b; --gold-soft: #f6ecd2; --btc: #e07a10; --btc-soft: #fbe6cf; --kospi: #3b4bc8; --kospi-soft: #e1e4fa; --usd: #17845f; --usd-soft: #dcf1e8; --bond: #8a4fbf; --bond-soft: #efe4f8;
+  --gold: #b8860b; --btc: #e07a10; --kospi: #3b4bc8; --sp500: #c2185b; --usd: #17845f; --bond: #8a4fbf;
   --shadow: 0 1px 2px rgba(20,25,35,.04), 0 8px 24px rgba(20,25,35,.06);
 }
 @media (prefers-color-scheme: dark) {
-  :root {
-    --fg: #e7eaf0; --muted: #98a0ae; --faint: #6b7380; --bg: #0e1115; --panel: #161a20; --line: #2a303a; --track: #20252d;
+  :root { --fg: #e7eaf0; --muted: #98a0ae; --faint: #6b7380; --bg: #0e1115; --panel: #161a20; --line: #2a303a; --track: #20252d;
     --ok: #5fb383; --bad: #e07a66; --warn: #e0a84f; --neutral: #9a958a;
-    --gold: #e3bb4f; --gold-soft: #3a3020; --btc: #f39a3c; --btc-soft: #3b2a18; --kospi: #8c98ff; --kospi-soft: #252a4a; --usd: #4fc79a; --usd-soft: #173a2e; --bond: #c79bf2; --bond-soft: #2f2440;
-    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
-  }
+    --gold: #e3bb4f; --btc: #f39a3c; --kospi: #8c98ff; --sp500: #f48fb1; --usd: #4fc79a; --bond: #c79bf2;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25); }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
-.wrap { max-width: 1160px; margin: 0 auto; padding: 48px 24px 64px; }
-.hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
-.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; }
-h1 { font-size: clamp(30px, 4.4vw, 44px); line-height: 1.1; margin: 6px 0 0; letter-spacing: -0.035em; font-weight: 800; }
-.lead { color: var(--muted); margin: 10px 0 0; font-size: 15px; max-width: 52ch; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 40px 24px 64px; }
+.hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 26px; }
+h1 { font-size: clamp(30px, 4.4vw, 44px); line-height: 1.1; margin: 0; letter-spacing: -0.035em; font-weight: 800; }
+.lead { color: var(--muted); margin: 10px 0 0; font-size: 15px; max-width: 60ch; }
 .today { font-size: 13px; color: var(--muted); border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 14px; white-space: nowrap; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
-a.card { position: relative; display: flex; flex-direction: column; gap: 14px; text-decoration: none; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 22px 22px 18px; box-shadow: var(--shadow); overflow: hidden; transition: transform .18s ease, box-shadow .18s ease, border-color .18s; min-width: 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; }
+a.card { position: relative; display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px 20px 16px; box-shadow: var(--shadow); overflow: hidden; transition: transform .18s ease, box-shadow .18s ease, border-color .18s; min-width: 0; }
 a.card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--c); }
 a.card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--c) 45%, var(--line)); box-shadow: 0 2px 4px rgba(20,25,35,.05), 0 16px 36px rgba(20,25,35,.10); }
 a.card:focus-visible { outline: 3px solid var(--c); outline-offset: 3px; }
 .top { display: flex; align-items: center; gap: 12px; }
-.icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--soft); color: var(--c); font-weight: 800; font-size: 17px; flex: none; }
+.icon { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); flex: none; }
+.icon svg { width: 24px; height: 24px; }
 .name { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
 .what { font-size: 12.5px; color: var(--muted); }
-.verdict { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.big { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1; }
-.pill { font-size: 13px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: color-mix(in srgb, var(--tone, var(--neutral)) 14%, transparent); color: var(--tone, var(--neutral)); white-space: nowrap; }
-.meter { position: relative; height: 10px; border-radius: 999px; background: var(--track); }
-.meter .seg { position: absolute; top: 0; bottom: 0; }
-.meter .mark { position: absolute; top: -5px; width: 4px; height: 20px; border-radius: 3px; background: var(--fg); transform: translateX(-2px); box-shadow: 0 0 0 2px var(--panel); transition: left .6s cubic-bezier(.2,.8,.2,1); }
-.scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--faint); margin-top: 6px; font-variant-numeric: tabular-nums; }
-.desc { font-size: 14px; line-height: 1.6; color: var(--fg); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: 4.8em; margin: 0; }
-.spark { width: 100%; height: 56px; display: block; }
-.sparkcap { font-size: 11.5px; color: var(--faint); margin-top: 2px; display: flex; justify-content: space-between; }
-.foot { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 12px; margin-top: auto; font-size: 12.5px; color: var(--muted); }
+.now { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.big { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1; }
+.nsub { font-size: 12.5px; color: var(--muted); }
+.hz { display: grid; grid-template-columns: 62px 1fr; gap: 7px 10px; align-items: center; font-size: 13px; }
+.hz .k { color: var(--muted); font-size: 12.5px; }
+.pill { justify-self: start; font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--tone, var(--neutral)) 14%, transparent); color: var(--tone, var(--neutral)); white-space: nowrap; }
+.desc { font-size: 13.5px; line-height: 1.6; margin: 0; color: var(--fg); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 3.2em; }
+.spark { width: 100%; height: 48px; display: block; }
+.sparkcap { font-size: 11.5px; color: var(--faint); display: flex; justify-content: space-between; }
+.foot { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 10px; margin-top: auto; font-size: 12.5px; color: var(--muted); }
 .go { color: var(--c); font-weight: 700; }
 .skeleton { color: transparent !important; background: linear-gradient(90deg, var(--track), var(--line), var(--track)); background-size: 200% 100%; animation: sh 1.2s infinite; border-radius: 8px; }
 @keyframes sh { to { background-position: -200% 0; } }
-.sum { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 20px 22px 16px; margin-bottom: 22px; }
-.sum h2 { font-size: 16px; margin: 0; letter-spacing: -0.01em; }
-.sum .sub { font-size: 12.5px; color: var(--muted); margin: 2px 0 12px; }
+
+.sum { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 22px 22px 18px; margin-top: 26px; }
+.sum h2 { font-size: 20px; margin: 0; letter-spacing: -0.02em; }
+.sum .sub { font-size: 13px; color: var(--muted); margin: 3px 0 14px; }
 .st { width: 100%; border-collapse: collapse; }
-.st th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--line); }
-.st th small { font-weight: 400; color: var(--faint); }
+.st th { text-align: left; font-size: 12.5px; font-weight: 700; color: var(--fg); padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: bottom; }
+.st th small { display: block; font-weight: 400; color: var(--faint); font-size: 11.5px; }
 .st td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .st tr:last-child td { border-bottom: 0; }
 .st th.long, .st td.long { background: color-mix(in srgb, var(--ok) 5%, transparent); }
 .asset { display: flex; align-items: center; gap: 10px; font-weight: 700; white-space: nowrap; }
-.asset a { color: inherit; text-decoration: none; }
-.asset a:hover { text-decoration: underline; }
-.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
+.asset a { color: inherit; text-decoration: none; } .asset a:hover { text-decoration: underline; }
+.asset .icon { width: 30px; height: 30px; border-radius: 9px; } .asset .icon svg { width: 18px; height: 18px; }
 .cv { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.why { display: block; font-size: 12.5px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
-.st .pill { display: inline-block; }
+.why { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
 .caveat { font-size: 12.5px; color: var(--muted); line-height: 1.65; margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--track); }
 .caveat b { color: var(--fg); }
-@media (max-width: 720px) {
+.note { color: var(--faint); font-size: 12px; text-align: center; margin-top: 30px; line-height: 1.7; }
+@media (max-width: 760px) {
   .st thead { display: none; }
   .st, .st tbody, .st tr, .st td { display: block; width: 100%; }
-  .st tr { border-bottom: 1px solid var(--line); padding: 6px 0 10px; }
-  .st tr:last-child { border-bottom: 0; }
-  .st td { border: 0; padding: 6px 0; }
+  .st tr { border-bottom: 1px solid var(--line); padding: 6px 0 10px; } .st tr:last-child { border-bottom: 0; }
+  .st td { border: 0; padding: 5px 0; } .st td.long { background: none; }
   .st td[data-l]::before { content: attr(data-l); display: block; font-size: 11.5px; color: var(--faint); margin-bottom: 3px; }
-  .st td.long { background: none; }
 }
-.note { color: var(--faint); font-size: 12px; text-align: center; margin-top: 36px; line-height: 1.7; }
-@media (prefers-reduced-motion: reduce) { a.card, .meter .mark { transition: none; } .skeleton { animation: none; } }
+@media (prefers-reduced-motion: reduce) { a.card { transition: none; } .skeleton { animation: none; } }
 </style>
 <link rel="stylesheet" href="assets/site.css">
+<script src="assets/longrun.js"></script>
+<script src="assets/calc.js"></script>
 </head>
 <body>
-<div class="site-nav"><div class="in"><a class="brand" href="./"><i></i><span>마켓 데일리 체크</span></a><nav class="links" aria-label="대시보드"><a href="gold/" style="--c:var(--site-gold)"><span class="d"></span>금</a><a href="btc/" style="--c:var(--site-btc)"><span class="d"></span>비트코인</a><a href="kospi/" style="--c:var(--site-kospi)"><span class="d"></span>KOSPI</a><a href="usd/" style="--c:var(--site-usd)"><span class="d"></span>달러</a><a href="bond/" style="--c:var(--site-bond)"><span class="d"></span>채권</a></nav></div></div>
+<div class="site-nav"><div class="in"><a class="brand" href="./"><i></i><span>마켓 데일리 체크</span></a><nav class="links" aria-label="대시보드"><a href="gold/" style="--c:var(--site-gold)"><span class="d"></span>금</a><a href="btc/" style="--c:var(--site-btc)"><span class="d"></span>비트코인</a><a href="kospi/" style="--c:var(--site-kospi)"><span class="d"></span>KOSPI</a><a href="sp500/" style="--c:var(--site-sp)"><span class="d"></span>S&amp;P 500</a><a href="usd/" style="--c:var(--site-usd)"><span class="d"></span>달러</a><a href="bond/" style="--c:var(--site-bond)"><span class="d"></span>채권</a></nav></div></div>
 <div class="wrap">
   <header class="hero">
     <div>
       <h1>마켓 데일리 체크</h1>
-      <p class="lead">금, 비트코인, KOSPI, 달러, 채권이 지금 싼 편인지 비싼 편인지 매일 아침 한눈에. 카드를 누르면 자세한 대시보드로 이동해요.</p>
+      <p class="lead">금 · 비트코인 · KOSPI · S&amp;P 500 · 달러 · 채권이 지금 싼지 비싼지, 단기 추세와 3년·수십 년 기준으로 매일 아침 한눈에.</p>
     </div>
     <div class="today" id="today"></div>
   </header>
 
+  <div class="grid" id="grid"></div>
+
   <section class="sum" aria-labelledby="sum-h">
     <h2 id="sum-h">오늘의 종합</h2>
-    <p class="sub">다섯 자산을 같은 잣대로: 지금 어디쯤인지, 몇 주~몇 달 흐름은 어떤지, 3년 들고 갈 만큼 싼지</p>
+    <p class="sub">여섯 자산을 같은 잣대로 · 장기 3년과 초장기는 반전 시점을 빼고 '지금 가격이 얼마나 싼가'만 봅니다</p>
     <table class="st">
-      <thead><tr><th>자산</th><th>현재 상태</th><th>단기 <small>몇 주~몇 달 · 반전·모멘텀</small></th><th class="long">장기 3년 <small>· 얼마나 싼가</small></th></tr></thead>
-      <tbody>
-        <tr style="--c: var(--gold)"><td><div class="asset"><span class="dot"></span><a href="gold/">금</a></div></td>
-          <td data-l="현재 상태"><span class="cv" id="sg-now">—</span><span class="why" id="sg-now2"></span></td>
-          <td data-l="단기"><span class="pill" id="sg-short">—</span><span class="why" id="sg-short2"></span></td>
-          <td data-l="장기 3년" class="long"><span class="pill" id="sg-long">—</span><span class="why" id="sg-long2"></span></td></tr>
-        <tr style="--c: var(--btc)"><td><div class="asset"><span class="dot"></span><a href="btc/">비트코인</a></div></td>
-          <td data-l="현재 상태"><span class="cv" id="sb-now">—</span><span class="why" id="sb-now2"></span></td>
-          <td data-l="단기"><span class="pill" id="sb-short">—</span><span class="why" id="sb-short2"></span></td>
-          <td data-l="장기 3년" class="long"><span class="pill" id="sb-long">—</span><span class="why" id="sb-long2"></span></td></tr>
-        <tr style="--c: var(--kospi)"><td><div class="asset"><span class="dot"></span><a href="kospi/">KOSPI</a></div></td>
-          <td data-l="현재 상태"><span class="cv" id="sk-now">—</span><span class="why" id="sk-now2"></span></td>
-          <td data-l="단기"><span class="pill" id="sk-short">—</span><span class="why" id="sk-short2"></span></td>
-          <td data-l="장기 3년" class="long"><span class="pill" id="sk-long">—</span><span class="why" id="sk-long2"></span></td></tr>
-        <tr style="--c: var(--usd)"><td><div class="asset"><span class="dot"></span><a href="usd/">달러</a></div></td>
-          <td data-l="현재 상태"><span class="cv" id="sus-now">—</span><span class="why" id="sus-now2"></span></td>
-          <td data-l="단기"><span class="pill" id="sus-short">—</span><span class="why" id="sus-short2"></span></td>
-          <td data-l="장기 3년" class="long"><span class="pill" id="sus-long">—</span><span class="why" id="sus-long2"></span></td></tr>
-        <tr style="--c: var(--bond)"><td><div class="asset"><span class="dot"></span><a href="bond/">채권</a></div></td>
-          <td data-l="현재 상태"><span class="cv" id="sbo-now">—</span><span class="why" id="sbo-now2"></span></td>
-          <td data-l="단기"><span class="pill" id="sbo-short">—</span><span class="why" id="sbo-short2"></span></td>
-          <td data-l="장기 3년" class="long"><span class="pill" id="sbo-long">—</span><span class="why" id="sbo-long2"></span></td></tr>
-      </tbody>
+      <thead><tr><th>자산</th><th>현재 상태</th><th>단기 추세<small>몇 주~몇 달</small></th><th class="long">장기 3년<small>지금 얼마나 싼가</small></th><th>초장기<small>수십 년 평균·추세 대비</small></th></tr></thead>
+      <tbody id="rows"></tbody>
     </table>
-    <p class="caveat"><b>바닥은 미리 알 수 없어요.</b> 단기 칸의 반전 신호는 실제로 오르기 시작한 걸 확인하는 신호라, 켜질 때는 보통 저점에서 이미 꽤 오른 뒤예요. 장기 칸은 반전 여부를 빼고 '지금 얼마나 싼가'만 봅니다. 싸다고 곧바로 오르진 않아서, 장기 투자자들은 이런 구간에서 한 번에 사기보다 몇 달에 걸쳐 나눠 사는 경우가 많아요. 참고용이며 투자 권유가 아닙니다.</p>
+    <p class="caveat"><b>바닥과 고점은 미리 알 수 없어요.</b> 단기 추세의 반전 신호는 실제로 오르기 시작한 걸 확인하는 신호라, 켜질 때는 보통 저점에서 이미 꽤 오른 뒤예요. 장기·초장기는 반전 여부를 빼고 가격 수준만 봅니다. 싸다고 곧바로 오르진 않아서, 장기 투자자들은 이런 구간에서 몇 달에 걸쳐 나눠 사는 경우가 많아요. 참고용이며 투자 권유가 아닙니다.</p>
   </section>
 
-  <div class="grid">
-    <a class="card" href="gold/" style="--c: var(--gold); --soft: var(--gold-soft)">
-      <div class="top"><div class="icon">Au</div><div><div class="name">금</div><div class="what">매수 타이밍 · 지표 12개 종합 점수</div></div></div>
-      <div class="verdict"><span class="big skeleton" id="g-big">+00</span><span class="pill" id="g-pill">—</span></div>
-      <div><div class="meter" id="g-meter"></div><div class="scale"><span>매수 비우호</span><span>중립</span><span>매수 우호</span></div></div>
-      <p class="desc" id="g-desc"></p>
-      <div><svg class="spark" id="g-spark" preserveAspectRatio="none"></svg><div class="sparkcap" id="g-cap"></div></div>
-      <div class="foot"><span id="g-date"></span><span class="go">자세히 →</span></div>
-    </a>
-
-    <a class="card" href="btc/" style="--c: var(--btc); --soft: var(--btc-soft)">
-      <div class="top"><div class="icon">₿</div><div><div class="name">비트코인</div><div class="what">저평가·고평가 · UTXO 손실 비율</div></div></div>
-      <div class="verdict"><span class="big skeleton" id="b-big">00.0%</span><span class="pill" id="b-pill">—</span></div>
-      <div><div class="meter" id="b-meter"></div><div class="scale"><span>0% 과열</span><span>20</span><span>40</span><span>55</span><span>80% 바닥권</span></div></div>
-      <p class="desc" id="b-desc"></p>
-      <div><svg class="spark" id="b-spark" preserveAspectRatio="none"></svg><div class="sparkcap" id="b-cap"></div></div>
-      <div class="foot"><span id="b-date"></span><span class="go">자세히 →</span></div>
-    </a>
-
-    <a class="card" href="kospi/" style="--c: var(--kospi); --soft: var(--kospi-soft)">
-      <div class="top"><div class="icon">K</div><div><div class="name">KOSPI</div><div class="what">종합분석 · 중장기 밸류에이션</div></div></div>
-      <div class="verdict"><span class="big skeleton" id="k-big">0,000</span><span class="pill" id="k-pill">—</span></div>
-      <div class="what" id="k-count"></div>
-      <p class="desc" id="k-desc"></p>
-      <div><svg class="spark" id="k-spark" preserveAspectRatio="none"></svg><div class="sparkcap" id="k-cap"></div></div>
-      <div class="foot"><span id="k-date"></span><span class="go">자세히 →</span></div>
-    </a>
-
-    <a class="card" href="usd/" style="--c: var(--usd); --soft: var(--usd-soft)">
-      <div class="top"><div class="icon">$</div><div><div class="name">달러</div><div class="what">원/달러 · 달러가 얼마나 싼가</div></div></div>
-      <div class="verdict"><span class="big skeleton" id="usd-big">0,000</span><span class="pill" id="usd-pill">—</span></div>
-      <div class="what" id="usd-count"></div>
-      <p class="desc" id="usd-desc"></p>
-      <div><svg class="spark" id="usd-spark" preserveAspectRatio="none"></svg><div class="sparkcap" id="usd-cap"></div></div>
-      <div class="foot"><span id="usd-date"></span><span class="go">자세히 →</span></div>
-    </a>
-
-    <a class="card" href="bond/" style="--c: var(--bond); --soft: var(--bond-soft)">
-      <div class="top"><div class="icon">%</div><div><div class="name">채권</div><div class="what">국채 금리 · 금리가 얼마나 높은가</div></div></div>
-      <div class="verdict"><span class="big skeleton" id="bond-big">0,000</span><span class="pill" id="bond-pill">—</span></div>
-      <div class="what" id="bond-count"></div>
-      <p class="desc" id="bond-desc"></p>
-      <div><svg class="spark" id="bond-spark" preserveAspectRatio="none"></svg><div class="sparkcap" id="bond-cap"></div></div>
-      <div class="foot"><span id="bond-date"></span><span class="go">자세히 →</span></div>
-    </a>
-  </div>
-
-  <p class="note">매일 Claude가 공개 자료를 모아 갱신합니다 · 금 07:47 · 비트코인 10:17 · KOSPI·달러·채권 10:41 (한국 시간)<br>참고용 정보이며 투자 권유가 아닙니다.</p>
+  <p class="note">매일 Claude가 공개 자료를 모아 갱신합니다 · 금 07:47 · 비트코인 10:17 · KOSPI·달러·채권 10:41 · S&amp;P 500 08:13 (한국 시간)<br>참고용 정보이며 투자 권유가 아닙니다.</p>
 </div>
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
-  const nc = (u) => fetch(u + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(u); return r; });
-  const kDate = (s) => { const p = String(s).slice(0, 10).split('-'); return p.length === 3 ? `${+p[1]}월 ${+p[2]}일` : String(s); };
-  const TONE = { ok: 'var(--ok)', bad: 'var(--bad)', warn: 'var(--warn)', neu: 'var(--neutral)' };
-  const text = (id, t) => { const el = $(id); el.classList.remove('skeleton'); el.textContent = t; };
-  const pill = (id, t, tone) => { const el = $(id); el.textContent = t; el.style.setProperty('--tone', TONE[tone] || TONE.neu); };
   $('today').textContent = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
-
-  function meter(id, lo, hi, segs, val) {
-    const el = $(id), pos = (v) => ((Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * 100;
-    el.innerHTML = segs.map((s, i) => `<span class="seg" style="left:${pos(s[0])}%;width:${pos(s[1]) - pos(s[0])}%;background:${s[2]};opacity:.75;${i === 0 ? 'border-radius:999px 0 0 999px;' : ''}${i === segs.length - 1 ? 'border-radius:0 999px 999px 0;' : ''}"></span>`).join('') + `<span class="mark" style="left:${pos(lo)}%"></span>`;
-    requestAnimationFrame(() => requestAnimationFrame(() => { el.querySelector('.mark').style.left = pos(val) + '%'; }));
-  }
-  function spark(id, vals, color) {
-    const svg = $(id), W = 300, H = 56, v = vals.filter((x) => isFinite(x));
-    if (v.length < 2) return;
-    const mn = Math.min(...v), mx = Math.max(...v), pad = (mx - mn) * 0.12 || 1;
-    const x = (i) => (i / (vals.length - 1)) * W, y = (d) => H - 4 - ((d - (mn - pad)) / (mx - mn + 2 * pad)) * (H - 8);
-    const pts = vals.map((d, i) => (isFinite(d) ? `${x(i).toFixed(1)},${y(d).toFixed(1)}` : null)).filter(Boolean);
+  const ICON = {
+    gold: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 19h8l-1.5-5h-5z"/><path d="M13 19h8l-1.5-5h-5z"/><path d="M8 13h8l-1.5-5h-5z"/></svg>',
+    btc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 5h6a3 3 0 0 1 0 6H8zM8 11h7a3 3 0 0 1 0 6H8zM8 5v12M10 3v2M13 3v2M10 17v2M13 17v2"/></svg>',
+    kospi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M4 16l5-5 4 3 7-8"/><path d="M15 6h5v5"/></svg>',
+    sp500: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V11M9.3 20V7M14.6 20v-6M20 20V4"/></svg>',
+    usd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M14.2 9.6c-.5-.6-1.3-.9-2.2-.9-1.2 0-2.1.6-2.1 1.5 0 2 4.4 1 4.4 3.1 0 .9-1 1.6-2.3 1.6-1 0-1.8-.4-2.3-1M12 7.6v1.1M12 15v1.2"/></svg>',
+    bond: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 17l6-6"/><circle cx="9.5" cy="11.5" r="1.1"/><circle cx="14.5" cy="16.5" r="1.1"/></svg>'
+  };
+  const META = { gold: ['금', '매수 타이밍 · 지표 12개'], btc: ['비트코인', 'UTXO 손실 비율'], kospi: ['KOSPI', '종합분석 · 밸류에이션'], sp500: ['S&P 500', '선행 PER · CAPE'], usd: ['달러', '원/달러 · 달러가 얼마나 싼가'], bond: ['채권', '국채 금리 · 미국채 vs 한국채'] };
+  const IDS = ['gold', 'btc', 'kospi', 'sp500', 'usd', 'bond'];
+  const T = MK.TONE;
+  const pill = (t, tone) => `<span class="pill" style="--tone:${T[tone] || T.neu}">${t}</span>`;
+  // 먼저 빈 카드
+  $('grid').innerHTML = IDS.map((id) => `<a class="card" href="${id}/" style="--c: var(--${id})" id="c-${id}">
+      <div class="top"><div class="icon">${ICON[id]}</div><div><div class="name">${META[id][0].replace('&', '&amp;')}</div><div class="what">${META[id][1]}</div></div></div>
+      <div class="now"><span class="big skeleton">00,000</span><span class="nsub"></span></div>
+      <div class="hz"><span class="k">단기 추세</span><span class="pill">—</span><span class="k">장기 3년</span><span class="pill">—</span><span class="k">초장기</span><span class="pill">—</span></div>
+      <p class="desc"></p>
+      <div><svg class="spark" preserveAspectRatio="none"></svg><div class="sparkcap"></div></div>
+      <div class="foot"><span class="d"></span><span class="go">자세히 →</span></div></a>`).join('');
+  function spark(svg, vals, color) {
+    const v = vals.filter((x) => isFinite(x)); if (v.length < 2) return;
+    const W = 300, H = 48, mn = Math.min(...v), mx = Math.max(...v), pad = (mx - mn) * 0.12 || 1;
+    const pts = vals.map((d, i) => (isFinite(d) ? `${(i / (vals.length - 1) * W).toFixed(1)},${(H - 3 - (d - mn + pad) / (mx - mn + 2 * pad) * (H - 6)).toFixed(1)}` : null)).filter(Boolean);
+    const gid = 'g' + Math.random().toString(36).slice(2, 7);
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    svg.innerHTML = `<defs><linearGradient id="${id}-g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".22"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>`
-      + `<polygon points="0,${H} ${pts.join(' ')} ${W},${H}" fill="url(#${id}-g)"/>`
-      + `<polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+    svg.innerHTML = `<defs><linearGradient id="${gid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".22"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs><polygon points="0,${H} ${pts.join(' ')} ${W},${H}" fill="url(#${gid})"/><polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
   }
-  const LONG = (score) => score >= 60 ? ['매력 높음', 'ok'] : score >= 40 ? ['매력 있음', 'ok'] : score >= 20 ? ['보통', 'neu'] : ['매력 낮음', 'bad'];
-  const cell = (id, t, tone, why) => { if (tone === null) { $(id).textContent = t; } else pill(id, t, tone); $(id + '2').textContent = why || ''; };
-  const wavg = (rows) => { const w = rows.reduce((s, r) => s + r.weight, 0); return w ? Math.round(rows.reduce((s, r) => s + r.weight * r.score, 0) / w) : null; };
-  const fail = (p) => { text(p + '-big', '—'); $(p + '-desc').textContent = '데이터를 불러오지 못했습니다.'; };
-
-  // 금
-  Promise.all(['indicators', 'brief', 'history', 'bottom'].map((f) => nc(`gold/data/${f}.json`).then((r) => r.json()))).then(([ind, brief, hist, bot]) => {
-    const rows = ind.rows || [], w = rows.reduce((s, r) => s + r.weight, 0);
-    const total = w ? (rows.reduce((s, r) => s + r.weight * r.score, 0) / (2 * w)) * 100 : 0;
-    const b = total >= 40 ? ['매수 우호(강)', 'ok'] : total >= 15 ? ['매수 우호', 'ok'] : total >= -20 ? ['중립·분할매수 검토', 'neu'] : total >= -45 ? ['관망 우세', 'warn'] : ['매수 비우호', 'bad'];
-    text('g-big', (total > 0 ? '+' : '') + Math.round(total) + '점'); pill('g-pill', b[0], b[1]);
-    meter('g-meter', -100, 100, [[-100, -45, 'var(--bad)'], [-45, -20, 'var(--warn)'], [-20, 15, 'var(--neutral)'], [15, 100, 'var(--ok)']], total);
-    const br = (brief.rows || [])[0]; $('g-desc').textContent = br ? br.headline : '';
-    $('g-date').textContent = br ? kDate(br.date) + ' 기준' : '';
-    const hr = (hist.rows || []).slice(-12); spark('g-spark', hr.map((r) => r.gold_close), 'var(--gold)');
-    if (hr.length) $('g-cap').innerHTML = `<span>금값 ${hr[0].month.replace('-', '.')} ~</span><span>$${Number(hr[hr.length - 1].gold_close).toLocaleString('en-US')}</span>`;
-    // 종합표
-    const brows = bot.rows || [], E = wavg(brows.filter((r) => r.group === '극단도')), T = wavg(brows.filter((r) => r.group === '반전 신호'));
-    const dd = brows.find((r) => r.id === 'drawdown'), lastG = hr[hr.length - 1];
-    cell('sg-now', lastG ? '$' + Number(lastG.gold_close).toLocaleString('en-US') : '—', null, (dd ? `사상 최고가 대비 ${dd.display}` : '') + ` · 지표 12개 종합 ${Math.round(total)}점`);
-    const st = T == null ? ['—', 'neu'] : T >= 50 ? ['반전 시작', 'ok'] : T >= 25 ? ['반전 조짐', 'neu'] : ['반전 신호 없음', 'warn'];
-    cell('sg-short', st[0], st[1], T == null ? '' : `반전 신호 ${T}/100 · 이동평균선, 달러·실질금리 꺾임, 연준 기대로 계산`);
-    const lt = E == null ? ['—', 'neu'] : LONG(E);
-    cell('sg-long', lt[0], lt[1], E == null ? '' : `비관 극단도 ${E}/100 · 고점 대비 하락폭, 달러·실질금리 과열, 자금 이탈 정도`);
-  }).catch(() => fail('g'));
-
-  // 비트코인
-  nc('btc/data/loss_history.csv').then((r) => r.text()).then((t) => {
-    const rows = t.trim().split('\n').slice(1).map((l) => l.split(',')).filter((c) => c[0] && isFinite(parseFloat(c[1]))).sort((a, b) => (a[0] < b[0] ? -1 : 1));
-    const last = rows[rows.length - 1], prev = rows[rows.length - 2], pct = parseFloat(last[1]);
-    const z = [[55, '강한 저평가', 'ok'], [40, '저평가', 'ok'], [20, '중립', 'neu'], [5, '고평가', 'warn'], [-1, '과열', 'bad']].find((x) => pct >= x[0]);
-    text('b-big', pct.toFixed(1) + '%'); pill('b-pill', z[1], z[2]);
-    meter('b-meter', 0, 80, [[0, 5, 'var(--bad)'], [5, 20, 'var(--warn)'], [20, 40, 'var(--neutral)'], [40, 80, 'var(--ok)']], pct);
-    const chg = prev ? pct - parseFloat(prev[1]) : null;
-    $('b-desc').textContent = `비트코인 UTXO 중 ${pct.toFixed(1)}%가 산 가격보다 싼 손실 상태예요.` + (chg != null ? ` 직전 기록보다 ${chg > 0 ? '+' : ''}${chg.toFixed(2)}%p.` : '') + (last[2] ? ` BTC $${Number(last[2]).toLocaleString('en-US')}.` : '');
-    $('b-date').textContent = kDate(last[0]) + ' 기준';
-    const recent = rows.slice(-90); spark('b-spark', recent.map((r) => parseFloat(r[1])), 'var(--btc)');
-    $('b-cap').innerHTML = `<span>손실 비율 최근 ${recent.length}개 기록</span><span>${kDate(recent[0][0])} ~</span>`;
-    // 종합표
-    cell('sb-now', last[2] ? '$' + Number(last[2]).toLocaleString('en-US') : '—', null, `손실 상태 UTXO ${pct.toFixed(1)}% (${kDate(last[0])})`);
-    const cutoff = new Date(new Date(last[0]).getTime() - 7 * 864e5).toISOString().slice(0, 10);
-    const wk = [...rows].reverse().find((r) => r[0] <= cutoff), d7 = wk ? pct - parseFloat(wk[1]) : null;
-    const sb = d7 == null ? ['—', 'neu'] : d7 > 2 ? ['하락 진행 중', 'warn'] : d7 < -2 ? ['반등 조짐', 'ok'] : ['횡보', 'neu'];
-    cell('sb-short', sb[0], sb[1], d7 == null ? '' : `손실 비율 1주 전 대비 ${d7 > 0 ? '+' : ''}${d7.toFixed(1)}%p · 오를수록 아직 가격이 밀리는 중`);
-    const lb = pct >= 55 ? ['매력 높음', 'ok'] : pct >= 40 ? ['매력 있음', 'ok'] : pct >= 20 ? ['보통', 'neu'] : ['매력 낮음', 'bad'];
-    cell('sb-long', lb[0], lb[1], pct >= 55 ? `손실 비율 ${pct.toFixed(1)}% · 과거 큰 바닥(2019년 55%, 2020년 61%)보다 높음` : `손실 비율 ${pct.toFixed(1)}% · 55% 이상이면 역사적 바닥권`);
-  }).catch(() => fail('b'));
-
-  // KOSPI
-  nc('kospi/data/store.json').then((r) => r.json()).then((S) => {
-    const A = S.assess || {}, keys = Object.keys(A);
-    const kd = keys.filter((k) => k.startsWith('D-')).sort().pop(), km = keys.filter((k) => k.startsWith('M-')).sort().pop();
-    const a = A[kd] || A[km] || {}, v = a.valuation || (A[km] || {}).valuation;
-    const daily = [];
-    for (const body of Object.values(S.kospi || {})) for (const [d, x] of Object.entries(body || {})) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && x && typeof x.c === 'number') daily.push([d, x.c]);
-    daily.sort((p, q) => (p[0] < q[0] ? -1 : 1));
-    const lastK = daily[daily.length - 1];
-    text('k-big', lastK ? lastK[1].toLocaleString('ko-KR', { maximumFractionDigits: 0 }) : '—');
-    if (v) pill('k-pill', v.label, v.tone); else if (a.overall) pill('k-pill', a.overall.label, a.overall.tone);
-    $('k-count').textContent = v && v.count ? '밸류에이션 지표 ' + v.count : '';
-    $('k-desc').textContent = a.headline || (v && v.comment) || '';
-    $('k-date').textContent = (a.period ? kDate(a.period) + ' 분석' : '') + (lastK ? ` · 종가 ${kDate(lastK[0])}` : '');
-    const recent = daily.slice(-120); spark('k-spark', recent.map((r) => r[1]), 'var(--kospi)');
-    if (recent.length) $('k-cap').innerHTML = `<span>KOSPI 최근 ${recent.length}거래일</span><span>${kDate(recent[0][0])} ~</span>`;
-    // 종합표
-    cell('sk-now', lastK ? lastK[1].toLocaleString('ko-KR', { maximumFractionDigits: 0 }) : '—', null, lastK ? `${kDate(lastK[0])} 종가` : '');
-    const fM = keys.filter((k) => k.startsWith('M-')).sort().reverse().map((k) => A[k].forecast).find((f) => f && f.verdict);
-    if (fM) cell('sk-short', '경기 모멘텀 ' + fM.verdict, fM.tone, `${fM.label || fM.target} 예측 · 선행지표 ${fM.count || ''}`); else cell('sk-short', '—', 'neu', '');
-    const lk = !v ? ['—', 'neu'] : v.tone === 'ok' ? ['매력 있음', 'ok'] : v.tone === 'bad' ? ['매력 낮음', 'bad'] : ['보통', 'neu'];
-    cell('sk-long', lk[0], lk[1], v ? `${v.label} · ${v.count || ''} (시총/GDP·시총/M2·수출 대비)` : '');
-  }).catch(() => { text('k-big', '—'); $('k-desc').textContent = 'KOSPI 데이터를 준비하고 있어요.'; });
-  // 달러 · 채권 (KOSPI 데이터의 환율·금리 + 금 데이터의 달러인덱스·실질금리)
-  Promise.all([nc('kospi/data/store.json').then((r) => r.json()), nc('gold/data/indicators.json').then((r) => r.json()).catch(() => null)]).then(([S, G]) => {
-    const g = (id) => G && (G.rows || []).find((r) => r.id === id);
-    const daily = (col, keys) => { const out = []; for (const body of Object.values(S[col] || {})) for (const [d, v] of Object.entries(body || {})) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && v) { const r = { d }; let any = false; for (const k of keys) { r[k] = typeof v[k] === 'number' ? v[k] : null; if (r[k] != null) any = true; } if (any) out.push(r); } return out.sort((a, b) => (a.d < b.d ? -1 : 1)); };
-    const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length, clip = (v) => Math.max(0, Math.min(100, v));
-    const pct = (a, v) => a.filter((x) => x < v).length / a.length * 100;
-    const ma = (a, i, n, k) => i >= n - 1 ? mean(a.slice(i - n + 1, i + 1).map((x) => x[k])) : null;
-    const back = (a, d, days) => a.filter((r) => r.d <= new Date(new Date(d).getTime() - days * 864e5).toISOString().slice(0, 10)).pop();
-    const won = (v) => v.toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    // 달러
-    const FX = daily('fx', ['usd']).filter((r) => r.usd != null), L = FX[FX.length - 1], n = FX.length - 1;
-    const p1 = pct(FX.map((r) => r.usd), L.usd), avg = mean(FX.map((r) => r.usd));
-    const R = (S.reer || {}).kr || {}, rk = Object.keys(R).filter((k) => /^\d{4}-\d{2}$/.test(k)).sort(), reL = R[rk[rk.length - 1]], reAvg = mean(rk.map((k) => R[k]));
-    const reDev = (reL / reAvg - 1) * 100;
-    const w3 = FX.filter((r) => r.d >= new Date(new Date(L.d).getTime() - 3 * 365 * 864e5).toISOString().slice(0, 10)), mx3 = Math.max(...w3.map((r) => r.usd)), mn3 = Math.min(...w3.map((r) => r.usd));
-    const sU = Math.round(0.4 * clip(100 - p1) + 0.4 * clip(50 + reDev * 5) + 0.2 * (mx3 > mn3 ? clip((mx3 - L.usd) / (mx3 - mn3) * 100) : 50));
-    const lvU = LONG(sU), m50 = ma(FX, n, 50, 'usd'), m200 = ma(FX, n, 200, 'usd');
-    const stU = L.usd < m50 && L.usd < m200 ? ['달러 하락 추세', 'warn'] : L.usd > m50 && L.usd > m200 ? ['달러 상승 추세', 'bad'] : ['방향 탐색', 'neu'];
-    const u1 = back(FX, L.d, 30), chU = u1 ? (L.usd / u1.usd - 1) * 100 : null;
-    cell('sus-now', won(L.usd) + '원', null, `${kDate(L.d)} · 2017년 이후 평균 ${won(avg)}원`);
-    cell('sus-short', stU[0], stU[1], `50일선 ${won(m50)} · 200일선 ${won(m200)}` + (chU != null ? ` · 1개월 ${chU > 0 ? '+' : ''}${chU.toFixed(1)}%` : ''));
-    cell('sus-long', lvU[0], lvU[1], `달러 저렴도 ${sU}/100 · 3년 범위로는 바닥 쪽, 2017년 이후 평균(${won(avg)}원)보다는 ${L.usd > avg ? '비쌈' : '쌈'}`);
-    text('usd-big', won(L.usd)); pill('usd-pill', '3년 ' + lvU[0], lvU[1]);
-    $('usd-count').textContent = `달러 저렴도 ${sU}/100 · 단기 ${stU[0]}`;
-    $('usd-desc').textContent = `원/달러 ${won(L.usd)}원. 2017년 이후 날들 중 ${Math.round(p1)}%는 지금보다 쌌고, 최근 3년 최고(${won(mx3)}원)보다는 ${Math.round((1 - L.usd / mx3) * 100)}% 내려왔어요.`;
-    $('usd-date').textContent = kDate(L.d) + ' 기준';
-    const fy = FX.slice(-250); spark('usd-spark', fy.map((r) => r.usd), 'var(--usd)'); $('usd-cap').innerHTML = `<span>원/달러 최근 1년</span><span>${kDate(fy[0].d)} ~</span>`;
-    // 채권
-    const U = daily('ust', ['m3', 'y10']).filter((r) => r.y10 != null), B = U[U.length - 1], bn = U.length - 1;
-    const T = daily('months', ['kr']).filter((r) => r.kr != null), K = T[T.length - 1];
-    const q1 = pct(U.map((r) => r.y10), B.y10), q2 = pct(T.map((r) => r.kr), K.kr), ry = g('real_yield'), sR = ry ? clip(ry.value / 2.5 * 100) : 50;
-    const sB = Math.round(0.4 * q1 + 0.3 * q2 + 0.3 * sR), lvB = LONG(sB), b50 = ma(U, bn, 50, 'y10'), b200 = ma(U, bn, 200, 'y10');
-    const stB = B.y10 > b50 && B.y10 > b200 ? ['금리 상승 추세', 'warn'] : B.y10 < b50 && B.y10 < b200 ? ['금리 하락 추세', 'ok'] : ['방향 탐색', 'neu'];
-    const b1 = back(U, B.d, 30);
-    cell('sbo-now', `미 10년 ${B.y10.toFixed(2)}%`, null, `한국 30년 ${K.kr.toFixed(3)}% · ${kDate(B.d)}`);
-    cell('sbo-short', stB[0], stB[1], `미 10년 50일선 ${b50.toFixed(2)}% · 200일선 ${b200.toFixed(2)}%` + (b1 ? ` · 1개월 ${B.y10 - b1.y10 >= 0 ? '+' : ''}${Math.round((B.y10 - b1.y10) * 100)}bp` : ''));
-    cell('sbo-long', lvB[0], lvB[1], `채권 매력도 ${sB}/100 · 미 10년 금리 2017년 이후 상위 ${Math.max(1, Math.round(100 - q1))}%` + (ry ? ` · 실질금리 ${ry.display}` : ''));
-    text('bond-big', B.y10.toFixed(2) + '%'); pill('bond-pill', '3년 ' + lvB[0], lvB[1]);
-    $('bond-count').textContent = `미국 10년 국채 · 채권 매력도 ${sB}/100 · 단기 ${stB[0]}`;
-    $('bond-desc').textContent = `미국 10년 ${B.y10.toFixed(2)}%, 한국 30년 ${K.kr.toFixed(3)}%. 미국 10년 금리는 2017년 이후 날들 중 ${Math.round(q1)}%보다 높아, 지금 사면 높은 이자를 오래 받는 구간이에요.`;
-    $('bond-date').textContent = kDate(B.d) + ' 기준';
-    const by = U.slice(-250); spark('bond-spark', by.map((r) => r.y10), 'var(--bond)'); $('bond-cap').innerHTML = `<span>미국 10년 금리 최근 1년</span><span>${kDate(by[0].d)} ~</span>`;
-  }).catch(() => { ['usd', 'bond'].forEach((k) => { text(k + '-big', '—'); $(k + '-desc').textContent = '데이터를 불러오지 못했습니다.'; }); });
+  MK.load().then((D) => {
+    const all = MK.compute(D);
+    $('rows').innerHTML = all.map((a) => {
+      const id = a.id, u = a.ultra;
+      const c = $('c-' + id);
+      if (a.error) { c.querySelector('.big').classList.remove('skeleton'); c.querySelector('.big').textContent = '—'; c.querySelector('.desc').textContent = '데이터를 불러오지 못했습니다.'; return ''; }
+      const big = c.querySelector('.big'); big.classList.remove('skeleton'); big.textContent = a.now.text;
+      c.querySelector('.nsub').textContent = a.now.sub;
+      const ps = c.querySelectorAll('.hz .pill');
+      [[a.short.label, a.short.tone], [`${a.long.label} · ${a.long.score}점`, a.long.tone], u ? [`${u.label} · ${u.dev > 0 ? '+' : ''}${Math.round(u.dev)}%`, u.tone] : ['—', 'neu']].forEach(([t, tone], i) => { ps[i].textContent = t; ps[i].style.setProperty('--tone', T[tone] || T.neu); });
+      c.querySelector('.desc').textContent = a.headline || '';
+      spark(c.querySelector('.spark'), a.spark || [], `var(--${id})`);
+      c.querySelector('.sparkcap').innerHTML = `<span>${a.sparkCap || ''}</span>`;
+      c.querySelector('.foot .d').textContent = a.asOf ? MK.kDate(a.asOf) + ' 기준' : '';
+      const uwhy = !u ? '' : id === 'sp500' ? `CAPE ${u.cape.value} · 140여 년 평균 약 ${u.cape.longavg}` : id === 'btc' ? `장기 추세선(파워 법칙) 약 $${Math.round(u.fair).toLocaleString('en-US')} 대비` : id === 'usd' ? `1998년 이후 평균 ${Math.round(u.calc.base).toLocaleString('ko-KR')}원 대비` : id === 'bond' ? `1954년 이후 평균 금리 ${u.calc.base.toFixed(2)}% 대비 (금리 높을수록 쌈)` : `${id === 'gold' ? '1971' : '1981'}년 이후 추세선(연 ${(u.calc.cagr * 100).toFixed(1)}%) 대비`;
+      return `<tr><td><div class="asset" style="--c: var(--${id})"><span class="icon">${ICON[id]}</span><a href="${id}/">${a.name.replace('&', '&amp;')}</a></div></td>
+        <td data-l="현재 상태"><span class="cv">${a.now.text}</span><span class="why">${a.now.sub}</span></td>
+        <td data-l="단기 추세">${pill(a.short.label, a.short.tone)}<span class="why"></span></td>
+        <td data-l="장기 3년" class="long">${pill(a.long.label + ' · ' + a.long.score + '점', a.long.tone)}<span class="why"></span></td>
+        <td data-l="초장기">${u ? pill(u.label + ' · ' + (u.dev > 0 ? '+' : '') + Math.round(u.dev) + '%', u.tone) : '—'}<span class="why">${uwhy}</span></td></tr>`;
+    }).join('');
+    // 설명 글은 textContent로 (데이터 속 문자열을 안전하게)
+    const trs = $('rows').querySelectorAll('tr');
+    all.filter((a) => !a.error).forEach((a, i) => { const w = trs[i].querySelectorAll('.why'); w[1].textContent = a.shortWhy || ''; w[2].textContent = a.long.why || ''; });
+  }).catch((e) => { console.error(e); $('rows').innerHTML = '<tr><td>데이터를 불러오지 못했습니다.</td></tr>'; });
 })();
 </script>
 </body>

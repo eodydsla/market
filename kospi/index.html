@@ -171,7 +171,10 @@ footer a{color:inherit}
 </style>
 
 <link rel="stylesheet" href="../assets/site.css">
-<div class="site-nav"><div class="in"><a class="brand" href="../"><i></i><span>마켓 데일리 체크</span></a><nav class="links" aria-label="대시보드"><a href="../gold/" style="--c:var(--site-gold)"><span class="d"></span>금</a><a href="../btc/" style="--c:var(--site-btc)"><span class="d"></span>비트코인</a><a href="../kospi/" style="--c:var(--site-kospi)" aria-current="page"><span class="d"></span>KOSPI</a><a href="../usd/" style="--c:var(--site-usd)"><span class="d"></span>달러</a><a href="../bond/" style="--c:var(--site-bond)"><span class="d"></span>채권</a></nav></div></div>
+<style>:root{--panel:var(--surface);--track:var(--grid);--ok:var(--pos);--bad:var(--neg);--warn:#b7791f;--neutral:var(--m3)}@media (prefers-color-scheme: dark){:root{--warn:#e0a84f}}</style>
+<script src="../assets/longrun.js"></script>
+<script src="../assets/calc.js"></script>
+<div class="site-nav"><div class="in"><a class="brand" href="../"><i></i><span>마켓 데일리 체크</span></a><nav class="links" aria-label="대시보드"><a href="../gold/" style="--c:var(--site-gold)"><span class="d"></span>금</a><a href="../btc/" style="--c:var(--site-btc)"><span class="d"></span>비트코인</a><a href="../kospi/" style="--c:var(--site-kospi)" aria-current="page"><span class="d"></span>KOSPI</a><a href="../sp500/" style="--c:var(--site-sp)"><span class="d"></span>S&amp;P 500</a><a href="../usd/" style="--c:var(--site-usd)"><span class="d"></span>달러</a><a href="../bond/" style="--c:var(--site-bond)"><span class="d"></span>채권</a></nav></div></div>
 <div class="wrap">
   <header>
     <div>
@@ -184,6 +187,8 @@ footer a{color:inherit}
       <div class="status"><span class="dot" id="dot"></span><span id="status">데이터 불러오는 중</span></div>
     </div>
   </header>
+
+  <div id="vc"></div>
 
   <nav class="tabs" aria-label="지표">
     <a href="#summary" data-tab="summary">종합분석</a>
@@ -211,6 +216,7 @@ footer a{color:inherit}
       <p class="headline" id="ltText"></p>
       <div class="ltitems" id="ltItems"></div>
     </section>
+    <section id="lr"></section>
     <section class="panel">
       <div class="ph"><h2>핵심 지표</h2><div class="legend">KOSPI 방향을 가장 직접 보여 주는 지표만 골랐습니다</div></div>
       <div class="core" id="core"><div class="empty">핵심 지표를 불러오는 중입니다.</div></div>
@@ -1358,4 +1364,15 @@ ${SRC.wrap}
 })();
 </script>
 
+<script>
+(function () {
+  const CFG = (a, c) => ({ title: '초장기 관점 · 1981년 이후 추세 대비', sub: 'OECD 한국 주가지수(KOSPI 수준으로 환산)의 연평균 추세와 비교', log: true, color: 'var(--us)', what: 'KOSPI (환산)', refLabel: `장기 추세선 (연 ${(c.cagr * 100).toFixed(1)}%)`, explain: `지금 KOSPI는 1981년 이후 추세선(연 ${(c.cagr * 100).toFixed(1)}% 상승)이 가리키는 ${Math.round(c.base).toLocaleString('ko-KR')}보다 ${Math.round(a.ultra.dev)}% 높아요. 종합분석의 시가총액/GDP·시가총액/M2 판단(고평가)과 같은 방향이에요.`, method: '연평균 지수의 로그 추세(평균 상승률)와 지금 지수의 차이' });
+  MK.load(['kospi']).then((D) => {
+    const a = MK.compute(D, ['kospi'])[0];
+    MK.card(document.getElementById('vc'), a);
+    const u = a.ultra, c = u && u.calc, host = document.getElementById('lr');
+    if (host && c && c.rows) LR.box(host, Object.assign({ dev: u.dev, rows: c.rows, ref: c.ref, cur: c.cur, source: c.source }, CFG(a, c)));
+  }).catch((e) => console.error(e));
+})();
+</script>
 </body></html>
