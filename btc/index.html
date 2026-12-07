@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>비트코인 저평가·고평가 데일리 체크</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+:root {
+  --color-fg: #1d1b16; --color-fg-muted: #6b665c; --color-bg: #faf8f3; --color-panel: #ffffff; --color-border-line: #e6e1d6;
+  --color-ok: #2f7d4f; --color-bad: #b4412f; --color-warn: #b7791f; --chart-muted: #8a857a;
+  --chart-grid: #eeeae1; --chart-axis: #cfc8b8; --chart-ref: #9a958a;
+  --series-0: #d4720c; --series-1: #3b6ea5;
+  --radius: 12px; --caption: 13px; --body: 15px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-fg: #ece8df; --color-fg-muted: #a39d90; --color-bg: #1b1a17; --color-panel: #22201c; --color-border-line: #37342d;
+    --color-ok: #5fb383; --color-bad: #e07a66; --color-warn: #e0a84f; --chart-muted: #9a958a;
+    --chart-grid: #2e2b25; --chart-axis: #4a463d; --chart-ref: #6b665c;
+    --series-0: #f0a040; --series-1: #7aa7d9;
+  }
+  body { background: #171613; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; line-height: 1.5; font-size: var(--body); }
+.bv { max-width: 1100px; margin: 0 auto; padding: 32px 20px 60px; display: flex; flex-direction: column; gap: 24px; }
+.bv-title { font-size: 30px; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
+.bv-lede { margin: 10px 0 0; font-size: 17px; line-height: 1.6; }
+.bv-muted { color: var(--color-fg-muted); font-size: var(--caption); }
+.bv-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--radius); padding: 20px; min-width: 0; }
+.bv-verdict-label { font-weight: 700; font-size: 2.4rem; line-height: 1.1; margin: 6px 0; }
+.bv-verdict-desc { margin: 0 0 14px; color: var(--color-fg-muted); }
+.bv-gauge { width: 100%; min-height: 96px; position: relative; }
+.bv-blist { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; padding: 0; list-style: none; font-size: var(--caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.bv-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+.bv-kpi-label { font-size: var(--caption); color: var(--color-fg-muted); }
+.bv-kpi-value { font-weight: 700; font-size: 1.8rem; font-variant-numeric: tabular-nums; }
+.bv-kpi-unit { font-size: var(--caption); color: var(--color-fg-muted); margin-left: 4px; }
+.bv-h2 { font-size: 17px; font-weight: 600; margin: 0 0 10px; }
+.bv-chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.bv-chart-head .bv-h2 { margin: 0; }
+.bv-ranges { display: inline-flex; border: 1px solid var(--color-border-line); border-radius: var(--radius); overflow: hidden; }
+.bv-range { border: 0; background: transparent; color: var(--color-fg-muted); font: inherit; font-size: var(--caption); padding: 5px 10px; cursor: pointer; }
+.bv-range + .bv-range { border-left: 1px solid var(--color-border-line); }
+.bv-range.is-on { background: var(--color-fg); color: var(--color-bg); }
+.bv-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--caption); color: var(--color-fg-muted); margin: 0 0 6px; }
+.bv-sw { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.bv-chart { width: 100%; min-height: 300px; position: relative; }
+.bv-chart .tick text, .bv-gauge text.bv-tick { fill: var(--color-fg-muted); font-size: var(--caption); }
+.bv-tip { position: absolute; pointer-events: none; background: var(--color-panel); border: 1px solid var(--color-border-line); box-shadow: 0 4px 14px rgba(0,0,0,.12); border-radius: 8px; padding: 6px 10px; font-size: var(--caption); white-space: nowrap; z-index: 2; }
+.bv-events { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 16px; font-size: var(--caption); }
+.bv-events li { display: grid; grid-template-columns: 22px 1fr; column-gap: 8px; row-gap: 2px; align-items: start; }
+.bv-ev-n { grid-row: span 2; width: 20px; height: 20px; border-radius: 50%; background: var(--color-fg); color: var(--color-bg); font-weight: 700; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+.bv-ev-d { color: var(--color-fg-muted); line-height: 1.5; }
+.bv-tablewrap { overflow-x: auto; }
+.bv-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.bv-table th, .bv-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.bv-table th { font-weight: 600; color: var(--color-fg-muted); font-size: var(--caption); }
+.bv-explain p, .bv-explain li { line-height: 1.7; }
+.bv-explain ul { padding-left: 1.2em; margin: 0; }
+.bv-chg-up { color: var(--color-ok); }
+.bv-chg-down { color: var(--color-bad); }
+.bv-err { color: var(--color-bad); font-size: var(--caption); }
+.bv details summary, details.bv-card summary { cursor: pointer; font-weight: 600; }
+.bv-foot { color: var(--color-fg-muted); font-size: 12px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="bv">
+  <header id="top">
+    <h1 class="bv-title">비트코인 저평가·고평가 데일리 체크</h1>
+    <p class="bv-lede"><span data-draw="date">—</span> 기준, 비트코인 UTXO(지갑 속 아직 안 쓴 코인 조각) 중 <b data-draw="pct">—</b>%가 <b>산 가격보다 지금이 더 싼 '손실 상태'</b>입니다. 판정: <b data-draw="zone">—</b></p>
+    <p class="bv-muted" data-draw="updated"></p>
+  </header>
+
+  <section class="bv-card" id="verdict">
+    <div class="bv-muted">오늘의 판정 (UTXO 손실 비율 기준)</div>
+    <div class="bv-verdict-label" data-draw="zoneBig">—</div>
+    <p class="bv-verdict-desc" data-draw="zoneDesc">—</p>
+    <div class="bv-gauge" data-draw="gauge"></div>
+    <ul class="bv-blist" data-draw="bottomsList"></ul>
+    <p class="bv-muted">막대가 오른쪽(손실 비율↑)으로 갈수록 "다들 물려 있다" = 역사적으로 바닥 근처였던 구간. 동그라미는 과거 큰 하락 때 가장 높았던 손실 비율(일별 기준)입니다.</p>
+  </section>
+
+  <section class="bv-kpis" id="kpis">
+    <div class="bv-card">
+      <div class="bv-kpi-label">전날 대비 손실 비율 변화 (<span data-draw="prevDate">—</span> 대비)</div>
+      <div><span class="bv-kpi-value" data-draw="chg">—</span><span class="bv-kpi-unit">%p</span></div>
+    </div>
+    <div class="bv-card">
+      <div class="bv-kpi-label">BTC 가격 (같은 날)</div>
+      <div><span class="bv-kpi-unit">$</span><span class="bv-kpi-value" data-draw="price">—</span></div>
+    </div>
+    <div class="bv-card">
+      <div class="bv-kpi-label">손실 상태 UTXO 수 (<span data-draw="cntDate">—</span>)</div>
+      <div><span class="bv-kpi-value" data-draw="lossM">—</span><span class="bv-kpi-unit">백만 개</span></div>
+    </div>
+    <div class="bv-card">
+      <div class="bv-kpi-label">전체 UTXO 수</div>
+      <div><span class="bv-kpi-value" data-draw="totalM">—</span><span class="bv-kpi-unit">백만 개</span></div>
+    </div>
+  </section>
+
+  <section class="bv-card" id="trend">
+    <div class="bv-chart-head">
+      <h2 class="bv-h2">손실 비율과 BTC 가격 — 매일 한 점씩</h2>
+      <div class="bv-ranges" role="group" aria-label="기간">
+        <button class="bv-range" type="button" data-range="30">1개월</button>
+        <button class="bv-range" type="button" data-range="90">3개월</button>
+        <button class="bv-range" type="button" data-range="365">1년</button>
+        <button class="bv-range" type="button" data-range="730">2년</button>
+        <button class="bv-range is-on" type="button" data-range="2016">2016년~</button>
+      </div>
+    </div>
+    <div class="bv-legend"><span><span class="bv-sw" style="background:var(--series-0)"></span>손실 비율 (왼쪽 축)</span><span><span class="bv-sw" style="background:var(--series-1)"></span>BTC 가격 (오른쪽 축, 로그)</span><span>배경색 = 판정 구간</span></div>
+    <div class="bv-chart" data-draw="trendChart"></div>
+    <ol class="bv-events" data-draw="eventsList"></ol>
+    <p class="bv-muted">2016년부터 표시합니다. 2024년 11월 20일부터는 매일, 그 전은 주 1회 값입니다. 출처: CoinGlass '수익 상태 UTXO 비율'(손실 비율 = 100% − 수익 비율). 가격이 빈 날은 가격선을 건너뜁니다.</p>
+  </section>
+
+  <section class="bv-card" id="explain">
+    <h2 class="bv-h2">이게 무슨 뜻이에요? (쉽게)</h2>
+    <div class="bv-explain">
+      <p><b>UTXO</b>는 비트코인 지갑 안에 들어 있는 "아직 쓰지 않은 동전 조각"이라고 생각하면 됩니다. 각 조각에는 생긴 날의 가격이 찍혀 있어요.</p>
+      <p>그 조각이 생겼을 때 가격보다 <b>오늘 가격이 낮으면 '손실 상태'</b>입니다. 즉 손실 비율이 높다 = 비트코인을 들고 있는 사람 대부분이 지금 물려 있다는 뜻이에요.</p>
+      <p>역사적으로는 대부분이 물려 있을 때 팔 사람은 이미 많이 팔았고, 그 근처가 큰 바닥이었던 경우가 많았습니다. 그래서 이 비율이 높을수록 "가격에 비해 싸다(저평가)", 낮을수록 "다들 수익 중이라 과열(고평가)"로 읽습니다.</p>
+      <p>가격은 고점 대비 "겨우 -50%"처럼 보여도, 보유자들의 실제 손실 비율은 과거 큰 바닥 수준에 가까울 수 있습니다. 위 차트에서 번호가 붙은 과거 바닥들과 지금을 직접 비교할 수 있습니다.</p>
+      <p><b>주의할 점</b></p>
+      <ul>
+        <li>개수 기준이라 고래의 큰 조각과 먼지 같은 작은 조각을 똑같이 1개로 셉니다. 2023년 이후 작은 조각이 크게 늘어 과거와 수치를 그대로 비교하기 어렵습니다. 코인 양 기준 지표(손실 상태 공급 비율, MVRV)로 같이 확인하세요 — 아래 표.</li>
+        <li>지갑 사이 단순 이동만 해도 조각의 '생긴 날 가격'이 새로 찍혀 수치가 바뀔 수 있습니다. 하루에 몇 %p씩 튀는 날이 있는 이유입니다.</li>
+        <li>"바닥권"은 바닥 근처라는 뜻이지 바로 오른다는 뜻이 아닙니다. 2016년 이전은 시장 규모와 참여자가 달라 화면에서 뺐지만, 2014–15년에는 손실 비율이 50%를 넘은 뒤에도 가격이 절반 넘게 더 빠진 적이 있습니다.</li>
+        <li>투자 조언이 아닌 참고용 지표입니다. 판단과 책임은 본인에게 있습니다.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="bv-card" id="cross">
+    <h2 class="bv-h2">다른 지표로 교차 확인 (최근 보도)</h2>
+    <div class="bv-tablewrap">
+      <table class="bv-table">
+        <thead><tr><th>지표</th><th>값</th><th>날짜</th><th>의미</th><th>출처</th></tr></thead>
+        <tbody data-draw="crossBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="bv-card" id="history">
+    <h2 class="bv-h2">최근 30일 기록</h2>
+    <div class="bv-tablewrap">
+      <table class="bv-table">
+        <thead><tr><th>날짜</th><th>손실 비율 (%)</th><th>BTC 가격 ($)</th><th>판정</th></tr></thead>
+        <tbody data-draw="dailyBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class="bv-card" id="rules">
+    <summary>판정 기준 보기</summary>
+    <ul data-draw="rulesList"></ul>
+    <p class="bv-muted">기준선은 과거 큰 바닥 때의 손실 비율(위 동그라미)과 상승장 고점(손실 비율이 한 자릿수)을 참고해 정한 대략적인 구간입니다. 2022년 FTX 바닥처럼 이 지표가 낮게 나온 바닥도 있어, 구간은 참고용입니다.</p>
+  </details>
+
+  <p class="bv-foot">데이터: CoinGlass(온체인), 언론 보도. 매일 Claude가 갱신합니다. 투자 권유가 아닙니다.</p>
+</div>
+
+<script>
+(function () {
+  const ZONES = [
+    { min: 55, label: '강한 저평가', desc: '역사적 바닥권. 과거 큰 바닥들과 비슷하거나 더 높은 손실 비율입니다.', color: 'var(--color-ok)' },
+    { min: 40, label: '저평가', desc: '보유자 상당수가 물려 있는 구간. 장기 관점에서 분할 매수를 고려하는 사람이 많아지는 구간입니다.', color: 'var(--color-ok)' },
+    { min: 20, label: '중립', desc: '수익·손실이 섞여 있는 평범한 구간입니다.', color: 'var(--chart-muted)' },
+    { min: 5, label: '고평가', desc: '대부분이 수익 중. 추격 매수는 조심할 구간입니다.', color: 'var(--color-warn)' },
+    { min: -1, label: '과열', desc: '거의 모두가 수익 중. 역사적으로 고점 근처에서 나타났던 수준입니다.', color: 'var(--color-bad)' }
+  ];
+  const zoneOf = (pct) => ZONES.find((z) => pct >= z.min) || ZONES[ZONES.length - 1];
+  const kDate = (s) => { const p = String(s).split('-'); return p.length === 3 ? `${p[0]}년 ${+p[1]}월 ${+p[2]}일` : String(s); };
+  const comma = d3.format(',');
+  const num = (v) => (v == null || v === '' ? null : Number(v));
+  let range = '2016';
+  const S = { daily: [], today: null, counts: null, bottoms: [], signals: [], error: null };
+  const $ = (name) => document.querySelector(`[data-draw="${name}"]`);
+  const setText = (name, txt) => { const el = $(name); if (el) el.textContent = txt; };
+
+  function compute(loss, utxo, bottoms, signals) {
+    S.daily = loss
+      .map((r) => ({ date: r.date, loss_pct: Number(r.loss_pct), btc_price: num(r.btc_price) }))
+      .filter((r) => r.date && r.date >= '2016-01-01' && isFinite(r.loss_pct))
+      .sort((a, b) => (a.date < b.date ? -1 : 1))
+      .map((r) => ({ ...r, zone: zoneOf(r.loss_pct).label }));
+    const n = S.daily.length;
+    if (n) {
+      const last = S.daily[n - 1], prev = n > 1 ? S.daily[n - 2] : null;
+      S.today = { ...last, prev_date: prev ? prev.date : null, change_pp: prev ? Math.round((last.loss_pct - prev.loss_pct) * 100) / 100 : null };
+    }
+    const rows = utxo.map((r) => ({ date: r.date, loss: num(r.loss_utxo), total: num(r.total_utxo) }))
+      .filter((r) => r.loss > 0 && r.total > 0).sort((a, b) => (a.date < b.date ? -1 : 1));
+    if (rows.length) { const l = rows[rows.length - 1]; S.counts = { date: l.date, loss_m: l.loss / 1e6, total_m: l.total / 1e6 }; }
+    S.bottoms = bottoms.filter((d) => String(d.date) >= '2016-01-01').map((d) => ({ period: d.period, date: d.date, v: Number(d.loss_pct), event: d.event })).filter((d) => isFinite(d.v));
+    S.signals = signals;
+  }
+
+  function drawText() {
+    const r = S.today;
+    if (!r) { setText('zoneBig', S.error ? '데이터를 불러오지 못했습니다' : '—'); return; }
+    const z = zoneOf(r.loss_pct);
+    setText('date', kDate(r.date));
+    setText('pct', r.loss_pct.toFixed(2));
+    setText('zone', z.label);
+    setText('zoneDesc', z.desc);
+    const big = $('zoneBig'); big.textContent = z.label; big.style.color = z.color;
+    setText('price', r.btc_price == null ? '—' : comma(Math.round(r.btc_price)));
+    setText('prevDate', r.prev_date ? kDate(r.prev_date) : '—');
+    const chg = $('chg');
+    if (r.change_pp == null) { chg.textContent = '—'; chg.className = 'bv-kpi-value'; }
+    else { chg.textContent = (r.change_pp > 0 ? '+' : '') + r.change_pp.toFixed(2); chg.className = 'bv-kpi-value ' + (r.change_pp > 0 ? 'bv-chg-up' : r.change_pp < 0 ? 'bv-chg-down' : ''); }
+    if (S.counts) { setText('lossM', S.counts.loss_m.toFixed(2)); setText('totalM', S.counts.total_m.toFixed(2)); setText('cntDate', kDate(S.counts.date)); }
+  }
+
+  function drawLists() {
+    $('rulesList').replaceChildren(...ZONES.map((z, i) => {
+      const li = document.createElement('li');
+      const hi = i === 0 ? null : ZONES[i - 1].min, lo = Math.max(z.min, 0);
+      const b = document.createElement('b'); b.textContent = z.label; b.style.color = z.color;
+      li.append(b, document.createTextNode(` — ${hi == null ? `손실 비율 ${lo}% 이상` : `${lo}% ~ ${hi}% 미만`}: ${z.desc}`));
+      return li;
+    }));
+    $('eventsList').replaceChildren(...S.bottoms.map((d, i) => {
+      const li = document.createElement('li');
+      const n = document.createElement('span'); n.className = 'bv-ev-n'; n.textContent = String(i + 1);
+      const t = document.createElement('b'); t.textContent = `${d.period} · ${kDate(d.date)} · ${d.v.toFixed(1)}%`;
+      const p = document.createElement('span'); p.className = 'bv-ev-d'; p.textContent = d.event || '';
+      li.append(n, t, p); return li;
+    }));
+    $('bottomsList').replaceChildren(...S.bottoms.map((d) => { const li = document.createElement('li'); li.textContent = `○ ${d.period} ${d.v.toFixed(1)}%`; return li; }));
+    const tb = (name, rows, cols) => $(name).replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      cols.forEach((c) => { const td = document.createElement('td'); td.textContent = c(r); tr.append(td); });
+      return tr;
+    }));
+    tb('crossBody', S.signals, ['signal', 'value', 'date', 'meaning', 'source'].map((k) => (r) => r[k] ?? ''));
+    tb('dailyBody', S.daily.slice(-30).reverse(), [
+      (r) => r.date, (r) => r.loss_pct.toFixed(2), (r) => (r.btc_price == null ? '' : comma(Math.round(r.btc_price))), (r) => r.zone
+    ]);
+  }
+
+  function drawGauge() {
+    const el = $('gauge'); el.replaceChildren();
+    const r = S.today; if (!r) return;
+    const W = Math.max(280, el.clientWidth), H = 96, m = { l: 8, r: 8 }, MAX = 80;
+    const x = d3.scaleLinear().domain([0, MAX]).range([m.l, W - m.r]).clamp(true);
+    const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`)
+      .attr('role', 'img').attr('aria-label', `손실 비율 게이지: 오늘 ${r.loss_pct}%`);
+    const Z = ZONES.slice().reverse(), barY = 44, barH = 16;
+    Z.forEach((z, i) => {
+      const lo = Math.max(z.min, 0), hi = i < Z.length - 1 ? Z[i + 1].min : MAX;
+      svg.append('rect').attr('x', x(lo)).attr('y', barY).attr('width', Math.max(0, x(hi) - x(lo))).attr('height', barH)
+        .style('fill', z.color).style('opacity', z.label === '저평가' ? 0.55 : 0.85);
+    });
+    [0, 20, 40, 55, MAX].forEach((v) => {
+      svg.append('text').attr('class', 'bv-tick').attr('x', x(v)).attr('y', barY + barH + 16)
+        .attr('text-anchor', v === 0 ? 'start' : v === MAX ? 'end' : 'middle').text(v + '%');
+    });
+    S.bottoms.forEach((d) => {
+      svg.append('circle').attr('cx', x(d.v)).attr('cy', barY + barH / 2).attr('r', 4.5)
+        .style('fill', 'var(--color-bg)').style('stroke', 'var(--color-fg)').style('stroke-width', 1.5)
+        .append('title').text(`${d.period} ${d.v}%`);
+    });
+    const tx = x(r.loss_pct);
+    svg.append('path').attr('d', `M${tx - 7},${barY - 14} L${tx + 7},${barY - 14} L${tx},${barY - 3} Z`).style('fill', 'var(--color-fg)');
+    const lab = svg.append('text').attr('x', tx).attr('y', barY - 20).style('fill', 'var(--color-fg)')
+      .style('font-size', '15px').style('font-weight', '600').text(`오늘 ${r.loss_pct.toFixed(2)}%`);
+    const lw = lab.node().getComputedTextLength() || 80;
+    lab.attr('text-anchor', tx + lw / 2 > W - m.r ? 'end' : tx - lw / 2 < m.l ? 'start' : 'middle');
+  }
+
+  function drawTrend() {
+    const el = $('trendChart'); el.replaceChildren();
+    const parse = d3.utcParse('%Y-%m-%d');
+    let rows = S.daily.map((r) => ({ ...r, t: parse(r.date) })).filter((r) => r.t);
+    if (!rows.length) { el.textContent = S.error ? '추이 데이터를 불러오지 못했습니다.' : '—'; return; }
+    const lastT = rows[rows.length - 1].t;
+    if (range !== '2016') { const from = d3.utcDay.offset(lastT, -Number(range)); rows = rows.filter((r) => r.t >= from); }
+    const W = Math.max(280, el.clientWidth), H = 300;
+    const y = d3.scaleLinear().domain([0, Math.max(65, d3.max(rows, (r) => r.loss_pct) + 5)]).nice();
+    const prices = rows.filter((r) => r.btc_price > 0);
+    const yp = prices.length ? d3.scaleLog().domain(d3.extent(prices, (r) => r.btc_price)).nice() : null;
+    const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`)
+      .attr('role', 'img').attr('aria-label', '날짜별 UTXO 손실 비율과 BTC 가격');
+    const m = { t: 12, r: yp ? 52 : 12, b: 26, l: 40 };
+    const ext = d3.extent(rows, (r) => r.t);
+    if (+ext[0] === +ext[1]) ext[0] = d3.utcDay.offset(ext[0], -1);
+    const x = d3.scaleUtc().domain(ext).range([m.l, W - m.r]);
+    y.range([H - m.b, m.t]); if (yp) yp.range([H - m.b, m.t]);
+    const Z = ZONES.slice().reverse();
+    Z.forEach((z, i) => {
+      const lo = Math.max(z.min, 0), hi = i < Z.length - 1 ? Z[i + 1].min : y.domain()[1];
+      svg.append('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('y', y(hi)).attr('height', Math.max(0, y(lo) - y(hi)))
+        .style('fill', z.color).style('opacity', 0.08);
+    });
+    const days = (ext[1] - ext[0]) / 864e5;
+    const fmt = days > 800 ? d3.utcFormat('%Y') : days > 120 ? d3.utcFormat('%y.%-m') : d3.utcFormat('%-m/%-d');
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`)
+      .call(d3.axisBottom(x).ticks(Math.max(2, Math.min(7, Math.floor(W / 90)))).tickFormat(fmt))
+      .call((g) => g.selectAll('line,path').style('stroke', 'var(--chart-axis)'));
+    svg.append('g').attr('transform', `translate(${m.l},0)`)
+      .call(d3.axisLeft(y).ticks(5).tickFormat((v) => v + '%').tickSize(-(W - m.l - m.r)))
+      .call((g) => g.select('.domain').remove())
+      .call((g) => g.selectAll('line').style('stroke', 'var(--chart-grid)'));
+    if (yp) {
+      svg.append('g').attr('transform', `translate(${W - m.r},0)`)
+        .call(d3.axisRight(yp).ticks(4, (v) => '$' + d3.format('~s')(v).replace('k', 'K')).tickSize(0))
+        .call((g) => g.select('.domain').remove());
+      svg.append('path').datum(prices).attr('d', d3.line().x((r) => x(r.t)).y((r) => yp(r.btc_price)))
+        .style('fill', 'none').style('stroke', 'var(--series-1)').style('stroke-width', 1.5).style('opacity', 0.9);
+    }
+    svg.append('path').datum(rows).attr('d', d3.line().x((r) => x(r.t)).y((r) => y(r.loss_pct)))
+      .style('fill', 'none').style('stroke', 'var(--series-0)').style('stroke-width', 2);
+    const placed = [];
+    S.bottoms.forEach((b, i) => {
+      const bt = parse(b.date); if (!bt || bt < ext[0] || bt > ext[1]) return;
+      const cx = x(bt), cy = y(b.v);
+      svg.append('line').attr('x1', cx).attr('x2', cx).attr('y1', cy).attr('y2', H - m.b)
+        .style('stroke', 'var(--color-fg)').style('stroke-dasharray', '2 3').style('opacity', 0.45);
+      let ly = Math.max(m.t + 9, cy - 14);
+      placed.forEach((p) => { if (Math.abs(p.cx - cx) < 22 && Math.abs(p.ly - ly) < 20) ly = p.ly + 22; });
+      placed.push({ cx, ly });
+      svg.append('circle').attr('cx', cx).attr('cy', ly).attr('r', 9).style('fill', 'var(--color-fg)');
+      svg.append('text').attr('x', cx).attr('y', ly + 4).attr('text-anchor', 'middle')
+        .style('fill', 'var(--color-bg)').style('font-size', '11px').style('font-weight', '700').text(String(i + 1));
+      svg.append('circle').attr('cx', cx).attr('cy', cy).attr('r', 3.5).style('fill', 'var(--color-bg)').style('stroke', 'var(--color-fg)').style('stroke-width', 1.5);
+    });
+    const last = rows[rows.length - 1];
+    svg.append('circle').attr('cx', x(last.t)).attr('cy', y(last.loss_pct)).attr('r', 4).style('fill', 'var(--series-0)');
+    const near = placed.some((p) => Math.abs(p.cx - x(last.t)) < 70);
+    svg.append('text').attr('x', x(last.t) - 6).attr('y', near ? Math.min(H - m.b - 4, y(last.loss_pct) + 18) : y(last.loss_pct) - 9).attr('text-anchor', 'end')
+      .style('fill', 'var(--color-fg)').style('font-size', '13px').style('font-weight', '600').text(last.loss_pct.toFixed(2) + '%');
+    const tip = document.createElement('div'); tip.className = 'bv-tip'; tip.hidden = true; el.append(tip);
+    const guide = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--chart-ref)').style('display', 'none');
+    const bis = d3.bisector((r) => r.t).center;
+    svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).style('fill', 'transparent')
+      .on('pointermove', (ev) => {
+        const [px] = d3.pointer(ev);
+        const r = rows[bis(rows, x.invert(px))]; if (!r) return;
+        guide.attr('x1', x(r.t)).attr('x2', x(r.t)).style('display', null);
+        tip.textContent = `${kDate(r.date)} · 손실 ${r.loss_pct.toFixed(2)}% · ${r.zone}` + (r.btc_price ? ` · $${comma(Math.round(r.btc_price))}` : '');
+        tip.hidden = false;
+        const sx = el.clientWidth / W;
+        tip.style.left = Math.min(Math.max(0, x(r.t) * sx - tip.offsetWidth / 2), el.clientWidth - tip.offsetWidth) + 'px';
+        tip.style.top = Math.max(0, y(r.loss_pct) * sx - 44) + 'px';
+      })
+      .on('pointerleave', () => { tip.hidden = true; guide.style('display', 'none'); });
+  }
+
+  document.querySelectorAll('.bv-range').forEach((b) => b.addEventListener('click', () => {
+    range = b.getAttribute('data-range');
+    document.querySelectorAll('.bv-range').forEach((o) => o.classList.toggle('is-on', o === b));
+    drawTrend();
+  }));
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { drawGauge(); drawTrend(); }, 150); });
+
+  const get = (f) => fetch('data/' + f + '?t=' + Date.now(), { cache: 'no-store' })
+    .then((r) => { if (!r.ok) throw new Error(f); return r.text(); }).then((t) => d3.csvParse(t));
+  Promise.all(['loss_history.csv', 'utxo_daily.csv', 'past_bottoms.csv', 'other_signals.csv'].map(get))
+    .then(([loss, utxo, bottoms, signals]) => {
+      compute(loss, utxo, bottoms, signals);
+      fetch('data/updated.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((u) => {
+        if (u && u.at) setText('updated', `마지막 갱신: ${u.at} (한국 시간)`);
+      }).catch(() => {});
+    })
+    .catch((e) => { S.error = e; })
+    .finally(() => { drawText(); drawLists(); drawGauge(); drawTrend(); });
+})();
+</script>
+</body>
+</html>

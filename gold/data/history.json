@@ -1,0 +1,74 @@
+{
+ "rows": [
+  {
+   "month": "2026-01",
+   "gold_close": 4890,
+   "real_yield": 1.91
+  },
+  {
+   "month": "2026-02",
+   "gold_close": 5278,
+   "real_yield": 1.82
+  },
+  {
+   "month": "2026-03",
+   "gold_close": 4518,
+   "real_yield": 1.91
+  },
+  {
+   "month": "2026-04",
+   "gold_close": 4540,
+   "real_yield": 1.94
+  },
+  {
+   "month": "2026-05",
+   "gold_close": 4539,
+   "real_yield": 2.04
+  },
+  {
+   "month": "2026-06",
+   "gold_close": 4019,
+   "real_yield": 2.17
+  },
+  {
+   "month": "2026-07",
+   "gold_close": 4104,
+   "real_yield": 2.36
+  },
+  {
+   "month": "2026-08",
+   "gold_close": 4446,
+   "real_yield": 2.4
+  },
+  {
+   "month": "2026-09",
+   "gold_close": 4184,
+   "real_yield": 2.64
+  },
+  {
+   "month": "2026-10",
+   "gold_close": 3875,
+   "real_yield": 2.78
+  },
+  {
+   "month": "2026-11",
+   "gold_close": 3683,
+   "real_yield": 2.76
+  },
+  {
+   "month": "2026-12",
+   "gold_close": 3794.6,
+   "real_yield": 2.91
+  }
+ ],
+ "meta": [
+  {
+   "label": "금",
+   "value": "월말 현물 종가 USD/oz (metalsdaily.com). 12월은 12/4 종가"
+  },
+  {
+   "label": "실질금리",
+   "value": "10년 TIPS 월평균 % (econforecasting.com, FRED DFII10). 12월은 월초 평균"
+  }
+ ]
+}

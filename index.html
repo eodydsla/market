@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마켓 데일리 체크 · 금 · 비트코인 · KOSPI</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+:root { --fg: #1d1b16; --muted: #6b665c; --bg: #faf8f3; --panel: #fff; --line: #e6e1d6; --ok: #2f7d4f; --bad: #b4412f; --warn: #b7791f; --neutral: #8a857a; --gold: #b8860b; --btc: #d4720c; --kospi: #3b4bc8; }
+@media (prefers-color-scheme: dark) {
+  :root { --fg: #ece8df; --muted: #a39d90; --bg: #1b1a17; --panel: #22201c; --line: #37342d; --ok: #5fb383; --bad: #e07a66; --warn: #e0a84f; --neutral: #9a958a; --gold: #e0b84f; --btc: #f0a040; --kospi: #8c98ff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; line-height: 1.5; }
+.wrap { max-width: 900px; margin: 0 auto; padding: 40px 20px 60px; }
+h1 { font-size: 28px; margin: 0; letter-spacing: -0.02em; }
+.sub { color: var(--muted); font-size: 14px; margin: 6px 0 24px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+a.card { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: inherit; background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: 12px; padding: 20px; transition: transform .15s, box-shadow .15s; }
+a.card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.08); }
+.k { font-size: 13px; color: var(--muted); }
+.t { font-size: 20px; font-weight: 700; }
+.v { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.d { font-size: 14px; }
+.go { margin-top: auto; font-size: 13px; color: var(--c); font-weight: 600; }
+.foot { color: var(--muted); font-size: 12px; text-align: center; margin-top: 32px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>마켓 데일리 체크</h1>
+  <p class="sub">매일 Claude가 최신 수치를 모아 갱신합니다. 카드를 누르면 자세한 대시보드로 이동해요.</p>
+  <div class="grid">
+    <a class="card" href="gold/" style="--c: var(--gold)">
+      <span class="k">금 · 매수 타이밍</span>
+      <span class="t">금 매수 타이밍 대시보드</span>
+      <span class="v" id="g-v">—</span>
+      <span class="d" id="g-d">불러오는 중…</span>
+      <span class="k" id="g-date"></span>
+      <span class="go">자세히 보기 →</span>
+    </a>
+    <a class="card" href="btc/" style="--c: var(--btc)">
+      <span class="k">비트코인 · 저평가/고평가</span>
+      <span class="t">비트코인 UTXO 손실 비율</span>
+      <span class="v" id="b-v">—</span>
+      <span class="d" id="b-d">불러오는 중…</span>
+      <span class="k" id="b-date"></span>
+      <span class="go">자세히 보기 →</span>
+    </a>
+    <a class="card" href="kospi/" style="--c: var(--kospi)">
+      <span class="k">KOSPI · 종합분석</span>
+      <span class="t">KOSPI 종합분석 대시보드</span>
+      <span class="v" id="k-v">—</span>
+      <span class="d" id="k-d">불러오는 중…</span>
+      <span class="k" id="k-date"></span>
+      <span class="go">자세히 보기 →</span>
+    </a>
+  </div>
+  <p class="foot">참고용 정보이며 투자 권유가 아닙니다.</p>
+</div>
+<script>
+(function () {
+  const set = (id, t, color) => { const el = document.getElementById(id); el.textContent = t; if (color) el.style.color = color; };
+  const nc = (u) => fetch(u + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(u); return r; });
+  const kDate = (s) => { const p = String(s).split('-'); return p.length === 3 ? `${p[0]}년 ${+p[1]}월 ${+p[2]}일` : String(s); };
+
+  // 금: 가중 점수 (gold/index.html과 같은 계산)
+  Promise.all([nc('gold/data/indicators.json').then((r) => r.json()), nc('gold/data/brief.json').then((r) => r.json())])
+    .then(([ind, brief]) => {
+      const rows = ind.rows || [];
+      const w = rows.reduce((s, r) => s + r.weight, 0);
+      const total = w ? rows.reduce((s, r) => s + r.weight * r.score, 0) / (2 * w) * 100 : 0;
+      const band = total >= 40 ? ['매수 우호(강)', 'var(--ok)'] : total >= 15 ? ['매수 우호', 'var(--ok)'] : total >= -20 ? ['중립·분할매수 검토', 'var(--neutral)'] : total >= -45 ? ['관망 우세', 'var(--warn)'] : ['매수 비우호', 'var(--bad)'];
+      set('g-v', `${total > 0 ? '+' : ''}${Math.round(total)}점 · ${band[0]}`, band[1]);
+      const b = (brief.rows || [])[0];
+      set('g-d', b ? b.headline : '');
+      if (b) set('g-date', kDate(b.date) + ' 기준');
+    })
+    .catch(() => set('g-d', '데이터를 불러오지 못했습니다.'));
+
+  // 비트코인: 최신 손실 비율 (btc/index.html과 같은 구간)
+  const zones = [[55, '강한 저평가', 'var(--ok)'], [40, '저평가', 'var(--ok)'], [20, '중립', 'var(--neutral)'], [5, '고평가', 'var(--warn)'], [-1, '과열', 'var(--bad)']];
+  nc('btc/data/loss_history.csv').then((r) => r.text()).then((t) => {
+    const lines = t.trim().split('\n').slice(1).map((l) => l.split(',')).filter((c) => c[0] && isFinite(parseFloat(c[1])));
+    lines.sort((a, b) => (a[0] < b[0] ? -1 : 1));
+    const last = lines[lines.length - 1], prev = lines[lines.length - 2];
+    const pct = parseFloat(last[1]);
+    const z = zones.find((x) => pct >= x[0]) || zones[zones.length - 1];
+    set('b-v', `${pct.toFixed(2)}% · ${z[1]}`, z[2]);
+    const chg = prev ? pct - parseFloat(prev[1]) : null;
+    set('b-d', `UTXO 중 ${pct.toFixed(1)}%가 손실 상태` + (chg != null ? ` (직전 대비 ${chg > 0 ? '+' : ''}${chg.toFixed(2)}%p)` : '') + (last[2] ? ` · BTC $${Number(last[2]).toLocaleString('en-US')}` : ''));
+    set('b-date', kDate(last[0]) + ' 기준');
+  }).catch(() => set('b-d', '데이터를 불러오지 못했습니다.'));
+  // KOSPI: 가장 최근 일간 분석(assess/D-*)의 중장기 판단
+  nc('kospi/data/store.json').then((r) => r.json()).then((S) => {
+    const A = S.assess || {};
+    const key = Object.keys(A).filter((k) => k.startsWith('D-')).sort().pop() || Object.keys(A).filter((k) => k.startsWith('M-')).sort().pop();
+    const a = key ? A[key] : null, v = a && a.valuation;
+    const tone = (t) => (t === 'ok' ? 'var(--ok)' : t === 'bad' ? 'var(--bad)' : 'var(--neutral)');
+    if (v) set('k-v', v.label, tone(v.tone)); else if (a && a.overall) set('k-v', a.overall.label, tone(a.overall.tone));
+    set('k-d', (a && a.headline) || '');
+    if (a) set('k-date', (a.period || '') + ' 기준');
+  }).catch(() => set('k-d', '데이터를 불러오지 못했습니다.'));
+})();
+</script>
+</body>
+</html>

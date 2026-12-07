@@ -1,0 +1,1359 @@
+<!doctype html><html lang="ko"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>KOSPI 종합분석 대시보드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: 상단 메뉴(지표 3종) → 요약 수치 → 차트 2개 → 표, 한 열 대시보드 */
+:root{
+  --bg:#F5F6F8; --surface:#FFFFFF; --fg:#16191F; --muted:#5E6573; --line:#DCE0E7; --grid:#ECEEF2;
+  --kr:#0E7C86; --us:#3B4BC8; --spread:#B4610F; --spread-fill:rgba(180,97,15,.12); --y2:#8A4FBF; --m3:#8C93A1;
+  --c1:#2F5BD3; --c2:#D4561E; --c3:#16856B; --c4:#9B3FB5; --c5:#B88A00; --c6:#C2185B; --c7:#3B8EC4; --c8:#6B7A2A;
+  --pos:#1E7A46; --neg:#B23A3A; --neg-bg:rgba(178,58,58,.10); --pos-bg:rgba(30,122,70,.10);
+  --sans:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1115; --surface:#161A20; --fg:#E7EAF0; --muted:#98A0AE; --line:#2A303A; --grid:#20252D;
+  --kr:#3CC1CB; --us:#8C98FF; --spread:#F0A04B; --spread-fill:rgba(240,160,75,.14); --y2:#C79BF2; --m3:#7D8594;
+  --c1:#7FA0FF; --c2:#FF8A5B; --c3:#4FD1A8; --c4:#D08CF0; --c5:#F0C94B; --c6:#F48FB1; --c7:#79C3F2; --c8:#B7C76A;
+  --pos:#5BC98A; --neg:#F07A7A; --neg-bg:rgba(240,122,122,.14); --pos-bg:rgba(91,201,138,.14); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1115; --surface:#161A20; --fg:#E7EAF0; --muted:#98A0AE; --line:#2A303A; --grid:#20252D;
+  --kr:#3CC1CB; --us:#8C98FF; --spread:#F0A04B; --spread-fill:rgba(240,160,75,.14); --y2:#C79BF2; --m3:#7D8594;
+  --c1:#7FA0FF; --c2:#FF8A5B; --c3:#4FD1A8; --c4:#D08CF0; --c5:#F0C94B; --c6:#F48FB1; --c7:#79C3F2; --c8:#B7C76A;
+  --pos:#5BC98A; --neg:#F07A7A; --neg-bg:rgba(240,122,122,.14); --pos-bg:rgba(91,201,138,.14); color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.5;margin:0}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:16px;padding-block:20px 40px;display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font-size:22px;font-weight:700;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.sub{color:var(--muted);font-size:13px;margin-top:2px}
+.status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.dot.live{background:var(--pos)}
+nav.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+nav.tabs a{font-size:14px;font-weight:500;color:var(--muted);text-decoration:none;padding:10px 14px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+nav.tabs a[aria-current="page"]{color:var(--fg);border-bottom-color:var(--fg);font-weight:600}
+nav.tabs a:hover{color:var(--fg)}
+nav.tabs a:focus-visible{outline:2px solid var(--us);outline-offset:-2px}
+.view{display:flex;flex-direction:column;gap:20px}
+.view[hidden]{display:none}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kpis.k4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:900px){.kpis.k4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.kpis,.kpis.k4{grid-template-columns:1fr}}
+.kpi .val.sm{font-size:24px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+.chipbtn{font:inherit;font-size:12px;border:1px solid var(--line);background:transparent;color:var(--muted);padding:4px 10px;border-radius:99px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chipbtn[aria-pressed="true"]{color:var(--fg);border-color:var(--cc,var(--fg));font-weight:600}
+.chipbtn .dotc{width:8px;height:8px;border-radius:50%;background:var(--cc)}
+.chipbtn:focus-visible,.dlbtn:focus-visible{outline:2px solid var(--us);outline-offset:2px}
+.hright{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.dlbtn{font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--fg);background:var(--fg);color:var(--bg);border-radius:8px;padding:6px 12px;cursor:pointer}
+.dlbtn:disabled{opacity:.6;cursor:progress}
+.dlrow{display:flex;flex-wrap:wrap;gap:6px}
+.dlbtn.alt{background:transparent;color:var(--fg);border-color:var(--line)}
+.snapbar{background:var(--grid);border-radius:8px;padding:8px 12px;font-size:12.5px;color:var(--fg)}
+#dlMsg{font-size:12px;color:var(--muted)}
+#dlMsg:empty{display:none}
+@media (max-width:640px){.hright{align-items:flex-start}}
+.panel .note{margin-top:8px}
+.verdict{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 18px 14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.vrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.chip.big{font-size:16px;padding:6px 14px}
+.chip.neu{background:var(--grid);color:var(--fg)}
+.chip.warn{background:var(--grid);color:var(--muted);font-weight:500}
+.flist{display:flex;flex-direction:column}
+.fr{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.8fr) minmax(0,1.3fr) 112px;gap:6px 16px;align-items:start;padding:11px 0;border-top:1px solid var(--line)}
+.fr .fn{display:flex;flex-direction:column;gap:3px;min-width:0} .fr .fn b{font-size:14px;font-weight:600} .fr .fn span{font-size:12px;color:var(--muted);line-height:1.45}
+.fr .fv{display:flex;flex-direction:column;gap:2px} .fr .fv .v{font-family:var(--mono);font-size:15px;font-weight:500} .fr .fv .vs{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.fr .fb{font-size:13px;color:var(--muted);line-height:1.45;min-width:0} .fr .chip{justify-self:end;align-self:start}
+@media (max-width:640px){.fr{grid-template-columns:minmax(0,1fr) auto!important}.fr .fn{grid-column:1/-1}.fr .fv{grid-column:1}.fr .chip{grid-column:2;grid-row:2}.fr .fb{grid-column:1/-1}}
+.adate{font-size:12.5px;color:var(--muted)}
+.headline{font-size:15px;line-height:1.65;margin:0;max-width:75ch;text-wrap:pretty}
+.tally{display:flex;flex-wrap:wrap;gap:6px}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:12.5px;color:var(--muted)}
+.sel{display:inline-flex;align-items:center;gap:6px}
+.sel select{font:inherit;font-size:12.5px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+.ghost{font:inherit;font-size:12.5px;border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:8px;padding:5px 10px;cursor:pointer}
+.ghost:focus-visible,.sel select:focus-visible{outline:2px solid var(--us);outline-offset:2px}
+#rangeBar[hidden],.view[hidden]{display:none}
+table.score{min-width:640px}
+table.score th,table.score td{text-align:left}
+table.score td{font-family:var(--sans);font-size:13.5px;white-space:normal;vertical-align:top}
+table.score td.num{font-family:var(--mono);white-space:nowrap}
+table.score td:first-child{color:var(--muted);font-size:12px;white-space:nowrap}
+table.score td:last-child,table.score th:last-child{text-align:right;white-space:nowrap}
+table.score .sub{display:block;color:var(--muted);font-size:11.5px}
+.twocol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.twocol{grid-template-columns:1fr}}
+.pts{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.65;max-width:75ch}
+.pts li{min-width:0}
+.prgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@media (max-width:900px){.prgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){.prgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.prgrid div{min-width:0}.prgrid .l{font-size:12px;color:var(--muted)}.prgrid .v{font-family:var(--mono);font-size:20px;font-variant-numeric:tabular-nums}.prgrid .s{font-size:12px}
+table.mini td,table.mini th{padding:5px 8px}
+table.mini td:first-child{font-family:var(--sans)}
+.ltv{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.ltk{font-size:12px;color:var(--muted);letter-spacing:.04em}
+.ltitems{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:760px){.ltitems{grid-template-columns:1fr}}
+.lti{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.lti .n{font-size:12.5px;color:var(--muted)} .lti .v{font-family:var(--mono);font-size:19px;font-weight:500;line-height:1.25} .lti .chip{align-self:flex-start;margin-top:2px} .lti .b{font-size:12px;color:var(--muted)}
+.core{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:900px){.core{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){.core{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:440px){.core{grid-template-columns:1fr}}
+.ct{border:1px solid var(--line);border-left-width:4px;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.ct.bad{border-left-color:var(--neg)} .ct.ok{border-left-color:var(--pos)} .ct.neu{border-left-color:var(--m3)}
+.ct .n{font-size:12.5px;color:var(--muted)} .ct .v{font-family:var(--mono);font-size:19px;font-weight:500;font-variant-numeric:tabular-nums;line-height:1.25}
+.vs{font-family:var(--mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ct .b{font-size:12px;color:var(--muted)} .ct .chip{align-self:flex-start}
+.cad3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.cad3{grid-template-columns:1fr}}
+.cad{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-decoration:none;color:var(--fg);min-width:0}
+.cad:hover{border-color:var(--muted)} .cad:focus-visible{outline:2px solid var(--us);outline-offset:2px}
+.cadk{font-size:12.5px;color:var(--muted);letter-spacing:.02em}
+.cadd{font-size:11.5px;color:var(--muted)}
+.cadh{font-size:13.5px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.kh:not(.ok):not(.bad){color:var(--fg)}
+.ksum{font-size:14px;line-height:1.65;margin:0 0 12px;max-width:75ch}
+.twocol.inner{gap:20px}
+.kh{font-size:13px;font-weight:600;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.kh::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.kh.ok{color:var(--pos)} .kh.bad{color:var(--neg)}
+.reads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;margin:0;padding:0;list-style:none}
+@media (max-width:640px){.reads{grid-template-columns:1fr}}
+.reads li{font-size:12.5px;color:var(--muted);line-height:1.6;min-width:0}
+.reads b{color:var(--fg);font-weight:600}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.kpi .lab{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;letter-spacing:.02em}
+.sw{width:10px;height:3px;border-radius:2px;display:inline-block}
+.kpi .val{font-family:var(--mono);font-size:28px;font-weight:500;font-variant-numeric:tabular-nums;margin-top:4px;letter-spacing:-.02em;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.kpi .val small{font-size:14px;color:var(--muted);margin-left:-6px}
+.kpi .meta{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px}
+.up{color:var(--neg)} .down{color:var(--pos)}
+.kpi.hl{border-color:var(--spread)}
+.chip{font-family:var(--sans);font-size:11.5px;font-weight:600;letter-spacing:.02em;padding:3px 8px;border-radius:99px;align-self:center}
+.chip.bad{background:var(--neg-bg);color:var(--neg)} .chip.ok{background:var(--pos-bg);color:var(--pos)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px 10px;min-width:0}
+.ph{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.ph h2{font-size:15px;font-weight:600;margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.ranges{display:flex;flex-wrap:wrap;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:3px}
+.ranges button{font:inherit;font-size:12px;border:0;background:transparent;color:var(--muted);padding:4px 10px;border-radius:6px;cursor:pointer}
+.ranges button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.ranges button:focus-visible,.more:focus-visible{outline:2px solid var(--us);outline-offset:2px}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;overflow:visible}
+.chart text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;font-variant-numeric:tabular-nums;box-shadow:0 4px 14px rgba(0,0,0,.12);white-space:nowrap;z-index:2}
+.tip b{font-family:var(--mono);font-weight:500}
+.tip .d{color:var(--muted);margin-bottom:2px}
+.tip i{font-style:normal;color:var(--muted);font-size:11px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
+th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap}
+th{font-weight:500;color:var(--muted);font-size:12px;position:sticky;top:0;background:var(--surface)}
+th:first-child,td:first-child{text-align:left}
+td{font-family:var(--mono)}
+td.neg{color:var(--neg)}
+.ff{color:var(--muted)}
+.tag{display:inline-block;font-family:var(--sans);font-size:10.5px;line-height:1;padding:3px 5px;border-radius:4px;background:var(--grid);color:var(--muted);margin-right:6px;vertical-align:1px;font-weight:500}
+.kpi .meta .tag{margin:0}
+.more{display:block;margin:10px auto 4px;font:inherit;font-size:13px;background:transparent;border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:6px 14px;cursor:pointer}
+.empty{padding:48px 16px;text-align:center;color:var(--muted)}
+.note{font-size:12.5px;color:var(--muted);line-height:1.65;max-width:72ch;margin:0}
+footer{font-size:12px;color:var(--muted);line-height:1.7}
+footer a{color:inherit}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1 id="h1">한·미 30년 국채 금리와 금리차</h1>
+      <div class="sub" id="sub"></div>
+    </div>
+    <div class="hright">
+      <div class="dlrow"><button type="button" class="dlbtn" id="dl">전체 지표 엑셀</button><button type="button" class="dlbtn alt" id="dlHtml">대시보드 전체 HTML 저장</button></div>
+      <span id="dlMsg" aria-live="polite"></span>
+      <div class="status"><span class="dot" id="dot"></span><span id="status">데이터 불러오는 중</span></div>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="지표">
+    <a href="#summary" data-tab="summary">종합분석</a>
+    <a href="#trade" data-tab="trade">수출입</a>
+    <a href="#cycle" data-tab="cycle">경기</a>
+    <a href="#market" data-tab="market">증시·유동성</a>
+    <a href="#val" data-tab="val">PBR·PER 밴드</a>
+    <a href="#fx" data-tab="fx">환율</a>
+    <a href="#rates" data-tab="rates">한·미 30년 금리차</a>
+    <a href="#curve" data-tab="curve">미국 장단기 금리차</a>
+  </nav>
+
+  <div class="ph" style="margin:0" id="rangeBar">
+    <div class="legend" id="rangeNote"></div>
+    <div class="ranges" role="group" aria-label="기간">
+      <button data-r="1">1개월</button><button data-r="3">3개월</button><button data-r="6">6개월</button><button data-r="12">1년</button><button data-r="24">2년</button><button data-r="36">3년</button><button data-r="60">5년</button><button data-r="0" aria-pressed="true">전체</button>
+    </div>
+  </div>
+
+  <!-- 0. 종합분석 -->
+  <section class="view" id="v-summary" hidden>
+    <section class="ltv" id="ltv">
+      <div class="ltk">중장기 판단 · KOSPI 밸류에이션</div>
+      <div class="vrow"><span class="chip big neu" id="ltChip">불러오는 중</span><span class="adate" id="ltCount"></span><span class="chip neu" id="ltFx" hidden></span><span class="chip neu" id="ltFwd" hidden></span></div>
+      <div class="adate" id="ltBasis"></div>
+      <p class="headline" id="ltText"></p>
+      <div class="ltitems" id="ltItems"></div>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>핵심 지표</h2><div class="legend">KOSPI 방향을 가장 직접 보여 주는 지표만 골랐습니다</div></div>
+      <div class="core" id="core"><div class="empty">핵심 지표를 불러오는 중입니다.</div></div>
+    </section>
+    <div class="cad3" id="cad3">
+      <a class="cad" href="#secD"><span class="cadk">일간 · 매 영업일</span><span class="chip" id="cD">–</span><span class="cadd" id="cDd"></span><span class="cadh" id="cDh">KOSPI 종가·환율·금리차 같은 매일 바뀌는 지표</span></a>
+      <a class="cad" href="#secM"><span class="cadk">월간 · 매달 지표 발표 후</span><span class="chip" id="cM">–</span><span class="cadd" id="cMd"></span><span class="cadh" id="cMh">수출·선행지수·밸류에이션 같은 월별 지표</span></a>
+      <a class="cad" href="#secQ"><span class="cadk">분기 · GDP 발표 후</span><span class="chip" id="cQ">–</span><span class="cadd" id="cQd"></span><span class="cadh" id="cQh">명목GDP·통화 유통속도 같은 분기 지표</span></a>
+    </div>
+
+    <section class="panel" id="secD">
+      <div class="ph"><h2>일간 브리핑 · 핵심만</h2><label class="sel"><span>날짜</span><select id="selD" aria-label="일간 브리핑 날짜"></select></label></div>
+      <p class="ksum" id="hD">일간 브리핑을 불러오는 중입니다.</p>
+      <div class="tablewrap"><table class="score"><thead><tr><th>구분</th><th>지표</th><th>현재</th><th>비교 기준</th><th>판정</th></tr></thead><tbody id="rD"></tbody></table></div>
+      <ul class="pts" id="pD" style="margin-top:12px"></ul>
+    </section>
+
+    <section class="panel" id="secM">
+      <div class="ph"><h2>월간 분석 · KOSPI 관점</h2><label class="sel"><span>기준월</span><select id="selM" aria-label="월간 분석 기준월"></select></label></div>
+      <div class="vrow" style="margin-bottom:8px"><span class="chip big" id="oM">–</span><span class="adate" id="dM"></span></div>
+      <p class="ksum" id="hM"></p>
+      <div class="legend" id="kLevel" style="margin-bottom:10px"></div>
+      <p class="ksum" id="kSum"></p>
+      <div class="twocol inner" style="margin-bottom:14px">
+        <div><h3 class="kh ok">KOSPI에 우호적</h3><ul class="pts" id="kPlus"></ul></div>
+        <div><h3 class="kh bad">KOSPI에 부담</h3><ul class="pts" id="kMinus"></ul></div>
+      </div>
+      <div class="tablewrap"><table class="score"><thead><tr><th>구분</th><th>지표</th><th>현재</th><th>비교 기준</th><th>판정</th></tr></thead><tbody id="rM"></tbody></table></div>
+      <div class="twocol" style="margin-top:14px">
+        <div><h3 class="kh">근거</h3><ol class="pts" id="pM"></ol></div>
+        <div><h3 class="kh">앞으로 볼 것</h3><ul class="pts" id="wM"></ul></div>
+      </div>
+    </section>
+
+    <section class="panel" id="secQ">
+      <div class="ph"><h2>분기 분석</h2><label class="sel"><span>분기</span><select id="selQ" aria-label="분기 분석"></select></label></div>
+      <p class="ksum" id="hQ"></p>
+      <div class="tablewrap"><table class="score"><thead><tr><th>구분</th><th>지표</th><th>현재</th><th>비교 기준</th><th>판정</th></tr></thead><tbody id="rQ"></tbody></table></div>
+      <ul class="pts" id="pQ" style="margin-top:12px"></ul>
+    </section>
+    <section class="panel" id="secF">
+      <div class="ph"><h2 id="fTitle">다음 달 예측</h2><span class="chip warn">예측 · 틀릴 수 있음</span></div>
+      <div class="vrow" style="margin-bottom:8px"><span class="chip big neu" id="fChip">–</span><span class="adate" id="fCount"></span></div>
+      <p class="ksum" id="fSum">예측을 불러오는 중입니다.</p>
+      <div class="flist" id="rF"></div>
+      <p class="legend" id="fNote" style="margin-top:10px"></p>
+    </section>
+    <footer id="aNote">지표별 판정은 정해진 규칙(2017년 이후 평균·표준편차, 추세 방향)으로 자동 계산하고, 해석은 Claude가 씁니다. 일간은 매 영업일, 월간은 그달 주요 지표가 나온 뒤, 분기는 GDP가 나온 뒤 새로 씁니다. 투자 권유가 아닙니다.</footer>
+  </section>
+
+  <!-- 1. 한미 30년 -->
+  <section class="view" id="v-rates">
+    <div class="kpis">
+      <div class="kpi"><div class="lab"><span class="sw" style="background:var(--kr)"></span>한국 30년</div><div class="val" id="kKr">–</div><div class="meta" id="mKr"></div></div>
+      <div class="kpi"><div class="lab"><span class="sw" style="background:var(--us)"></span>미국 30년</div><div class="val" id="kUs">–</div><div class="meta" id="mUs"></div></div>
+      <div class="kpi hl"><div class="lab"><span class="sw" style="background:var(--spread)"></span>금리차 (한−미)</div><div class="val" id="kSp">–</div><div class="meta" id="mSp"></div></div>
+    </div>
+    <section class="panel">
+      <div class="ph"><h2>30년물 금리 (%)</h2>
+        <div class="legend"><span><span class="sw" style="background:var(--kr)"></span>한국</span><span><span class="sw" style="background:var(--us)"></span>미국</span></div></div>
+      <div class="chart" id="r1"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>금리차 (bp)</h2><div class="legend"><span>0 아래 = 한국 금리가 더 낮음</span></div></div>
+      <div class="chart" id="r2"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>일별 데이터</h2><div class="legend" id="rCount"></div></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>날짜</th><th>한국 30년(%)</th><th>미국 30년(%)</th><th>금리차(%p)</th><th>금리차(bp)</th></tr></thead>
+        <tbody id="rTb"></tbody></table></div>
+      <button class="more" id="rMore" hidden>더 보기</button>
+    </section>
+    <footer>출처: 한국 — 한국은행 ECOS 시장금리(일별) 국고채 30년 · 미국 — 미 재무부 Daily Treasury Par Yield Curve 30-Yr.<br>
+      한쪽 시장이 쉬거나 아직 공표 전인 날은 직전 거래일 값을 그대로 쓰고 '직전' 표시를 붙입니다.</footer>
+  </section>
+
+  <!-- 2. 환율 -->
+  <section class="view" id="v-fx" hidden>
+    <div class="kpis">
+      <div class="kpi"><div class="lab"><span class="sw" style="background:var(--us)"></span>원/달러 환율</div><div class="val" id="kUsd">–</div><div class="meta" id="mUsd"></div></div>
+      <div class="kpi hl"><div class="lab"><span class="sw" style="background:var(--kr)"></span>BIS 실질실효환율 (2020=100)</div><div class="val" id="kReer">–</div><div class="meta" id="mReer"></div></div>
+      <div class="kpi"><div class="lab">실질실효환율 · 2017년 이후 평균 대비</div><div class="val" id="kReerAvg">–</div><div class="meta" id="mReerAvg"></div></div>
+    </div>
+    <section class="panel">
+      <div class="ph"><h2>원/달러 환율 (원, 일별 매매기준율)</h2><div class="legend"><span>위로 갈수록 원화 약세</span></div></div>
+      <div class="chart" id="f1"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>원화 실질실효환율 (BIS, 월별)</h2><div class="legend"><span>위로 갈수록 원화 강세 · 점선 = 2020년 평균(100)</span></div></div>
+      <div class="chart" id="f2"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>월별 데이터</h2><div class="legend" id="fCount"></div></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>월</th><th>원/달러 월평균</th><th>원/달러 월말</th><th>실질실효환율</th><th>전월 대비</th></tr></thead>
+        <tbody id="fTb"></tbody></table></div>
+      <button class="more" id="fMore" hidden>더 보기</button>
+    </section>
+    <p class="note">실질실효환율(REER)은 원화 가치를 64개 교역국 통화에 교역 비중으로 가중하고, 나라별 물가 차이까지 반영해 낸 지수입니다. 100보다 낮으면 2020년 평균보다 원화의 실질 구매력이 낮다는 뜻입니다. BIS가 매달 중순께 전월 값을 공표합니다.</p>
+    <footer>출처: 원/달러 — 한국은행 ECOS 주요국 통화의 대원화환율(원/미국달러 매매기준율) · 실질실효환율 — BIS Effective Exchange Rates, Korea · Real · Broad (64 economies).</footer>
+  </section>
+
+  <!-- 3. 미국 장단기 -->
+  <section class="view" id="v-curve" hidden>
+    <div class="kpis">
+      <div class="kpi hl"><div class="lab"><span class="sw" style="background:var(--spread)"></span>미국 10년 − 3개월</div><div class="val" id="kS3">–</div><div class="meta" id="mS3"></div></div>
+      <div class="kpi"><div class="lab">마지막 역전 이후</div><div class="val sm" id="kInv">–</div><div class="meta" id="mInv"></div></div>
+      <div class="kpi"><div class="lab"><span class="sw" style="background:var(--us)"></span>미국 10년 / 3개월</div><div class="val sm" id="kY10">–</div><div class="meta" id="mY10"></div></div>
+    </div>
+    <section class="panel">
+      <div class="ph"><h2>장단기 금리차 · 10년 − 3개월 (bp)</h2><div class="legend"><span>0 아래 = 역전 (경기 침체 경고)</span></div></div>
+      <div class="chart" id="u2"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+      <p class="note">높을수록(정상, 양수) 시장이 경기를 안정적으로 본다는 뜻이고, 0 아래로 떨어지면(역전) 경기 침체 경고입니다. 다만 역사적으로 실제 침체는 역전이 풀리고 금리차가 다시 빠르게 커지는 시기(보통 연준이 금리를 급히 내릴 때)에 시작된 경우가 많아, 역전 해소 직후 1년 정도는 '안정'보다 '주의' 구간으로 봅니다.</p>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>미국 국채 금리 (%)</h2>
+        <div class="legend"><span><span class="sw" style="background:var(--us)"></span>10년</span><span><span class="sw" style="background:var(--m3)"></span>3개월</span></div></div>
+      <div class="chart" id="u1"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>일별 데이터</h2><div class="legend" id="uCount"></div></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>날짜</th><th>3개월(%)</th><th>10년(%)</th><th>10년−3개월(bp)</th></tr></thead>
+        <tbody id="uTb"></tbody></table></div>
+      <button class="more" id="uMore" hidden>더 보기</button>
+    </section>
+    <footer>출처: 미 재무부 Daily Treasury Par Yield Curve (3 Mo, 10 Yr).</footer>
+  </section>
+
+  <!-- 4. 수출입 -->
+  <section class="view" id="v-trade" hidden>
+    <section class="panel prelim" id="prelim" hidden>
+      <div class="ph"><h2 id="prT">이번 달 잠정치</h2><div class="legend" id="prSrc"></div></div>
+      <div class="prgrid" id="prK"></div>
+      <p class="note" id="prMom" style="margin-top:10px;max-width:none"></p>
+      <div class="twocol inner" style="margin-top:12px">
+        <div><h3 class="kh">주요 품목 수출</h3><div class="tablewrap"><table class="mini" id="prI"></table></div></div>
+        <div><h3 class="kh">주요 국가 수출</h3><div class="tablewrap"><table class="mini" id="prC"></table></div></div>
+        <div><h3 class="kh">주요 품목 수입</h3><div class="tablewrap"><table class="mini" id="prMI"></table></div></div>
+        <div><h3 class="kh">주요 국가 수입</h3><div class="tablewrap"><table class="mini" id="prMC"></table></div></div>
+      </div>
+      <p class="note" id="prN"></p>
+    </section>
+    <div class="kpis k4">
+      <div class="kpi"><div class="lab"><span class="sw" style="background:var(--us)"></span>수출액</div><div class="val sm" id="kExp">–</div><div class="meta" id="mExp"></div></div>
+      <div class="kpi"><div class="lab"><span class="sw" style="background:var(--pos)"></span>무역수지</div><div class="val sm" id="kTb">–</div><div class="meta" id="mTb"></div></div>
+      <div class="kpi hl"><div class="lab"><span class="sw" style="background:var(--spread)"></span>일평균 수출</div><div class="val sm" id="kDexp">–</div><div class="meta" id="mDexp"></div></div>
+      <div class="kpi"><div class="lab"><span class="sw" style="background:var(--c1)"></span>반도체 수출 비중</div><div class="val sm" id="kSemi">–</div><div class="meta" id="mSemi"></div></div>
+    </div>
+    <section class="panel">
+      <div class="ph"><h2>수출·수입 (억 달러, 월별)</h2>
+        <div class="legend"><span><span class="sw" style="background:var(--us)"></span>수출</span><span><span class="sw" style="background:var(--us);opacity:.6"></span>반도체 제외 수출 (점선)</span><span><span class="sw" style="background:var(--m3)"></span>수입</span></div></div>
+      <div class="chart" id="t1"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>반도체 vs 반도체 제외 수출 증가율 (전년동월비, %)</h2>
+        <div class="legend"><span><span class="sw" style="background:var(--c1)"></span>반도체</span><span><span class="sw" style="background:var(--spread)"></span>반도체 제외</span></div></div>
+      <div class="chart" id="t5"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+      <p class="note">전체 수출이 좋아 보여도 반도체만 늘고 나머지가 제자리라면 경기 전반이 좋다고 보기 어렵습니다. 반도체 제외 수출이 함께 늘어야 수출 호조가 넓게 퍼진 것입니다.</p>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>무역수지 (억 달러)</h2><div class="legend"><span><span class="sw" style="background:var(--pos)"></span>흑자</span><span><span class="sw" style="background:var(--neg)"></span>적자</span></div></div>
+      <div class="chart" id="t2"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>일평균 수출과 KOSPI</h2>
+        <div class="legend"><span><span class="sw" style="background:var(--spread)"></span>일평균 수출 (억 달러, 왼쪽)</span><span><span class="sw" style="background:var(--us)"></span>KOSPI 월말 (오른쪽)</span></div></div>
+      <div class="chart" id="t3"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+      <p class="note">일평균 수출은 월 수출액을 조업일수로 나눈 값이라 달마다 다른 영업일 수의 영향을 걷어냅니다. 주가가 일평균 수출보다 훨씬 가파르게 오르면 실적이 받쳐주지 못하는 상승일 수 있다는 신호로 봅니다.</p>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>품목별 수출과 KOSPI</h2><div class="legend" id="itemNote"><span>품목 수출 억 달러 (왼쪽) · 최대 8개 선택</span><span><span class="sw" style="background:var(--fg)"></span>KOSPI 점선 (오른쪽)</span></div></div>
+      <div class="chips" id="itemChips" role="group" aria-label="품목 선택"></div>
+      <div class="chart" id="t4"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>품목별 월간 수출 (억 달러) · 전월비 · 전년동월비</h2><div class="legend" id="itemCount"></div></div>
+      <div class="tablewrap"><table id="itemTable"></table></div>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>월별 수출입 데이터</h2><div class="legend" id="tCount"></div></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>월</th><th>수출(억$)</th><th>수출 전월비</th><th>수출 전년비</th><th>수입(억$)</th><th>무역수지(억$)</th><th>일평균 수출(억$)</th><th>반도체 제외(억$)</th><th>반도체 제외 전년비</th><th>반도체 비중</th></tr></thead>
+        <tbody id="tTb"></tbody></table></div>
+      <button class="more" id="tMore" hidden>더 보기</button>
+    </section>
+    <footer>출처: 수출·수입 — 한국은행 ECOS 수출입 총괄(관세청 통관 기준) · 일평균 수출·품목별 수출 — 산업통상부 월간 '수출입 동향' 보도자료(15대 품목, 2025년 9월부터 20대 품목).<br>
+      품목별 수치는 가장 최근 보도자료의 수정치를 씁니다. 전기기기·비철금속·농수산식품·화장품·생활용품은 2025년 9월부터 집계됩니다.</footer>
+  </section>
+
+  <!-- 5. 경기 -->
+  <section class="view" id="v-cycle" hidden>
+    <div class="kpis k4">
+      <div class="kpi hl"><div class="lab"><span class="sw" style="background:var(--spread)"></span>선행지수 순환변동치</div><div class="val sm" id="kLei">–</div><div class="meta" id="mLei"></div></div>
+      <div class="kpi"><div class="lab"><span class="sw" style="background:var(--y2)"></span>뉴스심리지수 (3개월 평균)</div><div class="val sm" id="kNsi">–</div><div class="meta" id="mNsi"></div></div>
+      <div class="kpi"><div class="lab"><span class="sw" style="background:var(--kr)"></span>제조업 업황 BSI</div><div class="val sm" id="kBsi">–</div><div class="meta" id="mBsi"></div></div>
+      <div class="kpi"><div class="lab"><span class="sw" style="background:var(--neg)"></span>실업률 (계절조정)</div><div class="val sm" id="kUr">–</div><div class="meta" id="mUr"></div></div>
+    </div>
+    <section class="panel">
+      <div class="ph"><h2>선행지수 순환변동치와 KOSPI</h2>
+        <div class="legend"><span><span class="sw" style="background:var(--spread)"></span>순환변동치 (왼쪽, 점선 100 = 추세)</span><span><span class="sw" style="background:var(--us)"></span>KOSPI 월말 (오른쪽)</span></div></div>
+      <div class="chart" id="c1"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+      <p class="note">선행지수 순환변동치는 KOSPI와 방향이 거의 같다고 보는 대표 지표입니다. 순환변동치가 고점을 찍고 꺾이면 주가도 뒤따라 꺾일 가능성이 크다고 해석합니다.</p>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>뉴스심리지수, KOSPI, 선행지수 순환변동치</h2>
+        <div class="legend"><span><span class="sw" style="background:var(--y2)"></span>뉴스심리지수 3개월 평균 (왼쪽)</span><span><span class="sw" style="background:var(--us)"></span>KOSPI (오른쪽)</span><span><span class="sw" style="background:var(--spread)"></span>순환변동치 점선 (축 생략, 값은 툴팁)</span></div></div>
+      <div class="chart" id="c2"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+      <p class="note">뉴스심리지수 3개월 평균은 선행지수를 몇 달(약 5개월) 앞서 움직인다고 봅니다. 뉴스심리가 먼저 꺾이면 앞으로 경기 둔화 신호입니다.</p>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>제조업 업황 BSI와 KOSPI</h2><div class="legend"><span><span class="sw" style="background:var(--kr)"></span>업황 BSI (왼쪽, 점선 = 2017년 이후 평균)</span><span><span class="sw" style="background:var(--us)"></span>KOSPI (오른쪽)</span></div></div>
+      <div class="chart" id="c3"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+      <p class="note">제조업 PMI(S&amp;P Global)는 공개 데이터가 없어, 같은 방식(기업 설문)으로 체감 경기를 재는 한국은행 제조업 업황 BSI로 대신합니다. 100보다 낮으면 업황이 나빠졌다는 기업이 더 많다는 뜻입니다.</p>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>한국 실업률 (%, 계절조정)</h2>
+        <div class="legend"><span><span class="sw" style="background:var(--neg)"></span>월별</span><span><span class="sw" style="background:var(--fg)"></span>12개월 이동평균</span></div></div>
+      <div class="chart" id="c4"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+      <p class="note">월별 실업률은 들쭉날쭉해서 12개월 이동평균의 방향을 봅니다. 이동평균이 바닥을 찍고 오르기 시작하면 경기 하강 신호로 읽습니다.</p>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>월별 경기 데이터</h2><div class="legend" id="cCount"></div></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>월</th><th>선행 순환변동치</th><th>뉴스심리</th><th>뉴스심리 3개월</th><th>제조업 BSI</th><th>실업률(%)</th><th>KOSPI</th></tr></thead>
+        <tbody id="cTb"></tbody></table></div>
+      <button class="more" id="cMore" hidden>더 보기</button>
+    </section>
+    <footer>출처: 한국은행 ECOS — 경기종합지수(통계청) 선행지수순환변동치, 뉴스심리지수(실험적 통계), 기업경기조사 제조업 업황실적BSI(원계열), 경제활동인구 실업률(계절조정), KOSPI 종가.</footer>
+  </section>
+
+  <!-- 6. 증시·유동성 -->
+  <section class="view" id="v-market" hidden>
+    <div class="kpis k4">
+      <div class="kpi"><div class="lab"><span class="sw" style="background:var(--us)"></span>KOSPI (월말)</div><div class="val sm" id="kKospi">–</div><div class="meta" id="mKospi"></div></div>
+      <div class="kpi hl"><div class="lab"><span class="sw" style="background:var(--spread)"></span>시가총액 / 명목GDP</div><div class="val sm" id="kMg">–</div><div class="meta" id="mMg"></div></div>
+      <div class="kpi"><div class="lab"><span class="sw" style="background:var(--kr)"></span>시가총액 / M2</div><div class="val sm" id="kMm">–</div><div class="meta" id="mMm"></div></div>
+      <div class="kpi"><div class="lab"><span class="sw" style="background:var(--y2)"></span>명목GDP / M2 (유통속도)</div><div class="val sm" id="kVel">–</div><div class="meta" id="mVel"></div></div>
+    </div>
+    <section class="panel">
+      <div class="ph"><h2>시가총액 / 명목GDP와 KOSPI</h2>
+        <div class="legend"><span><span class="sw" style="background:var(--spread)"></span>시총/명목GDP % (왼쪽, 점선 = 2017년 이후 평균)</span><span><span class="sw" style="background:var(--us)"></span>KOSPI (오른쪽)</span></div></div>
+      <div class="chart" id="s1"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+      <p class="note">한국판 버핏지수입니다. 경제 규모(명목GDP) 대비 주식시장 크기로, 평균보다 크게 높으면 실물보다 주가가 앞서간 고평가 구간으로 봅니다.</p>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>시가총액 / M2와 KOSPI</h2>
+        <div class="legend"><span><span class="sw" style="background:var(--kr)"></span>시총/M2 % (왼쪽, 점선 = 평균)</span><span><span class="sw" style="background:var(--us)"></span>KOSPI (오른쪽)</span></div></div>
+      <div class="chart" id="s2"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+      <p class="note">시중 유동성(M2) 대비 주식시장 크기입니다. 돈이 풀린 것보다 주가가 더 빨리 오르면 비율이 올라갑니다.</p>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>KOSPI PER과 배당수익률</h2>
+        <div class="legend"><span><span class="sw" style="background:var(--spread)"></span>PER 배 (왼쪽, 점선 = 2017년 이후 평균)</span><span><span class="sw" style="background:var(--kr)"></span>배당수익률 % (오른쪽)</span></div></div>
+      <div class="chart" id="s4"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+      <p class="note">PER은 주가를 최근 12개월 이익으로 나눈 값이라, 이익이 급증하면 주가가 올라도 PER은 낮아질 수 있습니다. 참고용입니다. 반도체 이익 급증으로 PER이 크게 낮아지고, 배당은 이익을 1년쯤 늦게 따라가 왜곡이 커서 종합분석 판정에는 쓰지 않습니다.</p>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>주식 위험 프리미엄 (이익수익률 − 국고채 10년)</h2>
+        <div class="legend"><span><span class="sw" style="background:var(--y2)"></span>위험 프리미엄 %p (왼쪽, 점선 = 평균)</span><span><span class="sw" style="background:var(--us)"></span>KOSPI (오른쪽)</span></div></div>
+      <div class="chart" id="s5"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+      <p class="note">주식에서 기대하는 이익률(1/PER)이 국채 금리보다 얼마나 높은지입니다. 높을수록 채권보다 주식이 싸고, 낮을수록 비쌉니다. PER을 바탕으로 해 같은 왜곡이 있어 참고용으로만 둡니다.</p>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>명목GDP / M2 · 통화 유통속도와 KOSPI (분기)</h2>
+        <div class="legend"><span><span class="sw" style="background:var(--y2)"></span>유통속도 (왼쪽)</span><span><span class="sw" style="background:var(--us)"></span>KOSPI 분기말 (오른쪽)</span></div></div>
+      <div class="chart" id="s3"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+      <p class="note">명목GDP(연율)를 M2로 나눈 값으로, 돈 한 단위가 실물경제에서 얼마나 돌았는지를 뜻합니다. 유통속도가 떨어지면 풀린 돈이 실물보다 자산시장에 머문다는 뜻으로 해석합니다.</p>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>월별 증시·유동성 데이터</h2><div class="legend" id="sCount"></div></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>월</th><th>KOSPI</th><th>시가총액(조원)</th><th>M2(조원)</th><th>시총/명목GDP</th><th>시총/M2</th></tr></thead>
+        <tbody id="sTb"></tbody></table></div>
+      <button class="more" id="sMore" hidden>더 보기</button>
+    </section>
+    <footer>출처: 한국은행 ECOS — KOSPI 종가·시가총액(주식시장 월), M2 평잔(계절조정), 명목 GDP(계절조정, 분기).<br>
+      시가총액/명목GDP는 해당 분기 명목GDP×4(연율)로 나눴고, 그 분기 GDP가 나오기 전 달은 직전 분기 값을 씁니다.</footer>
+  </section>
+
+  <!-- 7. PBR·PER 밴드 -->
+  <section class="view" id="v-val" hidden>
+    <div class="kpis k4">
+      <div class="kpi hl"><div class="lab"><span class="sw" style="background:var(--spread)"></span>KOSPI PBR (추정)</div><div class="val sm" id="kPbr">–</div><div class="meta" id="mPbr"></div></div>
+      <div class="kpi"><div class="lab"><span class="sw" style="background:var(--y2)"></span>KOSPI PER (후행)</div><div class="val sm" id="kPer">–</div><div class="meta" id="mPer"></div></div>
+      <div class="kpi"><div class="lab"><span class="sw" style="background:var(--c6)"></span>MSCI Korea P/BV (= PBR)</div><div class="val sm" id="kMpb">–</div><div class="meta" id="mMpb"></div></div>
+      <div class="kpi"><div class="lab"><span class="sw" style="background:var(--c6)"></span>MSCI Korea 선행 PER</div><div class="val sm" id="kMpe">–</div><div class="meta" id="mMpe"></div></div>
+    </div>
+    <section class="panel">
+      <div class="ph"><h2>KOSPI PBR 밴드</h2><div class="legend" id="pbLeg"></div></div>
+      <div class="chart" id="v1"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+      <p class="note">KOSPI가 각 선(PBR 배수 × 추정 주당순자산)보다 위에 있으면 그 배수보다 비싸게 거래된다는 뜻입니다. 배수는 2017년 이후 월말 추정 PBR의 분위수(하위 10%·25%, 중간값, 상위 25%·10%)로 정했습니다. 평균 대신 중간값을 써서 2026년 급등 같은 극단값에 덜 끌려가게 했습니다.</p>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>KOSPI PBR 추이 (배)</h2><div class="legend"><span><span class="sw" style="background:var(--spread)"></span>KOSPI PBR (추정)</span><span><span class="sw" style="background:var(--c6)"></span>MSCI Korea P/BV (팩트시트, 점)</span><span>점선 = 하위 10%·25% · 중간값 · 상위 25%·10%</span></div></div>
+      <div class="chart" id="v2"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>KOSPI PER 밴드</h2><div class="legend" id="peLeg"></div></div>
+      <div class="chart" id="v3"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+      <p class="note">PER은 한국은행 ECOS의 KOSPI 주가이익비율(최근 실적 기준)이고, 선은 PER 배수 × 주당이익(KOSPI ÷ PER)입니다. 이익이 급변하면 밴드도 크게 출렁입니다.</p>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>KOSPI PER 추이 (배)</h2><div class="legend"><span><span class="sw" style="background:var(--y2)"></span>KOSPI PER (ECOS)</span><span><span class="sw" style="background:var(--c6)"></span>MSCI Korea 선행 PER (점)</span><span>점선 = 하위 10%·25% · 중간값 · 상위 25%·10%</span></div></div>
+      <div class="chart" id="v4"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>ROE와 PBR</h2><div class="legend"><span><span class="sw" style="background:var(--c3)"></span>ROE % (왼쪽, = PBR ÷ PER)</span><span><span class="sw" style="background:var(--spread)"></span>KOSPI PBR 배 (오른쪽, 추정)</span></div></div>
+      <div class="chart" id="v5"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+      <p class="note">ROE는 순이익 ÷ 자기자본으로, PBR ÷ PER로 계산했습니다. 이익이 늘어 ROE가 오르면 PBR이 높아도 정당화될 수 있습니다. 순자산은 이익이 결산을 거쳐 쌓인 뒤에야 늘어 PBR 쪽이 늦게 따라오므로, 이익 급증기에는 ROE가 실제보다 높게, PBR이 높게 보일 수 있습니다.</p>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>ROE 대비 PBR (월별 점)</h2><div class="legend" id="rpLeg"></div></div>
+      <div class="chart" id="v6"><div class="empty">데이터가 들어오면 여기에 차트가 표시됩니다.</div></div>
+      <p class="note" id="rpNote">점 하나가 한 달입니다. 점선은 2017년 이후 월별 점으로 그은 추세선(모든 두 점 사이 기울기의 중간값)입니다.</p>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>월별 밸류에이션 데이터</h2><div class="legend" id="vCount"></div></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>월</th><th>KOSPI 월말</th><th>추정 순자산(지수 pt)</th><th>PBR(추정)</th><th>PER(ECOS)</th><th>MSCI P/BV</th><th>MSCI P/E</th><th>MSCI 선행 P/E</th></tr></thead>
+        <tbody id="vTb"></tbody></table></div>
+      <button class="more" id="vMore" hidden>더 보기</button>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>PBR 기준점 (기사·리포트에서 확인한 값)</h2><div class="legend" id="aCount"></div></div>
+      <div class="tablewrap"><table class="score"><thead><tr><th>날짜</th><th>PBR</th><th>KOSPI</th><th style="text-align:left">출처</th></tr></thead><tbody id="vA"></tbody></table></div>
+    </section>
+    <p class="note"><b>어떻게 추정했나:</b> KOSPI PBR은 공개된 월별 시계열이 없어서, 기사·리포트에 나온 날짜별 PBR(위 기준점)로 그날의 주당순자산(KOSPI ÷ PBR)을 구하고, 기준점 사이는 순자산이 일정한 속도로 변했다고 보고 이어 붙였습니다. 마지막 기준점 이후에는 MSCI 월간 팩트시트의 P/BV 변화로 순자산 증가를 따라갑니다. 정확한 값이 아닌 대략적인 위치를 보는 용도입니다.</p>
+    <footer>출처: KOSPI·PER — 한국은행 ECOS(주식시장 월, KOSPI 일별) · PBR 기준점 — 한국거래소 수치를 인용한 기사와 증권사 리포트(표 참조) · MSCI Korea — MSCI Index Factsheet(매월 말 기준).</footer>
+  </section>
+</div>
+
+<script>
+/* GitHub Pages: 대시보드 데이터는 data/store.json(매일 Claude가 갱신)에서 읽습니다. */
+(function(){
+  const load = fetch('data/store.json?t=' + Date.now(), {cache:'no-store'}).then(r=>{ if(!r.ok) throw {code:'http_'+r.status}; return r.json(); });
+  const db = {
+    collection: n => ({ onSnapshot: (cb, err) => { load.then(S => cb({docs: Object.entries(S[n]||{}).map(([id,d]) => ({id, exists:true, data:()=>d}))})).catch(e => err && err(e)); return () => {}; } }),
+    doc: p => ({ onSnapshot: (cb) => { load.then(S => cb({exists: !!S.status, data: () => S.status})).catch(()=>{}); return () => {}; } })
+  };
+  const downloads = { save: async ({filename, data}) => { const u = URL.createObjectURL(data); const a = document.createElement('a'); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u), 5000); } };
+  window.claude = { use: async n => n==='db' ? db : n==='downloads' ? downloads : null };
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const SRC = { js: document.currentScript ? document.currentScript.textContent : '', css: [...document.querySelectorAll('body style')].map(x=>x.textContent).join('\n'), wrap: (document.querySelector('.wrap')||{}).outerHTML||'' };
+  const TABS = {
+    summary:{h:'종합분석', sub:'KOSPI에 영향을 주는 지표의 판정과 매일 새로 쓰는 해석 · 투자 권유 아님'},
+    rates:{h:'한·미 30년 국채 금리와 금리차', sub:'금리차 = 한국 − 미국 · 값이 없는 날은 직전 거래일 값을 씀(흐린 글씨·‘직전’ 표시)'},
+    fx:{h:'원/달러 환율과 BIS 실질실효환율', sub:'원/달러는 일별, 실질실효환율은 월별(2020년 = 100)'},
+    curve:{h:'미국 장단기 금리차', sub:'10년물 − 3개월물 · bp(0.01%p)'},
+    trade:{h:'수출입 동향', sub:'수출·수입·무역수지, 일평균 수출, 품목별 수출 · 월별'},
+    cycle:{h:'경기 흐름', sub:'선행지수 순환변동치, 뉴스심리, 제조업 체감경기, 실업률 · 월별'},
+    market:{h:'증시와 유동성', sub:'KOSPI 시가총액을 경제 규모(명목GDP)와 돈의 양(M2)에 견줘 봅니다'},
+    val:{h:'PBR·PER 밴드', sub:'KOSPI를 순자산·이익 대비 배수로 봅니다 · PBR은 기준점으로 이어 붙인 추정치 · 월 1회 갱신'}
+  };
+  const store = {months:{}, fx:{}, reer:{}, ust:{}, macro:{}, assess:{}, kospi:{}};
+  let tab = 'summary', range = 0, lastStatus = null;
+  const shown = {rates:25, fx:24, curve:25, trade:24, cycle:24, market:24, val:24};
+  try{ const r = localStorage.getItem('range3'); if(r!==null) range = +r; }catch(e){}
+  const h0 = location.hash.slice(1);
+  if(TABS[h0]) tab = h0; else { try{ const t=localStorage.getItem('tab'); if(TABS[t]) tab=t; }catch(e){} }
+
+  const fmt = (v,n) => v==null||isNaN(v) ? '–' : v.toFixed(n);
+  const comma = (v,n) => v==null||isNaN(v) ? '–' : v.toLocaleString('ko-KR',{minimumFractionDigits:n,maximumFractionDigits:n});
+  const sgn = (v,n) => (v>0?'+':v<0?'−':'±') + Math.abs(v).toFixed(n);
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const isDay = k => /^\d{4}-\d{2}-\d{2}$/.test(k);
+
+  function daily(docs, keys){
+    const out = [];
+    for(const body of Object.values(docs)) for(const [k,v] of Object.entries(body||{})){
+      if(!isDay(k) || !v || typeof v!=='object') continue;
+      const r = {d:k}; let any=false;
+      for(const key of keys){ r[key] = typeof v[key]==='number' ? v[key] : null; if(r[key]!=null) any=true; }
+      if(any) out.push(r);
+    }
+    return out.sort((a,b)=>a.d<b.d?-1:1);
+  }
+  function startOf(lastD){ if(!range) return ''; const d=new Date(lastD+'T00:00:00'); d.setMonth(d.getMonth()-range); return d.toISOString().slice(0,10); }
+  function cut(list, s){ if(s===undefined) s = list.length ? startOf(list[list.length-1].d) : ''; return s ? list.filter(r=>r.d>=s) : list; }
+  function rangeLabel(){ return range? `${range%12===0?range/12+'년':range+'개월'} 대비` : '시작일 대비'; }
+  function rangeTxt(vals, f){ return vals.length ? `범위 ${f(Math.min(...vals))} ~ ${f(Math.max(...vals))}` : ''; }
+
+  // ---------- chart
+  function chart(el, data, series, opts){
+    el.innerHTML='';
+    if(data.length<2){ el.innerHTML='<div class="empty">표시할 데이터가 아직 없습니다.</div>'; return; }
+    const hasR = series.some(s=>s.axis==='r'), hasR2 = series.some(s=>s.axis==='r2');
+    const W = Math.max(280, el.clientWidth), H = opts.h, m = {l:46,r:hasR?46:12,t:10,b:24};
+    const iw = W-m.l-m.r, ih = H-m.t-m.b;
+    function dom(list, zero, ref){
+      let lo = Infinity, hi = -Infinity;
+      for(const s of list) for(const r of data){ const v=r[s.key]; if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v);} }
+      if(zero){ lo=Math.min(lo,0); hi=Math.max(hi,0); }
+      if(ref!=null){ lo=Math.min(lo,ref); hi=Math.max(hi,ref); }
+      if(!isFinite(lo)){ lo=0; hi=1; }
+      const step = niceStep((hi-lo)/4);
+      lo = Math.floor(lo/step)*step; hi = Math.ceil(hi/step)*step;
+      if(hi===lo) hi = lo+step;
+      return {lo,hi,step};
+    }
+    const L = dom(series.filter(s=>!s.axis), opts.zero, opts.ref), R2 = hasR2 ? dom(series.filter(s=>s.axis==='r2'), false, null) : null, R = hasR ? dom(series.filter(s=>s.axis==='r'), false, opts.refR) : null;
+    let {lo,hi,step} = L;
+    const t0 = opts.t0!=null ? opts.t0 : +new Date(data[0].d), t1 = opts.t1!=null ? opts.t1 : +new Date(data[data.length-1].d);
+    const x = d => m.l + (t1===t0?0:(+new Date(d)-t0)/(t1-t0))*iw;
+    const y = v => m.t + (hi-v)/(hi-lo)*ih;
+    const yR = R ? (v => m.t + (R.hi-v)/(R.hi-R.lo)*ih) : y;
+    const yR2 = R2 ? (v => m.t + (R2.hi-v)/(R2.hi-R2.lo)*ih) : y;
+    const yOf = s => s.axis==='r' ? yR : s.axis==='r2' ? yR2 : y;
+    const NS='http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS,'svg'); svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.setAttribute('height',H);
+    svg.setAttribute('role','img'); svg.setAttribute('aria-label',opts.label);
+    let g='';
+    const dec = Number.isInteger(+step.toFixed(6)) ? 0 : step<0.1 ? 2 : 1;
+    for(let v=lo; v<=hi+1e-9; v+=step){
+      const yy=y(v).toFixed(1);
+      g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${yy}" y2="${yy}" stroke="${css(opts.zero&&Math.abs(v)<1e-9?'--muted':'--grid')}" stroke-width="1"/>`;
+      g+=`<text x="${m.l-6}" y="${(+yy+4)}" text-anchor="end">${opts.zero?(v>0?'+':'')+v.toFixed(dec):(v>=1000?v.toLocaleString('en-US',{maximumFractionDigits:dec}):v.toFixed(dec))}</text>`;
+    }
+    if(opts.ref!=null){ const yy=y(opts.ref).toFixed(1); g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${yy}" y2="${yy}" stroke="${css('--muted')}" stroke-dasharray="4 4" stroke-width="1"/>`; }
+    if(R){ const dR = Number.isInteger(+R.step.toFixed(6)) ? 0 : R.step<0.1 ? 2 : 1; const rc = css(series.find(s=>s.axis==='r').color);
+      for(let v=R.lo; v<=R.hi+1e-9; v+=R.step) g+=`<text x="${W-m.r+6}" y="${(yR(v)+4).toFixed(1)}" text-anchor="start" style="fill:${rc}">${v.toFixed(dR)}</text>`; }
+    const months=[]; let cur=new Date(t0); cur.setDate(1); cur.setMonth(cur.getMonth()+1);
+    while(+cur<=t1){ months.push(new Date(cur)); cur.setMonth(cur.getMonth()+1); }
+    const every = Math.ceil(months.length/ Math.max(2, Math.floor(iw/70)));
+    const step12 = every>6 ? 12 : every>3 ? 6 : every>2 ? 3 : every;
+    months.forEach((mo,i)=>{ if(step12>=3 ? (mo.getMonth()%step12) : (i%step12)) return; const xx=x(mo.toISOString().slice(0,10)).toFixed(1);
+      g+=`<line x1="${xx}" x2="${xx}" y1="${H-m.b}" y2="${H-m.b+4}" stroke="${css('--line')}"/>`;
+      g+=`<text x="${xx}" y="${H-6}" text-anchor="middle">${String(mo.getFullYear()).slice(2)}.${String(mo.getMonth()+1).padStart(2,'0')}</text>`; });
+    for(const s of series){
+      if(s.bar){
+        const n = data.length, bw = Math.max(1.5, Math.min(14, iw/Math.max(n,1)*0.68)), y0 = y(0);
+        data.forEach(r=>{ const v=r[s.key]; if(v==null) return; const yy=y(v);
+          g+=`<rect x="${(x(r.d)-bw/2).toFixed(1)}" y="${Math.min(yy,y0).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0.5,Math.abs(yy-y0)).toFixed(1)}" fill="${css(v>=0?s.color:s.negColor)}"${r._est?' fill-opacity=".35"':''}/>`; });
+        continue;
+      }
+      const yy = yOf(s);
+      const ise = r => !!r._est && (!r._estk || r._estk.has(s.key)); const solid = data.filter(r=>r[s.key]!=null&&!ise(r)), estp = data.filter(r=>r[s.key]!=null&&ise(r));
+      const pts = (solid.length?solid:estp).map(r=>`${x(r.d).toFixed(1)},${yy(r[s.key]).toFixed(1)}`);
+      if(solid.length&&estp.length){ const ep=[solid[solid.length-1],...estp].map(r=>`${x(r.d).toFixed(1)},${yy(r[s.key]).toFixed(1)}`); g+=`<polyline points="${ep.join(' ')}" fill="none" stroke="${css(s.color)}" stroke-width="${s.w||1.8}" stroke-dasharray="3 3" opacity=".85"/>`; estp.forEach(r=>{ g+=`<circle cx="${x(r.d).toFixed(1)}" cy="${yy(r[s.key]).toFixed(1)}" r="3.5" fill="${css('--surface')}" stroke="${css(s.color)}" stroke-width="1.8"/>`; }); }
+      if(!pts.length) continue;
+      if(s.fill){ const base=y(0).toFixed(1); g+=`<polygon points="${pts[0].split(',')[0]},${base} ${pts.join(' ')} ${pts[pts.length-1].split(',')[0]},${base}" fill="${css(s.fill)}" stroke="none"/>`; }
+      g+=`<polyline points="${pts.join(' ')}" fill="none" stroke="${css(s.color)}" stroke-width="${s.w||1.8}" stroke-linejoin="round" stroke-linecap="round"${s.dash?' stroke-dasharray="5 4"':''}/>`;
+      if(s.dots) data.forEach(r=>{ if(r[s.key]!=null) g+=`<circle cx="${x(r.d).toFixed(1)}" cy="${yy(r[s.key]).toFixed(1)}" r="2.2" fill="${css(s.color)}"/>`; });
+      const l=[...data].reverse().find(r=>r[s.key]!=null&&(!ise(r)||!solid.length)); if(l) g+=`<circle cx="${x(l.d).toFixed(1)}" cy="${yy(l[s.key]).toFixed(1)}" r="3.5" fill="${css(s.color)}"/>`;
+    }
+    g+=`<line id="hl" x1="0" x2="0" y1="${m.t}" y2="${H-m.b}" stroke="${css('--muted')}" stroke-dasharray="3 3" visibility="hidden"/>`;
+    g+=`<g id="hd"></g>`;
+    g+=`<rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent" style="cursor:crosshair"/>`;
+    svg.innerHTML=g; el.appendChild(svg);
+    const tip=document.createElement('div'); tip.className='tip'; tip.hidden=true; el.appendChild(tip);
+    const hl=svg.querySelector('#hl'), hd=svg.querySelector('#hd');
+    const xs=data.map(r=>x(r.d));
+    function move(ev){
+      const rect=svg.getBoundingClientRect(); const px=(ev.clientX-rect.left)*(W/rect.width);
+      let i=0,best=Infinity; xs.forEach((v,j)=>{const dd=Math.abs(v-px); if(dd<best){best=dd;i=j;}});
+      const r=data[i]; hl.setAttribute('x1',xs[i]); hl.setAttribute('x2',xs[i]); hl.setAttribute('visibility','visible');
+      hd.innerHTML=series.filter(s=>r[s.key]!=null).map(s=>`<circle cx="${xs[i]}" cy="${s.bar?y(r[s.key]):yOf(s)(r[s.key])}" r="4" fill="${css('--surface')}" stroke="${css(s.color)}" stroke-width="2"/>`).join('');
+      tip.innerHTML=`<div class="d">${opts.dlabel?opts.dlabel(r):r.d}</div>`+opts.tip(r); tip.hidden=false;
+      const sx=xs[i]*rect.width/W; const tw=tip.offsetWidth;
+      tip.style.left=Math.min(Math.max(0,sx+12), rect.width-tw)+'px'; tip.style.top='6px';
+      if(sx+12+tw>rect.width) tip.style.left=Math.max(0,sx-tw-12)+'px';
+    }
+    svg.addEventListener('pointermove',move); svg.addEventListener('pointerdown',move);
+    svg.addEventListener('pointerleave',()=>{tip.hidden=true;hl.setAttribute('visibility','hidden');hd.innerHTML='';});
+  }
+  function niceStep(raw){ if(!(raw>0)) return 1; const p=Math.pow(10,Math.floor(Math.log10(raw))); const f=raw/p; return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p; }
+
+  // ---------- 1. 한미 30년
+  let rRows=[];
+  function buildRates(){
+    rRows = daily(store.months,['kr','us']);
+    let lk=null, lu=null;
+    for(const r of rRows){
+      r.krF = r.kr==null && lk!=null; r.usF = r.us==null && lu!=null;
+      if(r.kr==null) r.kr = lk; else lk = r.kr;
+      if(r.us==null) r.us = lu; else lu = r.us;
+    }
+  }
+  function ratesCommon(){ return rRows.filter(r=>r.kr!=null&&r.us!=null).map(r=>({...r, sp: Math.round((r.kr-r.us)*1000)/10})); }
+  function renderRates(){
+    const c = ratesCommon(), win = cut(c), first = win[0], last = c[c.length-1];
+    function block(valId, metaId, key, dec, unit){
+      if(!last){ $(valId).textContent='–'; $(metaId).textContent=''; return; }
+      $(valId).innerHTML = (key==='sp'? sgn(last[key],1) : fmt(last[key],dec)) + `<small>${unit}</small>`;
+      let html = `<span>${last.d}</span>`;
+      if(first && first.d<last.d){
+        const ch = key==='sp' ? last.sp-first.sp : (last[key]-first[key])*100;
+        const cls = key==='sp' ? '' : (ch>0?'up':ch<0?'down':'');
+        html += `<span class="${cls}">${rangeLabel()} ${sgn(ch,1)}bp</span>`;
+      }
+      const vals = win.map(r=>r[key]);
+      html += `<span>${rangeTxt(vals, v=> key==='sp'?sgn(v,1):fmt(v,dec))}</span>`;
+      const held = key==='sp' ? (last.krF||last.usF) : last[key+'F'];
+      if(held) html += `<span class="tag">${key==='sp'?'직전 값 포함':'직전 거래일 값'}</span>`;
+      $(metaId).innerHTML = html;
+    }
+    block('kKr','mKr','kr',3,'%'); block('kUs','mUs','us',2,'%'); block('kSp','mSp','sp',1,'bp');
+    chart($('r1'), win, [{key:'kr',color:'--kr'},{key:'us',color:'--us'}], {h:260,label:'한국·미국 30년 국채 금리 추이',
+      tip:r=>`한국 <b>${fmt(r.kr,3)}%</b>${r.krF?' <i>직전 값</i>':''}<br>미국 <b>${fmt(r.us,2)}%</b>${r.usF?' <i>직전 값</i>':''}`});
+    chart($('r2'), win, [{key:'sp',color:'--spread',fill:'--spread-fill'}], {h:200,zero:true,label:'한국−미국 30년 금리차 추이',
+      tip:r=>`금리차 <b>${sgn(r.sp,1)}bp</b>${(r.krF||r.usF)?' <i>직전 값 포함</i>':''}`});
+    note(win);
+    const list=[...rRows].reverse();
+    const cell=(v,dec,f,lab)=> v==null?'<td>–</td>': f?`<td class="ff" title="${lab} 휴장·미공표 → 직전 거래일 값"><span class="tag">직전</span>${fmt(v,dec)}</td>`:`<td>${fmt(v,dec)}</td>`;
+    $('rTb').innerHTML = list.slice(0,shown.rates).map(r=>{
+      const ok=r.kr!=null&&r.us!=null; const sp=ok?r.kr-r.us:null; const f=r.krF||r.usF;
+      const spc = !ok ? `<td>–</td><td>–</td>` : `<td class="${f?'ff':''}">${sgn(sp,3)}</td><td class="${f?'ff':''}">${sgn(Math.round(sp*1000)/10,1)}</td>`;
+      return `<tr><td>${r.d}</td>${cell(r.kr,3,r.krF,'한국')}${cell(r.us,2,r.usF,'미국')}${spc}</tr>`;
+    }).join('') || emptyRow(5);
+    $('rMore').hidden = list.length<=shown.rates;
+    $('rCount').textContent = rRows.length ? `${rRows.length}일` : '';
+  }
+
+  // ---------- 2. 환율
+  function reerRows(){
+    const out=[];
+    for(const body of Object.values(store.reer)) for(const [k,v] of Object.entries(body||{}))
+      if(/^\d{4}-\d{2}$/.test(k) && typeof v==='number') out.push({m:k, d:k+'-15', v});
+    return out.sort((a,b)=>a.m<b.m?-1:1);
+  }
+  function renderFx(){
+    const fx = daily(store.fx,['usd']).filter(r=>r.usd!=null), re = reerRows();
+    const lastD = [fx.length?fx[fx.length-1].d:'', re.length?re[re.length-1].d:''].sort().pop();
+    const s = lastD ? startOf(lastD) : '';
+    const fw = cut(fx, s), rw = s ? re.filter(r=>r.m+'-31'>=s) : re;
+    // 원/달러
+    const L = fx[fx.length-1];
+    if(L){
+      $('kUsd').innerHTML = comma(L.usd,1)+'<small>원</small>';
+      let h = `<span>${L.d}</span>`;
+      if(fw.length && fw[0].d<L.d){ const ch=L.usd-fw[0].usd; h+=`<span class="${ch>0?'up':ch<0?'down':''}">${rangeLabel()} ${sgn(ch,1)}원 (${sgn(ch/fw[0].usd*100,1)}%)</span>`; }
+      h += `<span>${rangeTxt(fw.map(r=>r.usd), v=>comma(v,1))}</span>`;
+      $('mUsd').innerHTML = h;
+    }
+    // REER
+    const R = re[re.length-1];
+    if(R){
+      $('kReer').innerHTML = fmt(R.v,2);
+      let h = `<span>${R.m.replace('-','년 ')}월</span>`;
+      const p = re[re.length-2]; if(p){ const ch=(R.v/p.v-1)*100; h+=`<span class="${ch>0?'down':ch<0?'up':''}">전월 대비 ${sgn(ch,1)}%</span>`; }
+      if(rw.length>1 && rw[0].m<R.m){ const ch=(R.v/rw[0].v-1)*100; h+=`<span class="${ch>0?'down':ch<0?'up':''}">${rangeLabel()} ${sgn(ch,1)}%</span>`; }
+      $('mReer').innerHTML = h;
+      const avg = re.reduce((a,r)=>a+r.v,0)/re.length, dev=(R.v/avg-1)*100;
+      $('kReerAvg').innerHTML = `${sgn(dev,1)}<small>%</small><span class="chip ${dev<0?'bad':'ok'}">${dev<0?'원화 저평가 쪽':'원화 고평가 쪽'}</span>`;
+      const lo = re.reduce((a,r)=>r.v<a.v?r:a, re[0]);
+      $('mReerAvg').innerHTML = `<span>${re[0].m.slice(0,4)}~ 평균 ${fmt(avg,2)}</span><span>최저 ${fmt(lo.v,2)} (${lo.m})</span>`;
+    }
+    const tA = fw.length||rw.length ? Math.min(...[fw[0]&&+new Date(fw[0].d), rw[0]&&+new Date(rw[0].d)].filter(Boolean)) : null;
+    const tB = lastD ? +new Date(lastD) : null;
+    const lastFx = fw.length?fw[fw.length-1].d:'';
+    chart($('f1'), fw, [{key:'usd',color:'--us'}], {h:240,label:'원/달러 환율 추이', t0:tA, t1:tB,
+      tip:r=>`원/달러 <b>${comma(r.usd,1)}원</b>`});
+    // 월평균 원/달러
+    const mAvg = {}, mEnd = {};
+    for(const r of fx){ const k=r.d.slice(0,7); (mAvg[k]=mAvg[k]||[]).push(r.usd); mEnd[k]=r.usd; }
+    const avgOf = k => mAvg[k] ? mAvg[k].reduce((a,b)=>a+b,0)/mAvg[k].length : null;
+    chart($('f2'), rw, [{key:'v',color:'--kr',dots:rw.length<=40}], {h:220,ref:100,label:'원화 실질실효환율 추이', t0:tA, t1:tB,
+      dlabel:r=>r.m.replace('-','년 ')+'월',
+      tip:r=>`실질실효환율 <b>${fmt(r.v,2)}</b>${avgOf(r.m)?`<br>원/달러 월평균 <b>${comma(avgOf(r.m),1)}원</b>`:''}`});
+    note(fw.length?fw:rw);
+    // 표
+    const keys = [...new Set([...Object.keys(mAvg), ...re.map(r=>r.m)])].sort().reverse();
+    const reMap = Object.fromEntries(re.map((r,i)=>[r.m,{v:r.v,p:i?re[i-1].v:null}]));
+    $('fTb').innerHTML = keys.slice(0,shown.fx).map(k=>{
+      const a=avgOf(k), q=reMap[k];
+      const chg = q&&q.p ? (q.v/q.p-1)*100 : null;
+      return `<tr><td>${k}</td><td>${comma(a,1)}</td><td>${comma(mEnd[k],1)}</td><td>${q?fmt(q.v,2):'<span class="ff">미공표</span>'}</td><td>${chg==null?'–':sgn(chg,1)+'%'}</td></tr>`;
+    }).join('') || emptyRow(5);
+    $('fMore').hidden = keys.length<=shown.fx;
+    $('fCount').textContent = keys.length ? `${keys.length}개월` : '';
+  }
+
+  // ---------- 3. 미국 장단기
+  function renderCurve(){
+    const rows = daily(store.ust,['m3','y10']).map(r=>({...r, s3: r.y10!=null&&r.m3!=null ? Math.round((r.y10-r.m3)*1000)/10 : null}));
+    const win = cut(rows), L = [...rows].reverse().find(r=>r.s3!=null), F = win.find(r=>r.s3!=null);
+    let lastInv = null, invStart = null; for(const r of rows){ if(r.s3!=null && r.s3<0){ lastInv = r; } }
+    if(L){
+      const inv = L.s3<0;
+      const days = lastInv ? Math.round((new Date(L.d)-new Date(lastInv.d))/864e5) : null;
+      const state = inv ? ['역전 · 경계','bad'] : (days!=null && days<=365 ? ['역전 해소 1년 내 · 주의','neu'] : ['정상','ok']);
+      $('kS3').innerHTML = `${sgn(L.s3,0)}<small>bp</small><span class="chip ${state[1]}">${state[0]}</span>`;
+      let h = `<span>${L.d}</span>`;
+      if(F && F.d<L.d) h += `<span>${rangeLabel()} ${sgn(L.s3-F.s3,0)}bp</span>`;
+      h += `<span>${rangeTxt(win.map(r=>r.s3).filter(v=>v!=null), v=>sgn(v,0))}</span>`;
+      $('mS3').innerHTML = h;
+      if(inv){ let n=0; for(let i=rows.length-1;i>=0&&rows[i].s3!=null&&rows[i].s3<0;i--) n++; $('kInv').innerHTML = `역전 중`; $('mInv').innerHTML = `<span>${n}거래일째 역전</span>`; }
+      else if(lastInv){ $('kInv').innerHTML = `${days}일<small>경과</small>`; $('mInv').innerHTML = `<span>마지막 역전일 ${lastInv.d} (${sgn(lastInv.s3,0)}bp)</span>`; }
+      else { $('kInv').textContent = '역전 없음'; $('mInv').innerHTML = '<span>2017년 이후</span>'; }
+      $('kY10').innerHTML = `${fmt(L.y10,2)}<small>%</small> / ${fmt(L.m3,2)}<small>%</small>`;
+      $('mY10').innerHTML = `<span>${L.d}</span>`;
+    }
+    chart($('u2'), win, [{key:'s3',color:'--spread',fill:'--spread-fill'}], {h:240,zero:true,label:'미국 10년−3개월 금리차 추이',
+      tip:r=>`10년−3개월 <b>${r.s3==null?'–':sgn(r.s3,0)+'bp'}</b>`});
+    chart($('u1'), win, [{key:'m3',color:'--m3',w:1.4},{key:'y10',color:'--us'}], {h:220,label:'미국 3개월·10년 국채 금리 추이',
+      tip:r=>`10년 <b>${fmt(r.y10,2)}%</b><br>3개월 <b>${fmt(r.m3,2)}%</b>`});
+    note(win);
+    const list=[...rows].reverse();
+    const bp=v=> v==null?'<td>–</td>':`<td class="${v<0?'neg':''}">${sgn(v,0)}</td>`;
+    $('uTb').innerHTML = list.slice(0,shown.curve).map(r=>`<tr><td>${r.d}</td><td>${fmt(r.m3,2)}</td><td>${fmt(r.y10,2)}</td>${bp(r.s3)}</tr>`).join('') || emptyRow(4);
+    $('uMore').hidden = list.length<=shown.curve;
+    $('uCount').textContent = rows.length ? `${rows.length}일` : '';
+  }
+
+  // ---------- 월별·분기 공통
+  const ymLabel = m => m.slice(0,4)+'년 '+m.slice(5,7)+'월';
+  function macroMonths(){
+    const kr = (store.macro.kr)||{}, out=[];
+    for(const [k,v] of Object.entries(kr)) if(/^\d{4}-\d{2}$/.test(k) && v && typeof v==='object') out.push({m:k, d:k+'-15', ...v});
+    out.sort((a,b)=>a.m<b.m?-1:1);
+    // 추정: 월간 수출(ECOS)이 아직 없으면 산업부 일평균 × 조업일수, 이번 달은 관세청 잠정치로
+    const lastExp = [...out].reverse().find(r=>typeof r.exp==='number');
+    for(const r of out){ if(lastExp && r.m>lastExp.m && typeof r.dexp==='number' && r.exp==null){ r.exp = Math.round(r.dexp*workDays(r.m)*100)/100; r._est='산업부 일평균 × 조업일수'; r._estk=new Set(['exp','tb','yoy','mom','exs','exs_yoy','semi','semi_yoy']); } }
+    const P = store.macro.prelim||{}, pk = Object.keys(P).filter(k=>/^\d{4}-\d{2}$/.test(k)).sort().pop();
+    if(pk && P[pk] && typeof P[pk].dexp==='number' && (!lastExp || pk>lastExp.m) && !out.find(r=>r.m===pk&&r.exp!=null)){
+      const p = P[pk], days = workDays(pk); let r = out.find(x=>x.m===pk); if(!r){ r={m:pk,d:pk+'-15'}; out.push(r); }
+      r.dexp = p.dexp; r.exp = Math.round(p.dexp*days*100)/100; r._est = `관세청 1~${p.through}일 잠정치 기준`;
+      if(typeof p.imp==='number' && p.days) r.imp = Math.round(p.imp/p.days*days*100)/100;
+      const it = p.items&&p.items['반도체'];
+      if(it&&it[0]){ const sh = it[0]/p.exp; r._pre = {semi:sh*100, semi_yoy:it[1], exs:r.exp*(1-sh), exs_yoy:(()=>{ const ex=p.exp-it[0], ly=p.exp/(1+p.yoy/100)-it[0]/(1+it[1]/100); return (ex/ly-1)*100; })()}; }
+      const kc = latestKospi(); if(kc && kc.d.slice(0,7)>=pk && r.kospi==null) { r.kospi = kc.c; r._kdate = kc.d; }
+    }
+    const byM = Object.fromEntries(out.map(r=>[r.m,r]));
+    out.forEach((r,i)=>{
+      r.tb = r.exp!=null&&r.imp!=null ? Math.round((r.exp-r.imp)*100)/100 : null;
+      const py = byM[(+r.m.slice(0,4)-1)+r.m.slice(4)];
+      r.yoy = py&&py.exp&&r.exp!=null ? (r.exp/py.exp-1)*100 : null;
+      const w = out.slice(Math.max(0,i-2),i+1).map(q=>q.nsi).filter(v=>typeof v==='number');
+      const pm_ = out[i-1]; r.mom = pm_&&pm_.exp&&r.exp!=null ? (r.exp/pm_.exp-1)*100 : null;
+      r.nsi3 = w.length===3 ? Math.round(w.reduce((a,b)=>a+b,0)/3*100)/100 : null;
+    });
+    return out;
+  }
+  const HOL = new Set(["2025-01-01", "2025-01-27", "2025-01-28", "2025-01-29", "2025-01-30", "2025-03-01", "2025-03-03", "2025-05-05", "2025-05-06", "2025-06-03", "2025-06-06", "2025-08-15", "2025-10-03", "2025-10-05", "2025-10-06", "2025-10-07", "2025-10-08", "2025-10-09", "2025-12-25", "2026-01-01", "2026-02-16", "2026-02-17", "2026-02-18", "2026-03-01", "2026-03-02", "2026-05-01", "2026-05-05", "2026-05-24", "2026-05-25", "2026-06-03", "2026-06-06", "2026-07-17", "2026-08-15", "2026-08-17", "2026-09-24", "2026-09-25", "2026-09-26", "2026-10-03", "2026-10-05", "2026-10-09", "2026-12-25", "2027-01-01", "2027-02-06", "2027-02-07", "2027-02-08", "2027-02-09", "2027-03-01", "2027-05-01", "2027-05-03", "2027-05-05", "2027-05-13", "2027-06-06", "2027-07-17", "2027-07-19", "2027-08-15", "2027-08-16", "2027-09-14", "2027-09-15", "2027-09-16", "2027-10-03", "2027-10-04", "2027-10-09", "2027-10-11", "2027-12-25", "2027-12-27", "2028-01-01", "2028-01-26", "2028-01-27", "2028-01-28", "2028-03-01", "2028-04-12", "2028-05-01", "2028-05-02", "2028-05-05", "2028-06-06", "2028-07-17", "2028-08-15", "2028-10-02", "2028-10-03", "2028-10-04", "2028-10-05", "2028-10-09", "2028-12-25"]);
+  function workDays(ym){ const [y,mo]=ym.split('-').map(Number); let d=new Date(Date.UTC(y,mo-1,1)), n=0;
+    while(d.getUTCMonth()===mo-1){ const iso=d.toISOString().slice(0,10), w=d.getUTCDay(); if(!HOL.has(iso)) n += w===0?0:w===6?0.5:1; d.setUTCDate(d.getUTCDate()+1); } return n; }
+  function latestKospi(){ let best=null; for(const body of Object.values(store.kospi||{})) for(const [d,v] of Object.entries(body||{})) if(isDay(d)&&v&&typeof v.c==='number'&&(!best||d>best.d)) best={d,c:v.c}; return best; }
+  const qOf = m => m.slice(0,4)+'-Q'+(Math.floor((+m.slice(5,7)-1)/3)+1);
+  const qMid = q => q.slice(0,4)+'-'+String((+q.slice(-1))*3-1).padStart(2,'0')+'-15';
+  function streak(list, key){ let n=0, dir=0; for(let i=list.length-1;i>0;i--){ const a=list[i][key], b=list[i-1][key]; if(a==null||b==null) { if(n) break; else continue; } const s=Math.sign(a-b); if(!dir) dir=s; if(s!==dir||!s) break; n++; } return {n,dir}; }
+  const isEst = (r,key) => !!r._est && (!r._estk || r._estk.has(key));
+  const lastWith = (list,key,est) => { for(let i=list.length-1;i>=0;i--) if(list[i][key]!=null && (est||!isEst(list[i],key))) return [list[i], i]; return [null,-1]; };
+  function delta(list, i, key, back){ const j=i-back; return j>=0&&list[j][key]!=null ? list[i][key]-list[j][key] : null; }
+
+  // ---------- 월별 파생값
+  function enrich(rows){
+    const krq = store.macro.krq||{}, qs = Object.keys(krq).filter(k=>/^\d{4}-Q[1-4]$/.test(k)&&krq[k]&&typeof krq[k].gdp==='number').sort();
+    const gdpFor = m => { const q=qOf(m); let best=null; for(const k of qs) if(k<=q) best=k; return best ? {q:best, v:krq[best].gdp*4} : null; };
+    const items = store.macro.items||{};
+    rows.forEach((r,i)=>{
+      const g = gdpFor(r.m);
+      r.mg = g&&r.mcap!=null ? Math.round(r.mcap/g.v*1000)/10 : null; r.gq = g&&g.q;
+      r.mm = r.m2&&r.mcap!=null ? Math.round(r.mcap/r.m2*1000)/10 : null;
+      r.erp = r.per&&r.k10!=null ? Math.round((100/r.per-r.k10)*100)/100 : null;
+      const w = rows.slice(Math.max(0,i-11),i+1).map(q=>q.ur).filter(v=>typeof v==='number');
+      r.urma = w.length===12 ? Math.round(w.reduce((a,b)=>a+b,0)/12*100)/100 : null;
+      const it0 = items[r.m]; r.exs = it0&&typeof it0['반도체']==='number'&&r.exp!=null ? Math.round((r.exp-it0['반도체']/100)*100)/100 : null;
+      const it = items[r.m]; r.semi = it&&typeof it['반도체']==='number'&&r.exp ? Math.round(it['반도체']/100/r.exp*1000)/10 : null;
+    });
+    rows.forEach(r=>{ if(r._pre){ r.semi=Math.round(r._pre.semi*10)/10; r.exs=Math.round(r._pre.exs*100)/100; } });
+    const byM = Object.fromEntries(rows.map(r=>[r.m,r]));
+    rows.forEach(r=>{ const py = byM[(+r.m.slice(0,4)-1)+r.m.slice(4)]; const it=items[r.m], ip=py&&items[py.m];
+      r.exs_yoy = py&&py.exs&&r.exs!=null ? Math.round((r.exs/py.exs-1)*1000)/10 : null;
+      r.semi_yoy = it&&ip&&typeof it['반도체']==='number'&&ip['반도체'] ? Math.round((it['반도체']/ip['반도체']-1)*1000)/10 : null;
+      if(r._pre){ r.semi_yoy=Math.round(r._pre.semi_yoy*10)/10; r.exs_yoy=Math.round(r._pre.exs_yoy*10)/10; } });
+    const vel = qs.map(q=>{ const y=q.slice(0,4), n=+q.slice(-1); const ms=[0,1,2].map(j=>`${y}-${String((n-1)*3+1+j).padStart(2,'0')}`);
+      const m2 = ms.map(m=>byM[m]&&byM[m].m2).filter(v=>typeof v==='number');
+      const end = byM[ms[2]];
+      return m2.length===3 ? {q, d:qMid(q), v:Math.round(krq[q].gdp*4/(m2.reduce((a,b)=>a+b,0)/3)*1000)/1000, gdp:krq[q].gdp, m2a:m2.reduce((a,b)=>a+b,0)/3, kospi:end&&end.kospi} : null; }).filter(Boolean);
+    return {rows: rows.filter(r=>r.m>='2017-01'), vel, qs};
+  }
+  const avgOf = (list,key) => { const v=list.map(r=>r[key]).filter(x=>x!=null); return v.length? v.reduce((a,b)=>a+b,0)/v.length : null; };
+  const kospiS = {key:'kospi',color:'--us',axis:'r',w:1.4};
+  const kTip = r => r.kospi!=null ? `<br>KOSPI <b>${comma(r.kospi,2)}</b>` : '';
+
+  function renderPrelim(){
+    const P = store.macro.prelim||{}, k = Object.keys(P).filter(x=>/^\d{4}-\d{2}$/.test(x)).sort().pop();
+    $('prelim').hidden = !k; if(!k) return;
+    const p = P[k], cls = v => v>=0?'down':'up';
+    $('prT').textContent = `${+k.slice(5)}월 1~${p.through}일 수출입 (관세청 잠정치)`;
+    $('prSrc').textContent = `${p.released||''} 발표`;
+    const card = (l,v,s) => `<div><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+    $('prK').innerHTML = card('수출', `${comma(p.exp,1)}<small>억$</small>`, `<span class="${cls(p.yoy)}">전년동기비 ${sgn(p.yoy,1)}%</span>`)
+      + card('수입', `${comma(p.imp,1)}<small>억$</small>`, p.imp_yoy!=null?`전년동기비 ${sgn(p.imp_yoy,1)}%`:'')
+      + card('무역수지', `${sgn(p.tb,1)}<small>억$</small>`, p.ytd_tb!=null?`올해 누계 ${sgn(p.ytd_tb,1)}억$`:'')
+      + (p.items&&p.items['반도체'] ? (()=>{ const [sv,sy]=p.items['반도체']; const ex=p.exp-sv, ly=p.exp/(1+p.yoy/100)-sv/(1+sy/100), xy=(ex/ly-1)*100; return card('반도체 제외 수출', `${comma(ex,1)}<small>억$</small>`, `<span class="${cls(xy)}">전년동기비 ${sgn(xy,1)}% (추정)</span>`); })() : '')
+      + card('일평균 수출', p.dexp!=null?`${fmt(p.dexp,1)}<small>억$</small>`:'–', p.dexp_note||'');
+    const tbl = o => Object.entries(o||{}).map(([n,[v,y]])=>`<tr><td>${esc(n)}</td><td>${v==null?'<span class="ff">–</span>':comma(v,1)+'억$'}</td><td class="${y==null?'':cls(y)}">${y==null?'–':sgn(y,1)+'%'}</td></tr>`).join('') || '<tr><td class="ff">자료 없음</td></tr>';
+    $('prI').innerHTML = tbl(p.items); $('prC').innerHTML = tbl(p.countries); $('prMI').innerHTML = tbl(p.imports); $('prMC').innerHTML = tbl(p.imp_countries);
+    const prevM = (()=>{ const d=new Date(k+'-01T00:00:00'); d.setMonth(d.getMonth()-1); return d.toISOString().slice(0,7); })();
+    const pv = (store.macro.kr||{})[prevM]||{}, pit = ((store.macro.items||{})[prevM]||{})['반도체'];
+    const mom = [];
+    if(typeof p.dexp==='number' && typeof pv.dexp==='number') mom.push(`일평균 수출 ${fmt(p.dexp,1)}억$ — ${+prevM.slice(5)}월(${fmt(pv.dexp,1)}억$) 대비 <b class="${cls(p.dexp-pv.dexp)}">${sgn((p.dexp/pv.dexp-1)*100,1)}%</b>`);
+    const sem = p.items&&p.items['반도체'];
+    if(sem&&sem[0]&&p.days&&pit&&typeof pv.dexp==='number'){ const pd = workDays(prevM), a=sem[0]/p.days, b=pit/100/pd; mom.push(`반도체 일평균 ${fmt(a,1)}억$ — ${+prevM.slice(5)}월(${fmt(b,1)}억$, 조업일수 ${pd}일 기준) 대비 <b class="${cls(a-b)}">${sgn((a/b-1)*100,1)}%</b>`); }
+    $('prMom').innerHTML = mom.length ? '<b>전월 대비</b> · '+mom.join(' · ')+'<br><span class="ff">월말에 수출이 몰려 1~20일 일평균은 월 전체 일평균보다 낮게 나오는 경향이 있어, 전월 대비는 실제보다 나쁘게 보일 수 있습니다.</span>' : '';
+    $('prN').textContent = p.note||'';
+  }
+  // ---------- 4. 수출입
+  const ITEM_COLORS = ['--c1','--c2','--c3','--c4','--c5','--c6','--c7','--c8'];
+  let selItems = ['반도체','자동차','일반기계','석유제품','석유화학','선박'];
+  try{ const s=JSON.parse(localStorage.getItem('items')||'null'); if(Array.isArray(s)&&s.length) selItems=s.slice(0,8); }catch(e){}
+  function renderTrade(){
+    renderPrelim();
+    const {rows} = enrich(macroMonths()), win = cut(rows);
+    let [L,i] = lastWith(rows,'exp');
+    if(L){
+      const mx = Math.max(...rows.map(r=>r.exp||0));
+      $('kExp').innerHTML = `${comma(L.exp,1)}<small>억 달러</small>`;
+      $('mExp').innerHTML = `<span>${ymLabel(L.m)}</span>${L.yoy!=null?`<span class="${L.yoy>=0?'down':'up'}">전년동월비 ${sgn(L.yoy,1)}%</span>`:''}${L.exp===mx?'<span class="tag">2017년 이후 최대</span>':''}`;
+      $('kTb').innerHTML = `${sgn(L.tb,1)}<small>억 달러</small><span class="chip ${L.tb>=0?'ok':'bad'}">${L.tb>=0?'흑자':'적자'}</span>`;
+      const ytd = rows.filter(r=>r.m.slice(0,4)===L.m.slice(0,4)&&r.m<=L.m&&r.tb!=null).reduce((a,r)=>a+r.tb,0);
+      $('mTb').innerHTML = `<span>${ymLabel(L.m)}</span><span>${L.m.slice(0,4)}년 누계 ${sgn(ytd,1)}억 달러</span>`;
+    }
+    [L,i] = lastWith(rows,'dexp');
+    if(L){ const py = rows.find(r=>r.m===(+L.m.slice(0,4)-1)+L.m.slice(4)); const ch = py&&py.dexp ? (L.dexp/py.dexp-1)*100 : null;
+      $('kDexp').innerHTML = `${fmt(L.dexp,1)}<small>억 달러</small>`;
+      $('mDexp').innerHTML = `<span>${ymLabel(L.m)}</span>${ch!=null?`<span class="${ch>=0?'down':'up'}">전년동월비 ${sgn(ch,1)}%</span>`:''}`; }
+    [L,i] = lastWith(rows,'semi');
+    if(L){ const a = avgOf(rows,'semi');
+      $('kSemi').innerHTML = `${fmt(L.semi,1)}<small>%</small>${L.semi>=35?'<span class="chip bad">쏠림 주의</span>':''}`;
+      $('mSemi').innerHTML = `<span>${ymLabel(L.m)}</span><span>2017~ 평균 ${fmt(a,1)}%</span>`; }
+    chart($('t1'), win, [{key:'imp',color:'--m3',w:1.5},{key:'exp',color:'--us'},{key:'exs',color:'--us',w:1.4,dash:true}], {h:240,label:'수출·수입 추이', dlabel:r=>ymLabel(r.m)+(r._est?' (추정)':''),
+      tip:r=>`수출 <b>${comma(r.exp,1)}억$</b>${r.yoy!=null?` <i>${sgn(r.yoy,1)}%</i>`:''}<br>반도체 제외 <b>${r.exs==null?'–':comma(r.exs,1)+'억$'}</b><br>수입 <b>${comma(r.imp,1)}억$</b>`});
+    chart($('t5'), win, [{key:'semi_yoy',color:'--c1',w:1.6},{key:'exs_yoy',color:'--spread',w:1.8}], {h:230,zero:true,label:'반도체와 반도체 제외 수출 증가율', dlabel:r=>ymLabel(r.m)+(r._est?' (추정)':''),
+      tip:r=>`반도체 <b>${r.semi_yoy==null?'–':sgn(r.semi_yoy,1)+'%'}</b><br>반도체 제외 <b>${r.exs_yoy==null?'–':sgn(r.exs_yoy,1)+'%'}</b>`});
+    chart($('t2'), win, [{key:'tb',color:'--pos',negColor:'--neg',bar:true}], {h:200,zero:true,label:'무역수지 추이', dlabel:r=>ymLabel(r.m)+(r._est?' (추정)':''),
+      tip:r=>`무역수지 <b>${r.tb==null?'–':sgn(r.tb,1)+'억$'}</b>`});
+    chart($('t3'), win, [{key:'dexp',color:'--spread'},kospiS], {h:240,label:'일평균 수출과 KOSPI', dlabel:r=>ymLabel(r.m)+(r._est?' (추정)':''),
+      tip:r=>`일평균 수출 <b>${fmt(r.dexp,1)}억$</b>`+kTip(r)});
+    // 품목
+    const items0 = store.macro.items||{};
+    const months0 = Object.keys(items0).filter(k=>/^\d{4}-\d{2}$/.test(k)).sort();
+    // 이번 달 품목별 추정: 관세청 1~N일 잠정치 → 월 전체로 환산
+    const PRE = store.macro.prelim||{}, pkI = Object.keys(PRE).filter(k=>/^\d{4}-\d{2}$/.test(k)).sort().pop();
+    const MAP = {'반도체':'반도체','석유제품':'석유제품','승용차':'자동차','철강제품':'철강제품','컴퓨터 주변기기':'컴퓨터','선박':'선박','무선통신기기':'무선통신기기','자동차부품':'자동차부품','가전제품':'가전','가전':'가전','석유화학':'석유화학','일반기계':'일반기계','디스플레이':'디스플레이','바이오헬스':'바이오헬스','이차전지':'이차전지','화장품':'화장품','섬유':'섬유','농수산식품':'농수산식품','비철금속':'비철금속','전기기기':'전기기기','생활용품':'생활용품'};
+    let estM = null; const estItems = {};
+    if(pkI && PRE[pkI] && PRE[pkI].days && (!months0.length || pkI > months0[months0.length-1])){
+      const p = PRE[pkI], full = workDays(pkI), lyM = (+pkI.slice(0,4)-1)+pkI.slice(4), lyFull = workDays(lyM);
+      for(const [nm,[v,y]] of Object.entries(p.items||{})){ const k = MAP[nm]; if(!k) continue;
+        if(typeof v==='number') estItems[k] = v*100/p.days*full;                       // 1~N일 금액의 일평균 × 월 조업일수
+        else if(typeof y==='number' && p.days_ly && typeof (items0[lyM]||{})[k]==='number') // 증가율만 있으면 작년 같은 달 × 일평균 증가율
+          estItems[k] = items0[lyM][k]/lyFull*(1+y/100)*(p.days_ly/p.days)*full; }
+      if(Object.keys(estItems).length) estM = pkI;
+    }
+    const items = estM ? {...items0, [estM]: estItems} : items0;
+    const months = estM ? [...months0, estM] : months0;
+    const names = [...new Set(months.flatMap(m=>Object.keys(items[m]||{})))];
+    const lastM = months0[months0.length-1];
+    names.sort((a,b)=>((items[lastM]||{})[b]||0)-((items[lastM]||{})[a]||0));
+    const shownItems = names.length ? selItems.filter(n=>names.includes(n)) : selItems;
+    $('itemChips').innerHTML = names.map(n=>{ const k=shownItems.indexOf(n); return `<button type="button" class="chipbtn" aria-pressed="${k>=0}" data-item="${n}"${k>=0?` style="--cc:var(${ITEM_COLORS[k]})"`:''}>${k>=0?'<span class="dotc"></span>':''}${n}</button>`; }).join('');
+    const kmap = Object.fromEntries(rows.map(r=>[r.m,r.kospi]));
+    const irows = months.map(m=>{ const o={m, d:m+'-15', kospi: kmap[m]??null}; if(m===estM) o._est='관세청 잠정치 환산'; for(const n of shownItems){ const v=(items[m]||{})[n]; o[n]= typeof v==='number' ? Math.round(v)/100 : null; } return o; });
+    chart($('t4'), cut(irows), [...shownItems.map((n,k)=>({key:n,color:ITEM_COLORS[k],w:1.6})), {key:'kospi',color:'--fg',axis:'r',w:1.2,dash:true}], {h:300,label:'품목별 수출 추이', dlabel:r=>ymLabel(r.m)+(r._est?' (추정)':''),
+      tip:r=>shownItems.map((n,k)=>`<span style="color:var(${ITEM_COLORS[k]})">●</span> ${n} <b>${r[n]==null?'–':comma(r[n],1)+'억$'}</b>`).join('<br>')+kTip(r)});
+    const tm = months.slice(-13).reverse();
+    const L0 = tm[0], P1 = months[months.length-2], PY = L0 ? (+L0.slice(0,4)-1)+L0.slice(4) : null;
+    const pct = (a,b) => typeof a==='number'&&typeof b==='number'&&b ? (a/b-1)*100 : null;
+    const pc = v => v==null ? '<td>–</td>' : `<td class="${v>=0?'down':'up'}">${sgn(v,1)}%</td>`;
+    $('itemTable').innerHTML = tm.length ? `<thead><tr><th>품목</th><th>${L0.slice(2).replace('-','.')}${L0===estM?' 추정':''} 전월비</th><th>전년동월비</th>${tm.map(m=>`<th>${m.slice(2).replace('-','.')}${m===estM?' <span class="tag">추정</span>':''}</th>`).join('')}</tr></thead><tbody>`+
+      names.map(n=>{ const v0=(items[L0]||{})[n]; return `<tr><td style="font-family:var(--sans)">${n}</td>${pc(pct(v0,(items[P1]||{})[n]))}${pc(pct(v0,(items[PY]||{})[n]))}${tm.map(m=>{ const v=(items[m]||{})[n]; return `<td>${typeof v==='number'?comma(v/100,1):'–'}</td>`; }).join('')}</tr>`; }).join('')+'</tbody>' : '';
+    $('itemCount').textContent = tm.length ? `최근 13개월 · ${names.length}개 품목${estM?` · ${+estM.slice(5)}월은 관세청 1~${PRE[estM].through}일 잠정치를 월 전체로 환산한 추정(금액 없는 품목은 증가율로 역산, 일부 품목 없음)`:''}` : '';
+    note(win);
+    const list=[...rows].reverse(), c=(v,cls)=>`<td${cls?` class="${cls}"`:''}>${v==null?'–':v}</td>`;
+    $('tTb').innerHTML = list.slice(0,shown.trade).map(r=>`<tr><td>${r.m}${r._est?' <span class="tag" title="'+esc(r._est)+'">추정</span>':''}</td>${c(r.exp==null?null:comma(r.exp,1))}${c(r.mom==null?null:sgn(r.mom,1)+'%')}${c(r.yoy==null?null:sgn(r.yoy,1)+'%')}${c(r.imp==null?null:comma(r.imp,1))}${c(r.tb==null?null:sgn(r.tb,1),r.tb<0?'neg':'')}${c(r.dexp==null?null:fmt(r.dexp,1))}${c(r.exs==null?null:comma(r.exs,1))}${c(r.exs_yoy==null?null:sgn(r.exs_yoy,1)+'%')}${c(r.semi==null?null:fmt(r.semi,1)+'%')}</tr>`).join('') || emptyRow(10);
+    $('tMore').hidden = list.length<=shown.trade;
+    $('tCount').textContent = rows.length ? `${rows.length}개월` : '';
+  }
+
+  // ---------- 5. 경기
+  function renderCycle(){
+    const {rows} = enrich(macroMonths()), win = cut(rows);
+    let [L,i] = lastWith(rows,'lei');
+    if(L){ const st = streak(rows.slice(0,i+1),'lei'), d1 = delta(rows,i,'lei',1);
+      $('kLei').innerHTML = `${fmt(L.lei,1)}<span class="chip ${st.dir>=0?'ok':'bad'}">${st.dir>0?'상승':st.dir<0?'하락':'보합'} ${st.n}개월째</span>`;
+      $('mLei').innerHTML = `<span>${ymLabel(L.m)}</span>${d1!=null?`<span>전월 대비 ${sgn(d1,1)}p</span>`:''}`; }
+    [L,i] = lastWith(rows,'nsi3');
+    if(L){ const st = streak(rows.slice(0,i+1),'nsi3');
+      $('kNsi').innerHTML = `${fmt(L.nsi3,1)}<span class="chip ${st.dir>=0?'ok':'bad'}">${st.dir>0?'상승':st.dir<0?'하락':'보합'} ${st.n}개월째</span>`;
+      $('mNsi').innerHTML = `<span>${ymLabel(L.m)}</span><span>당월 ${fmt(L.nsi,1)}</span>`; }
+    [L,i] = lastWith(rows,'bsi');
+    if(L){ const a = avgOf(rows,'bsi'), d1 = delta(rows,i,'bsi',1);
+      $('kBsi').innerHTML = `${fmt(L.bsi,0)}`;
+      $('mBsi').innerHTML = `<span>${ymLabel(L.m)}</span>${d1!=null?`<span>전월 대비 ${sgn(d1,0)}</span>`:''}<span>평균 ${fmt(a,1)} 대비 ${sgn(L.bsi-a,1)}</span>`; }
+    [L,i] = lastWith(rows,'ur');
+    if(L){ const up = L.urma!=null && rows[i-3] && rows[i-3].urma!=null && L.urma>rows[i-3].urma;
+      $('kUr').innerHTML = `${fmt(L.ur,1)}<small>%</small><span class="chip ${up?'bad':'ok'}">12개월 평균 ${up?'상승 중':'하락·보합'}</span>`;
+      $('mUr').innerHTML = `<span>${ymLabel(L.m)}</span>${L.urma!=null?`<span>12개월 평균 ${fmt(L.urma,2)}%</span>`:''}`; }
+    chart($('c1'), win, [{key:'lei',color:'--spread'},kospiS], {h:260,ref:100,label:'선행지수 순환변동치와 KOSPI', dlabel:r=>ymLabel(r.m)+(r._est?' (추정)':''),
+      tip:r=>`순환변동치 <b>${fmt(r.lei,1)}</b>`+kTip(r)});
+    chart($('c2'), win, [{key:'nsi3',color:'--y2'},kospiS,{key:'lei',color:'--spread',axis:'r2',w:1.3,dash:true}], {h:250,label:'뉴스심리지수, KOSPI, 선행지수', dlabel:r=>ymLabel(r.m)+(r._est?' (추정)':''),
+      tip:r=>`뉴스심리 3개월 평균 <b>${fmt(r.nsi3,1)}</b><br>순환변동치 <b>${fmt(r.lei,1)}</b>`+kTip(r)});
+    chart($('c3'), win, [{key:'bsi',color:'--kr'},kospiS], {h:240,ref:avgOf(rows,'bsi'),label:'제조업 업황 BSI와 KOSPI', dlabel:r=>ymLabel(r.m)+(r._est?' (추정)':''),
+      tip:r=>`제조업 업황 BSI <b>${fmt(r.bsi,0)}</b>`+kTip(r)});
+    chart($('c4'), win, [{key:'ur',color:'--neg',w:1.4},{key:'urma',color:'--fg',w:2}], {h:220,label:'한국 실업률과 12개월 이동평균', dlabel:r=>ymLabel(r.m)+(r._est?' (추정)':''),
+      tip:r=>`실업률 <b>${fmt(r.ur,1)}%</b><br>12개월 평균 <b>${fmt(r.urma,2)}%</b>`});
+    note(win);
+    const list=[...rows].reverse(), c=v=>`<td>${v==null?'–':v}</td>`;
+    $('cTb').innerHTML = list.slice(0,shown.cycle).map(r=>`<tr><td>${r.m}</td>${c(r.lei==null?null:fmt(r.lei,1))}${c(r.nsi==null?null:fmt(r.nsi,1))}${c(r.nsi3==null?null:fmt(r.nsi3,1))}${c(r.bsi==null?null:fmt(r.bsi,0))}${c(r.ur==null?null:fmt(r.ur,1))}${c(r.kospi==null?null:comma(r.kospi,2))}</tr>`).join('') || emptyRow(7);
+    $('cMore').hidden = list.length<=shown.cycle;
+    $('cCount').textContent = rows.length ? `${rows.length}개월` : '';
+  }
+
+  // ---------- 6. 증시·유동성
+  function renderMarket(){
+    const {rows, vel} = enrich(macroMonths()), win = cut(rows);
+    let [L,i] = lastWith(rows,'kospi');
+    if(L){ const F = win.find(r=>r.kospi!=null); const ch = F&&F.m<L.m ? (L.kospi/F.kospi-1)*100 : null;
+      $('kKospi').innerHTML = `${comma(L.kospi,2)}`;
+      $('mKospi').innerHTML = `<span>${ymLabel(L.m)}</span>${ch!=null?`<span class="${ch>=0?'down':'up'}">${rangeLabel()} ${sgn(ch,1)}%</span>`:''}<span>시총 ${comma(L.mcap,0)}조원</span>`; }
+    [L,i] = lastWith(rows,'mg');
+    if(L){ const a=avgOf(rows,'mg');
+      $('kMg').innerHTML = `${fmt(L.mg,1)}<small>%</small><span class="chip ${L.mg>a?'bad':'ok'}">${L.mg>a?'평균 위':'평균 아래'}</span>`;
+      $('mMg').innerHTML = `<span>${ymLabel(L.m)}</span><span>2017~ 평균 ${fmt(a,1)}%</span><span class="tag">GDP ${L.gq}</span>`; }
+    [L,i] = lastWith(rows,'mm');
+    if(L){ const a=avgOf(rows,'mm');
+      $('kMm').innerHTML = `${fmt(L.mm,1)}<small>%</small><span class="chip ${L.mm>a?'bad':'ok'}">${L.mm>a?'평균 위':'평균 아래'}</span>`;
+      $('mMm').innerHTML = `<span>${ymLabel(L.m)}</span><span>M2 ${comma(L.m2,0)}조원</span><span>평균 ${fmt(a,1)}%</span>`; }
+    const V = vel[vel.length-1];
+    if(V){ const p = vel.find(x=>x.q===(+V.q.slice(0,4)-1)+V.q.slice(4));
+      $('kVel').innerHTML = `${fmt(V.v,3)}`;
+      $('mVel').innerHTML = `<span>${V.q.replace('-',' ')}</span>${p?`<span>전년 동기 ${fmt(p.v,3)} 대비 ${sgn((V.v/p.v-1)*100,1)}%</span>`:''}`; }
+    chart($('s1'), win, [{key:'mg',color:'--spread'},kospiS], {h:250,ref:avgOf(rows,'mg'),label:'시가총액/명목GDP와 KOSPI', dlabel:r=>ymLabel(r.m)+(r._est?' (추정)':''),
+      tip:r=>`시총/명목GDP <b>${fmt(r.mg,1)}%</b>`+kTip(r)});
+    chart($('s2'), win, [{key:'mm',color:'--kr'},kospiS], {h:240,ref:avgOf(rows,'mm'),label:'시가총액/M2와 KOSPI', dlabel:r=>ymLabel(r.m)+(r._est?' (추정)':''),
+      tip:r=>`시총/M2 <b>${fmt(r.mm,1)}%</b>`+kTip(r)});
+    chart($('s4'), win, [{key:'per',color:'--spread'},{key:'dy',color:'--kr',axis:'r',w:1.4}], {h:230,ref:avgOf(rows,'per'),label:'KOSPI PER과 배당수익률', dlabel:r=>ymLabel(r.m)+(r._est?' (추정)':''),
+      tip:r=>`PER <b>${fmt(r.per,1)}배</b><br>배당수익률 <b>${fmt(r.dy,2)}%</b>`});
+    chart($('s5'), win, [{key:'erp',color:'--y2'},kospiS], {h:230,ref:avgOf(rows,'erp'),label:'주식 위험 프리미엄과 KOSPI', dlabel:r=>ymLabel(r.m)+(r._est?' (추정)':''),
+      tip:r=>`위험 프리미엄 <b>${fmt(r.erp,2)}%p</b><br>국고채 10년 <b>${fmt(r.k10,2)}%</b>`+kTip(r)});
+    const s = win.length ? win[0].d.slice(0,7) : '';
+    chart($('s3'), vel.filter(r=>!range || r.d.slice(0,7)>=s), [{key:'v',color:'--y2',dots:true},{key:'kospi',color:'--us',axis:'r',w:1.4,dots:true}], {h:220,label:'명목GDP 대비 M2 유통속도와 KOSPI', dlabel:r=>r.q.replace('-',' '),
+      tip:r=>`명목GDP(연율)/M2 <b>${fmt(r.v,3)}</b>`+kTip(r)});
+    note(win);
+    const list=[...rows].reverse(), c=v=>`<td>${v==null?'–':v}</td>`;
+    $('sTb').innerHTML = list.slice(0,shown.market).map(r=>`<tr><td>${r.m}</td>${c(r.kospi==null?null:comma(r.kospi,2))}${c(r.mcap==null?null:comma(r.mcap,0))}${c(r.m2==null?null:comma(r.m2,0))}${c(r.mg==null?null:fmt(r.mg,1)+'%')}${c(r.mm==null?null:fmt(r.mm,1)+'%')}</tr>`).join('') || emptyRow(6);
+    $('sMore').hidden = list.length<=shown.market;
+    $('sCount').textContent = rows.length ? `${rows.length}개월` : '';
+  }
+
+  // ---------- 7. PBR·PER 밴드
+  const monthEnd = m => { const [y,mo]=m.split('-').map(Number); return new Date(Date.UTC(y,mo,0)).toISOString().slice(0,10); };
+  const tOf = d => +new Date(d+'T00:00:00Z');
+  function dailyLastOf(m){ let best=null; const body=(store.kospi||{})[m]||{}; for(const [d,v] of Object.entries(body)) if(isDay(d)&&v&&typeof v.c==='number'&&(!best||d>best.d)) best={d,c:v.c}; return best; }
+  function valModel(){
+    const V = store.macro.val||{}, A = V.anchors||{}, MS = V.msci||{}, KR = store.macro.kr||{};
+    const an = Object.entries(A).filter(([d,a])=>isDay(d)&&a&&a.pbr>0&&a.k>0).map(([d,a])=>({d, t:tOf(d), lb:Math.log(a.k/a.pbr), ...a})).sort((a,b)=>a.t-b.t);
+    if(!an.length) return null;
+    const LT = an[an.length-1].t;
+    const base = t => { if(t<=an[0].t) return Math.exp(an[0].lb); if(t>=LT) return Math.exp(an[an.length-1].lb);
+      for(let i=1;i<an.length;i++){ const a=an[i-1], b=an[i]; if(t<=b.t) return Math.exp(a.lb+(b.lb-a.lb)*(t-a.t)/(b.t-a.t)); } };
+    const L = latestKospi(), curM = L ? L.d.slice(0,7) : null;
+    const kAt = m => typeof (KR[m]||{}).kospi==='number' ? KR[m].kospi : (m!==curM && dailyLastOf(m) ? dailyLastOf(m).c : null);
+    const ms = Object.keys(MS).filter(m=>/^\d{4}-\d{2}$/.test(m)&&MS[m]&&MS[m].pbv>0&&kAt(m)).sort();
+    const m0 = ms[0], ref = m0 ? {t:tOf(monthEnd(m0)), b:null, r:kAt(m0)/MS[m0].pbv} : null; if(ref) ref.b = base(ref.t);
+    const book = t => { if(!ref || t<=LT || t<ref.t) return base(t); let mi=null; for(const m of ms) if(tOf(monthEnd(m))<=t) mi=m; if(!mi) return base(t);
+      const v = ref.b * (kAt(mi)/MS[mi].pbv) / ref.r; return v>0 ? v : base(t); };
+    const months = [...new Set([...Object.keys(KR).filter(m=>/^\d{4}-\d{2}$/.test(m)&&typeof KR[m].kospi==='number'), ...Object.keys(store.kospi||{}).filter(m=>/^\d{4}-\d{2}$/.test(m)&&m!==curM)])].filter(m=>m>='2017-01').sort();
+    const rows = months.map(m=>{ const k=kAt(m); if(k==null) return null; const d=monthEnd(m), b=book(tOf(d)), per=(KR[m]||{}).per, x=MS[m]||{};
+      return {m, d, kospi:k, book:b, pbr:Math.round(k/b*1000)/1000, per: typeof per==='number'?per:null, eps: typeof per==='number'&&per>0 ? k/per : null, mpb:x.pbv??null, mpe:x.pe??null, mpef:x.pe_fwd??null}; }).filter(Boolean);
+    let eps = null; for(const r of rows){ if(r.eps!=null) eps=r.eps; else if(eps!=null){ r.per=Math.round(r.kospi/eps*100)/100; r.eps=eps; r._est='PER은 직전 ECOS 주당이익 기준 추정'; r._estk=new Set(['per','e0','e1','e2','e3','e4']); } }
+    if(L && (!rows.length || L.d>rows[rows.length-1].d)){ const b=book(tOf(L.d)); rows.push({m:curM, d:L.d, kospi:L.c, book:b, pbr:Math.round(L.c/b*1000)/1000, per: eps?Math.round(L.c/eps*100)/100:null, eps, mpb:null, mpe:null, mpef:null, _est:`${L.d.slice(5).replace('-','/')} 종가 기준(이번 달 진행 중)`, _day:true}); }
+    const stat = key => { const v=rows.filter(r=>!r._day&&r[key]!=null&&!(r._estk&&r._estk.has(key))).map(r=>r[key]).sort((a,b)=>a-b); if(v.length<6) return null; const q=p=>{ const i=(v.length-1)*p, lo=Math.floor(i), hi=Math.ceil(i); return v[lo]+(v[hi]-v[lo])*(i-lo); }; return {med:q(.5), mult:[q(.1),q(.25),q(.5),q(.75),q(.9)], rank:x=>v.filter(y=>y<x).length/v.length*100, n:v.length}; };
+    const P = stat('pbr'), E = stat('per');
+    for(const r of rows){ if(P) P.mult.forEach((x,i)=>{ r['b'+i]=Math.round(r.book*x); r['pq'+i]=x; });
+      if(E && r.eps) E.mult.forEach((x,i)=>{ r['e'+i]=Math.round(r.eps*x); r['eq'+i]=x; }); }
+    for(const r of rows) r.roe = r.per>0 ? Math.round(r.pbr/r.per*1000)/10 : null;
+    return {rows, P, E, an, ms, MS, V};
+  }
+  const zTxt = k => k>=90?['상위 10% · 매우 비쌈','bad']:k>=75?['상위 25% · 비쌈','bad']:k<=10?['하위 10% · 매우 쌈','ok']:k<=25?['하위 25% · 쌈','ok']:['중간 50% 안 · 보통','neu'];
+  const QL = [' (하위 10%)',' (하위 25%)',' (중간값)',' (상위 25%)',' (상위 10%)'];
+  function scatterRP(el, pts){
+    el.innerHTML='';
+    const hist = pts.filter(r=>!r._day && !(r._estk&&r._estk.has('per')));
+    if(hist.length<6){ el.innerHTML='<div class="empty">표시할 데이터가 아직 없습니다.</div>'; return; }
+    // Theil–Sen: 모든 두 점 사이 기울기의 중간값 → 극단값 몇 개에 덜 휘둘림
+    const med = v => { const s=[...v].sort((x,y)=>x-y), k=s.length; return k%2 ? s[(k-1)/2] : (s[k/2-1]+s[k/2])/2; };
+    const sl=[]; for(let i=0;i<hist.length;i++) for(let j=i+1;j<hist.length;j++){ const dx=hist[j].roe-hist[i].roe; if(Math.abs(dx)>1e-9) sl.push((hist[j].pbr-hist[i].pbr)/dx); }
+    const b=med(sl), a0=med(hist.map(r=>r.pbr-b*r.roe));
+    const below=hist.filter(r=>r.pbr<a0+b*r.roe).length, belowPct=below/hist.length*100;
+    const n=hist.length, mx=hist.reduce((s,r)=>s+r.roe,0)/n, my=hist.reduce((s,r)=>s+r.pbr,0)/n;
+    const bo=hist.reduce((s,r)=>s+(r.roe-mx)*(r.pbr-my),0)/hist.reduce((s,r)=>s+(r.roe-mx)**2,0), ao=my-bo*mx;
+    const belowO=hist.filter(r=>r.pbr<ao+bo*r.roe).length/n*100;
+    const W=Math.max(280,el.clientWidth), H=320, m={l:46,r:14,t:10,b:34}, iw=W-m.l-m.r, ih=H-m.t-m.b;
+    const xs=pts.map(r=>r.roe), ys=pts.map(r=>r.pbr);
+    const xd=[Math.floor(Math.min(0,...xs)), Math.ceil(Math.max(...xs)/5)*5], yd=[Math.floor(Math.min(...ys)*2)/2, Math.ceil(Math.max(...ys)*2)/2];
+    const X=v=>m.l+(v-xd[0])/(xd[1]-xd[0])*iw, Y=v=>m.t+(yd[1]-v)/(yd[1]-yd[0])*ih;
+    let g='';
+    for(let v=yd[0]; v<=yd[1]+1e-9; v+=0.5){ g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="${css('--grid')}"/><text x="${m.l-6}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end">${v.toFixed(1)}</text>`; }
+    const xs5 = niceStep((xd[1]-xd[0])/6);
+    for(let v=Math.ceil(xd[0]/xs5)*xs5; v<=xd[1]+1e-9; v+=xs5) g+=`<text x="${X(v).toFixed(1)}" y="${H-16}" text-anchor="middle">${v}%</text>`;
+    g+=`<text x="${m.l+iw/2}" y="${H-2}" text-anchor="middle">ROE (%) →</text><text x="${m.l+4}" y="${m.t+10}">PBR (배)</text>`;
+    g+=`<line x1="${X(xd[0]).toFixed(1)}" y1="${Y(a0+b*xd[0]).toFixed(1)}" x2="${X(xd[1]).toFixed(1)}" y2="${Y(a0+b*xd[1]).toFixed(1)}" stroke="${css('--muted')}" stroke-dasharray="5 4" stroke-width="1.4"/>`;
+    g+=`<polygon points="${X(xd[0]).toFixed(1)},${Y(a0+b*xd[0]).toFixed(1)} ${X(xd[1]).toFixed(1)},${Y(a0+b*xd[1]).toFixed(1)} ${X(xd[1]).toFixed(1)},${Y(ao+bo*xd[1]).toFixed(1)} ${X(xd[0]).toFixed(1)},${Y(ao+bo*xd[0]).toFixed(1)}" fill="${css('--c5')}" fill-opacity=".10" stroke="none"/>`;
+    g+=`<line x1="${X(xd[0]).toFixed(1)}" y1="${Y(ao+bo*xd[0]).toFixed(1)}" x2="${X(xd[1]).toFixed(1)}" y2="${Y(ao+bo*xd[1]).toFixed(1)}" stroke="${css('--c5')}" stroke-dasharray="2 4" stroke-width="1.6"/>`;
+    const y0=+pts[0].m.slice(0,4), y1=+pts[pts.length-1].m.slice(0,4);
+    pts.forEach((r,i)=>{ const recent = i>=pts.length-13; const last=i===pts.length-1;
+      const col = last ? css('--neg') : recent ? css('--spread') : css('--us');
+      g+=`<circle cx="${X(r.roe).toFixed(1)}" cy="${Y(r.pbr).toFixed(1)}" r="${last?5.5:recent?3.6:3}" fill="${last?css('--surface'):col}" fill-opacity="${last?1:recent?.9:.35}" stroke="${col}" stroke-width="${last?2.2:0}"><title>${r._day?r.d:r.m} · ROE ${fmt(r.roe,1)}% · PBR ${fmt(r.pbr,2)}배 · PER ${fmt(r.per,1)}배</title></circle>`; });
+    const L=pts[pts.length-1]; g+=`<text x="${(X(L.roe)+8).toFixed(1)}" y="${(Y(L.pbr)-8).toFixed(1)}" style="fill:${css('--neg')}">${L._day?L.d.slice(5).replace('-','/'):L.m}</text>`;
+    el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="ROE 대비 PBR 산점도">${g}</svg>`;
+    const fair=a0+b*L.roe, gap=(L.pbr/fair-1)*100, fairO=ao+bo*L.roe, gapO=(L.pbr/fairO-1)*100;
+    const lo=Math.min(fair,fairO), hi=Math.max(fair,fairO), [zv,zt] = L.pbr>hi ? ['비쌈 (두 선 모두 위)','bad'] : L.pbr<lo ? ['쌈 (두 선 모두 아래)','ok'] : ['정상 범위 (두 선 사이)','neu'];
+    $('rpLeg').innerHTML=`<span><span class="sw" style="background:var(--us);opacity:.5"></span>과거 월</span><span><span class="sw" style="background:var(--spread)"></span>최근 12개월</span><span><span class="sw" style="background:var(--neg)"></span>최신</span><span><span class="sw" style="background:var(--muted)"></span>중간값 추세선 (과거 월 ${fmt(belowPct,0)}%가 아래)</span><span><span class="sw" style="background:var(--c5)"></span>일반 회귀선 (과거 월 ${fmt(belowO,0)}%가 아래)</span><span><span class="sw" style="background:var(--c5);opacity:.3;height:8px"></span>두 선 사이 = 정상 범위</span><span class="chip ${zt}">최신 ${zv}</span>`;
+    $('rpNote').innerHTML=`점 하나가 한 달입니다. 점선은 2017년 이후 월별 점으로 그은 추세선(ROE가 이만큼이면 PBR은 보통 이 정도)이고, 선보다 위면 같은 ROE에 비해 비싸게, 아래면 싸게 거래된 달입니다. 회색 선은 모든 두 점 사이 기울기의 중간값(Theil–Sen)으로 그려 극단적인 달 몇 개에 덜 끌려가고, 노란 선은 일반 회귀(오차 제곱 최소)라 2026년 같은 먼 점에 크게 끌려갑니다. <b>최신(${L._day?L.d:L.m}) ROE ${fmt(L.roe,1)}%에서 중간값 추세선 PBR ${fmt(fair,2)}배(추정 PBR ${fmt(L.pbr,2)}배는 ${sgn(gap,0)}%), 일반 회귀선 PBR ${fmt(fairO,2)}배(${sgn(gapO,0)}%)</b>입니다. 두 선 사이(색칠한 띠)는 어느 방식으로 보느냐에 따라 판단이 갈리는 구간이라 정상 범위로 보고, 두 선 모두보다 위면 비쌈, 모두보다 아래면 쌈으로 표시합니다. 지금은 <b>${zv}</b>입니다. 점에 마우스를 올리면 월과 값이 보입니다.`;
+  }
+  // 이익 전망 기준 판정: MSCI Korea 선행 PER을 기준치(기본: KOSPI 12개월 선행 PER 10년 평균 10.3배)와 비교
+  function fwdView(){
+    const V = store.macro.val||{}, MS = V.msci||{}, m = Object.keys(MS).filter(k=>/^\d{4}-\d{2}$/.test(k)&&MS[k]&&MS[k].pe_fwd>0).sort().pop();
+    if(!m) return null; const x = MS[m], ref = (V.fwd_ref&&V.fwd_ref.v) || 10.3, r = x.pe_fwd/ref;
+    const [verdict,tone] = r<0.8 ? ['저평가','ok'] : r>1.2 ? ['고평가','bad'] : ['적정','neu'];
+    return {pe:x.pe_fwd, ref, verdict, tone, m, basis:`MSCI Korea 선행 PER ${fmt(x.pe_fwd,2)}배(${x.asof||m}) vs 기준 ${fmt(ref,1)}배(${(V.fwd_ref&&V.fwd_ref.src)||'KOSPI 12개월 선행 PER 10년 평균'}) · 기준의 80% 미만 저평가, 120% 초과 고평가 · 애널리스트 이익 전망이 맞는다는 전제`};
+  }
+  function renderVal(){
+    const M = valModel();
+    if(!M){ ['v1','v2','v3','v4'].forEach(id=>$(id).innerHTML='<div class="empty">PBR 기준점 데이터가 아직 없습니다.</div>'); return; }
+    const {rows, P, E, an, ms, MS} = M, win = cut(rows), last = rows[rows.length-1];
+    const dl = r => r._day ? r.d+' (추정)' : ymLabel(r.m)+' 말'+(r._est?' (추정 포함)':'');
+    if(last && P){ const k=P.rank(last.pbr), [t,c]=zTxt(k);
+      $('kPbr').innerHTML = `${fmt(last.pbr,2)}<small>배</small><span class="chip ${c}">${t}</span>`;
+      $('mPbr').innerHTML = `<span>${last._day?last.d:ymLabel(last.m)}</span><span>2017~ 중간값 ${fmt(P.med,2)}배 · 과거 월말의 ${fmt(k,0)}%보다 높음</span><span class="tag">추정</span>`; }
+    const lp = [...rows].reverse().find(r=>r.per!=null);
+    if(lp && E){ const k=E.rank(lp.per), [t,c]=zTxt(k);
+      $('kPer').innerHTML = `${fmt(lp.per,1)}<small>배</small><span class="chip ${c}">${t}</span>`;
+      $('mPer').innerHTML = `<span>${lp._day?lp.d:ymLabel(lp.m)}</span><span>2017~ 중간값 ${fmt(E.med,1)}배 · 과거 월말의 ${fmt(k,0)}%보다 높음</span>${lp._est?'<span class="tag">추정</span>':''}`; }
+    const mm = ms[ms.length-1], mx = mm ? MS[mm] : null;
+    if(mx){ $('kMpb').innerHTML = `${fmt(mx.pbv,2)}<small>배</small>`; $('mMpb').innerHTML = `<span>${mx.asof||ymLabel(mm)}</span>${mx.em_pbv!=null?`<span>신흥국(EM) ${fmt(mx.em_pbv,2)}배</span>`:''}`;
+      const fw = fwdView(); $('kMpe').innerHTML = mx.pe_fwd!=null ? `${fmt(mx.pe_fwd,2)}<small>배</small>${fw?`<span class="chip ${fw.tone}" title="${esc(fw.basis)}">전망 ${fw.verdict}</span>`:''}` : '–'; $('mMpe').innerHTML = `<span>${mx.asof||ymLabel(mm)}</span>${mx.pe!=null?`<span>후행 ${fmt(mx.pe,2)}배</span>`:''}${mx.em_pe_fwd!=null?`<span>EM 선행 ${fmt(mx.em_pe_fwd,2)}배</span>`:''}${fw?`<span>기준 ${fmt(fw.ref,1)}배 대비 ${sgn((fw.pe/fw.ref-1)*100,0)}%</span>`:''}`; }
+    else { $('kMpb').textContent='–'; $('mMpb').innerHTML='<span>팩트시트 수집 전</span>'; $('kMpe').textContent='–'; $('mMpe').innerHTML=''; }
+    const bandS = (p, cols) => cols.map((c,i)=>({key:p+i, color:c, w:1.1, dash:true}));
+    const BC = ['--c3','--c7','--m3','--c5','--neg'];
+    if(P) $('pbLeg').innerHTML = `<span><span class="sw" style="background:var(--us)"></span>KOSPI</span>` + P.mult.map((x,i)=>`<span><span class="sw" style="background:var(${BC[i]})"></span>PBR ${fmt(x,2)}배${QL[i]}</span>`).join('');
+    if(E) $('peLeg').innerHTML = `<span><span class="sw" style="background:var(--us)"></span>KOSPI</span>` + E.mult.map((x,i)=>`<span><span class="sw" style="background:var(${BC[i]})"></span>PER ${fmt(x,1)}배${QL[i]}</span>`).join('');
+    chart($('v1'), win, [...bandS('b',BC), {key:'kospi',color:'--us',w:2}], {h:300,label:'KOSPI PBR 밴드', dlabel:dl,
+      tip:r=>`KOSPI <b>${comma(r.kospi,2)}</b> · PBR <b>${fmt(r.pbr,2)}배</b><br>`+(P?P.mult.map((x,i)=>`PBR ${fmt(x,2)}배 <b>${comma(r['b'+i],0)}</b>`).join('<br>'):'')});
+    chart($('v2'), win, [...bandS('pq',BC),{key:'pbr',color:'--spread',w:2},{key:'mpb',color:'--c6',dots:true,w:1.4}], {h:240,label:'KOSPI PBR 추이', dlabel:dl,
+      tip:r=>`KOSPI PBR <b>${fmt(r.pbr,2)}배</b> <i>추정</i>${r.mpb!=null?`<br>MSCI Korea P/BV <b>${fmt(r.mpb,2)}배</b>`:''}`});
+    chart($('v3'), win.filter(r=>r.e0!=null), [...bandS('e',BC), {key:'kospi',color:'--us',w:2}], {h:300,label:'KOSPI PER 밴드', dlabel:dl,
+      tip:r=>`KOSPI <b>${comma(r.kospi,2)}</b> · PER <b>${fmt(r.per,1)}배</b><br>`+(E?E.mult.map((x,i)=>`PER ${fmt(x,1)}배 <b>${comma(r['e'+i],0)}</b>`).join('<br>'):'')});
+    chart($('v4'), win.filter(r=>r.per!=null), [...bandS('eq',BC),{key:'per',color:'--y2',w:2},{key:'mpef',color:'--c6',dots:true,w:1.4}], {h:240,label:'KOSPI PER 추이', dlabel:dl,
+      tip:r=>`KOSPI PER <b>${fmt(r.per,1)}배</b>${r._estk&&r._estk.has('per')||r._day?' <i>추정</i>':''}${r.mpef!=null?`<br>MSCI Korea 선행 PER <b>${fmt(r.mpef,2)}배</b>`:''}${r.mpe!=null?`<br>MSCI Korea 후행 PER <b>${fmt(r.mpe,2)}배</b>`:''}`});
+    chart($('v5'), win.filter(r=>r.roe!=null), [{key:'roe',color:'--c3',w:2},{key:'pbr',color:'--spread',axis:'r',w:1.6}], {h:240,label:'ROE와 PBR', dlabel:dl,
+      tip:r=>`ROE <b>${fmt(r.roe,1)}%</b><br>PBR <b>${fmt(r.pbr,2)}배</b><br>PER <b>${fmt(r.per,1)}배</b>`});
+    scatterRP($('v6'), rows.filter(r=>r.roe!=null));
+    note(win);
+    const list=[...rows].reverse(), c=v=>`<td>${v==null?'–':v}</td>`;
+    $('vTb').innerHTML = list.slice(0,shown.val).map(r=>`<tr><td>${r._day?r.d:r.m}${r._est?' <span class="tag" title="'+esc(r._est)+'">추정</span>':''}</td>${c(comma(r.kospi,2))}${c(comma(r.book,0))}${c(fmt(r.pbr,2))}${c(r.per==null?null:fmt(r.per,1))}${c(r.mpb==null?null:fmt(r.mpb,2))}${c(r.mpe==null?null:fmt(r.mpe,2))}${c(r.mpef==null?null:fmt(r.mpef,2))}</tr>`).join('') || emptyRow(8);
+    $('vMore').hidden = list.length<=shown.val;
+    $('vCount').textContent = rows.length ? `${rows.length}개월` : '';
+    $('vA').innerHTML = [...an].reverse().map(a=>`<tr><td>${a.d}</td><td class="num">${fmt(a.pbr,2)}배</td><td class="num">${comma(a.k,2)}</td><td style="text-align:left;white-space:normal">${esc(a.src||'')}</td></tr>`).join('') || emptyRow(4);
+    $('aCount').textContent = `${an.length}개`;
+  }
+
+  // ---------- 엑셀 다운로드
+  async function exportAll(){
+    const btn = $('dl'); const msg = $('dlMsg');
+    if(!window.XLSX){ msg.textContent='엑셀 라이브러리를 불러오지 못했습니다. 새로고침해 주세요.'; return; }
+    btn.disabled = true; msg.textContent = '파일 만드는 중…';
+    try{
+      const wb = XLSX.utils.book_new();
+      const add = (name, rows) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), name);
+      // 일별
+      const day = {};
+      const put = (d,k,v) => { if(v==null) return; (day[d]=day[d]||{'날짜':d})[k]=v; };
+      for(const body of Object.values(store.months)) for(const [d,v] of Object.entries(body||{})) if(isDay(d)&&v){ put(d,'한국 30년(%)',v.kr); put(d,'미국 30년(%)',v.us); }
+      for(const body of Object.values(store.fx)) for(const [d,v] of Object.entries(body||{})) if(isDay(d)&&v) put(d,'원/달러(원)',v.usd);
+      for(const body of Object.values(store.ust)) for(const [d,v] of Object.entries(body||{})) if(isDay(d)&&v){ put(d,'미국 3개월(%)',v.m3); put(d,'미국 2년(%)',v.y2); put(d,'미국 10년(%)',v.y10);
+        if(v.y10!=null&&v.m3!=null) put(d,'미 10년-3개월(bp)',Math.round((v.y10-v.m3)*1000)/10); }
+      const days = Object.keys(day).sort().map(d=>{ const r=day[d]; if(r['한국 30년(%)']!=null&&r['미국 30년(%)']!=null) r['한미 30년 금리차(bp)']=Math.round((r['한국 30년(%)']-r['미국 30년(%)'])*1000)/10; return r; });
+      const cols1 = ['날짜','한국 30년(%)','미국 30년(%)','한미 30년 금리차(bp)','원/달러(원)','미국 3개월(%)','미국 10년(%)','미 10년-3개월(bp)'];
+      add('일별 금리·환율', days.map(r=>Object.fromEntries(cols1.map(c=>[c, r[c]??null]))));
+      // 월별
+      const {rows: rows0, vel} = enrich(macroMonths()); const rows = rows0.filter(r=>!r._est);
+      const reer = (store.reer.kr)||{};
+      add('월별 경제지표', rows.map(r=>({'월':r.m,'수출(억$)':r.exp??null,'수입(억$)':r.imp??null,'무역수지(억$)':r.tb,'수출 전월비(%)':r.mom==null?null:Math.round(r.mom*10)/10,'수출 전년비(%)':r.yoy==null?null:Math.round(r.yoy*10)/10,'일평균 수출(억$)':r.dexp??null,'반도체 제외 수출(억$)':r.exs,'반도체 제외 전년비(%)':r.exs_yoy,'반도체 비중(%)':r.semi,
+        '선행지수 순환변동치':r.lei??null,'뉴스심리지수':r.nsi??null,'뉴스심리 3개월평균':r.nsi3,'제조업 업황BSI':r.bsi??null,'실업률(%)':r.ur??null,'실업률 12개월평균(%)':r.urma,
+        'KOSPI':r.kospi??null,'시가총액(조원)':r.mcap??null,'M2 평잔(조원)':r.m2??null,'시총/명목GDP(%)':r.mg,'시총/M2(%)':r.mm,'KOSPI PER(배)':r.per??null,'배당수익률(%)':r.dy??null,'국고채10년(%)':r.k10??null,'주식 위험프리미엄(%p)':r.erp,'BIS 실질실효환율':typeof reer[r.m]==='number'?reer[r.m]:null})));
+      add('분기 GDP·M2', vel.map(v=>({'분기':v.q,'명목GDP(조원, 계절조정)':v.gdp,'M2 분기평균(조원)':Math.round(v.m2a*10)/10,'명목GDP/M2 유통속도':v.v,'KOSPI 분기말':v.kospi??null})));
+      const items = store.macro.items||{}, ims = Object.keys(items).sort(), inames = [...new Set(ims.flatMap(m=>Object.keys(items[m]||{})))];
+      add('품목별 수출(백만$)', ims.map(m=>Object.assign({'월':m}, Object.fromEntries(inames.map(n=>[n, (items[m]||{})[n]??null])))));
+      const buf = XLSX.write(wb, {bookType:'xlsx', type:'array'});
+      const dl = await window.claude?.use?.('downloads');
+      if(!dl){ msg.textContent='이 화면에서는 파일 저장을 지원하지 않습니다.'; return; }
+      const today = new Date().toISOString().slice(0,10);
+      await dl.save({filename:`금리환율경제지표_${today}.xlsx`, data:new Blob([buf])});
+      msg.textContent = '저장했습니다.';
+    }catch(e){
+      msg.textContent = e&&e.code==='declined' ? '저장을 취소했습니다.' : e&&e.code==='rate_limited' ? '이미 저장 창이 열려 있습니다.' : '파일을 만들지 못했습니다 ('+(e&&e.code||e&&e.message||'오류')+').';
+    }finally{ btn.disabled = false; }
+  }
+  // ---------- 0. 종합분석
+  const esc = t => String(t??'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const toneCls = t => t==='bad'?'bad':t==='ok'?'ok':'neu';
+  const aPick = {D:null, M:null, Q:null};
+  function aList(T){ return Object.entries(store.assess||{}).filter(([k,v])=>k.startsWith(T+'-')&&v&&Array.isArray(v.rows)).sort((a,b)=>a[0]<b[0]?1:-1); }
+  function aCur(T){ const l=aList(T); if(!l.length) return null; return (aPick[T]&&l.find(d=>d[0]===aPick[T]))||l[0]; }
+  function rowsHtml(rows){ let g0=''; return rows.map(r=>{ const g=r.group!==g0?r.group:''; g0=r.group;
+    return `<tr><td>${esc(g)}</td><td>${esc(r.name)}${r.note?`<span class="sub">${esc(r.note)}</span>`:''}</td><td class="num">${(([a,b])=>esc(a)+(b?`<span class="sub">${esc(b)}</span>`:''))(vsplit(r.value))}</td><td>${esc(r.base)}</td><td><span class="chip ${toneCls(r.tone)}">${esc(r.verdict)}</span></td></tr>`; }).join('') || emptyRow(5); }
+  const li = a => (a||[]).map(t=>`<li>${esc(t)}</li>`).join('');
+  function vsplit(v){ const t=String(v||''); let m = t.match(/^(.*?) \((\d+\/\d+ KOSPI 기준) (.*)\)$/); if(m) return [m[1], `${m[2]} ${m[3]}`]; m = t.match(/^(.*?) \(([^()]*)\)$/); return m ? [m[1], m[2]] : [t, '']; }
+  const vhtml = v => { const [a,b] = vsplit(v); return `<span class="v">${esc(a)}</span>${b?`<span class="vs">${esc(b)}</span>`:''}`; };
+  function renderSummary(){
+    const vd = ((aCur('D')||[])[1]||{}).valuation || ((aCur('M')||[])[1]||{}).valuation;
+    if(vd){
+      $('ltChip').className = 'chip big '+toneCls(vd.tone); $('ltChip').textContent = vd.label;
+      $('ltCount').textContent = (vd.count||'') + (vd.month ? ` · 월말 지표 기준(${vd.month.period}): ${vd.month.label} (${vd.month.count})` : '');
+      $('ltBasis').textContent = vd.basis||'';
+      if(vd.fx){ $('ltFx').hidden=false; $('ltFx').className='chip '+toneCls(vd.fx.tone); $('ltFx').textContent='BIS '+vd.fx.verdict; }
+      const fw = fwdView(); if(fw){ $('ltFwd').hidden=false; $('ltFwd').className='chip '+fw.tone; $('ltFwd').textContent=`전망 ${fw.verdict} · MSCI 선행 PER ${fmt(fw.pe,1)}배`; $('ltFwd').title=fw.basis; }
+      $('ltText').textContent = vd.comment||'';
+      $('ltItems').innerHTML = (vd.items||[]).map(r=>`<div class="lti"><span class="n">${esc(r.name)}</span>${vhtml(r.value)}<span class="chip ${toneCls(r.tone)}">${esc(r.verdict)}</span><span class="b">${esc(r.base)}</span></div>`).join('');
+    }
+    const core = [...((aCur('D')||[])[1]||{rows:[]}).rows, ...((aCur('M')||[])[1]||{rows:[]}).rows].filter(r=>r.core).sort((a,b)=>a.core-b.core);
+    const reerRow = (((aCur('M')||[])[1]||{rows:[]}).rows||[]).find(r=>r.name.startsWith('원화 실질실효환율'));
+    const exsRow = (((aCur('M')||[])[1]||{rows:[]}).rows||[]).find(r=>r.name==='반도체 제외 수출 증가율');
+    const extra = r => r.name==='수출 증가율 (전년동월비)' && exsRow ? `<span class="chip ${toneCls(exsRow.tone)}">반도체 제외 ${esc(vsplit(exsRow.value)[0])}</span>` : r.name==='원/달러 환율' && reerRow ? `<span class="chip ${toneCls(reerRow.tone)}" title="BIS 실질실효환율 기준">BIS ${esc(reerRow.verdict)}</span>` : '';
+    $('core').innerHTML = core.length ? core.map(r=>`<div class="ct ${toneCls(r.tone)}"><span class="n">${esc(r.name)}</span>${vhtml(r.value)}<span class="chip ${toneCls(r.tone)}">${esc(r.verdict)}</span><span class="b">${esc(r.base)}</span>${extra(r)}</div>`).join('') : '<div class="empty">핵심 지표가 아직 없습니다.</div>';
+    for(const T of ['D','M','Q']){
+      const l = aList(T), cur = aCur(T), sel = $('sel'+T);
+      sel.innerHTML = l.map(([k,v])=>`<option value="${k}"${cur&&k===cur[0]?' selected':''}>${esc(v.period||k.slice(2))}</option>`).join('');
+      sel.disabled = l.length<2;
+      const a = cur ? cur[1] : null;
+      $('c'+T).className = 'chip '+(a?toneCls(a.overall&&a.overall.tone):'neu');
+      $('c'+T).textContent = a&&a.overall ? a.overall.label : '아직 없음';
+      $('c'+T+'d').textContent = a ? `${a.period||''} · ${String(a.updatedAt||'').replace('T',' ')}` : '';
+      if(a&&a.headline) $('c'+T+'h').textContent = a.headline;
+      if(!a){ $('r'+T).innerHTML = emptyRow(5); continue; }
+      $('r'+T).innerHTML = rowsHtml(a.rows);
+      $('h'+T).textContent = a.headline||'';
+      $('p'+T).innerHTML = li(a.points);
+      if(T==='M'){
+        $('oM').className = 'chip big '+toneCls(a.overall&&a.overall.tone); $('oM').textContent = (a.overall&&a.overall.label)||'';
+        $('dM').textContent = `${a.period||''} 기준 · ${String(a.updatedAt||'').replace('T',' ')} KST 작성`;
+        const kv = a.kospi||{}; $('kLevel').textContent = kv.level||''; $('kSum').textContent = kv.summary||'';
+        $('kPlus').innerHTML = li(kv.plus); $('kMinus').innerHTML = li(kv.minus); $('wM').innerHTML = li(a.watch);
+      }
+    }
+    renderForecast();
+  }
+  function renderForecast(){
+    const okF = a => a && a.forecast && Array.isArray(a.forecast.rows);
+    const cm = (aCur('M')||[])[1];
+    const f = (okF(cm) ? cm : (aList('M').map(d=>d[1]).find(okF)||{})).forecast;
+    if(!f){ $('fSum').textContent='아직 예측이 없습니다. 다음 월간 업데이트 때 만들어집니다.'; $('rF').innerHTML=''; return; }
+    $('fTitle').textContent = `다음 달 예측 · ${f.label||f.target}`;
+    $('fChip').className = 'chip big '+toneCls(f.tone); $('fChip').textContent = '경기 모멘텀 '+(f.verdict||'');
+    $('fCount').textContent = `선행지표 ${f.count||''}` + (f.made?` · ${f.made.slice(5).replace('-','/')} 데이터까지 반영`:'');
+    $('fSum').textContent = f.summary||'';
+    $('rF').innerHTML = f.rows.map(r=>{ const [x,y]=vsplit(r.value); return `<div class="fr"><div class="fn"><b>${esc(r.name)}</b>${r.method?`<span>${esc(r.method)}</span>`:''}</div><div class="fv"><span class="v">${esc(x)}</span>${y?`<span class="vs">${esc(y)}</span>`:''}</div><div class="fb">${esc(r.base)}</div><span class="chip ${toneCls(r.tone)}">${esc(r.verdict)}</span></div>`; }).join('');
+    $('fNote').textContent = (f.note||'') + (f.check ? ' ' + f.check : '');
+  }
+
+  async function saveSnapshot(){
+    const msg = $('dlMsg'), btn = $('dlHtml');
+    if(window.__SNAPSHOT){ msg.textContent='이미 저장된 스냅샷 파일입니다.'; return; }
+    btn.disabled = true; msg.textContent = '파일 만드는 중…';
+    try{
+      const now = new Date(Date.now()+9*3600e3).toISOString().slice(0,16).replace('T',' ');
+      const snapData = JSON.stringify({store, status: lastStatus, savedAt: now}).replace(/</g,'\\u003c');
+      const stub = `window.__SNAPSHOT=${snapData};
+(function(){ const S=window.__SNAPSHOT;
+  const db={ collection:n=>({onSnapshot:(cb)=>{ setTimeout(()=>cb({docs:Object.entries(S.store[n]||{}).map(([id,d])=>({id,exists:true,data:()=>d}))}),0); return ()=>{}; }}),
+    doc:p=>({onSnapshot:(cb)=>{ setTimeout(()=>cb({exists:!!S.status,data:()=>S.status}),0); return ()=>{}; }}) };
+  window.claude={use:async n=> n==='db'?db:null};
+  document.addEventListener('DOMContentLoaded',()=>{ const w=document.querySelector('.wrap'); if(!w) return; const b=document.createElement('div'); b.className='snapbar'; b.textContent='저장 시점 스냅샷 · '+S.savedAt+' KST · 실시간으로 갱신되지 않습니다'; w.insertBefore(b, w.firstChild.nextSibling); document.querySelectorAll('.dlrow').forEach(x=>x.hidden=true); });
+})();`;
+      const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KOSPI 종합분석 대시보드 ${now.slice(0,10)}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style><style>${SRC.css}</style></head><body>
+${SRC.wrap}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>
+<script>${stub}<\/script>
+<script>${SRC.js.replace(/<\/script/gi,'<\\/script')}<\/script>
+</body></html>`;
+      const dl = await window.claude?.use?.('downloads');
+      if(!dl){ msg.textContent='이 화면에서는 파일 저장을 지원하지 않습니다.'; return; }
+      await dl.save({filename:`KOSPI_종합분석_대시보드_${now.slice(0,10)}.html`, data:new Blob([html],{type:'text/html'})});
+      msg.textContent = '저장했습니다. 파일을 열면 인터넷 없이도 저장 시점 데이터를 볼 수 있습니다(글꼴 제외).';
+    }catch(e){ msg.textContent = e&&e.code==='declined' ? '저장을 취소했습니다.' : '파일을 만들지 못했습니다 ('+(e&&e.code||e&&e.message||'오류')+').'; }
+    finally{ btn.disabled = false; }
+  }
+
+  function emptyRow(n){ return `<tr><td colspan="${n}" class="ff" style="text-align:center;padding:24px;font-family:var(--sans)">아직 저장된 데이터가 없습니다. 첫 업데이트가 끝나면 채워집니다.</td></tr>`; }
+  function note(win){ $('rangeNote').textContent = win.length ? `${win[0].d.slice(0,7)} ~ ${win[win.length-1].d.slice(0, win[win.length-1].m?7:10)}` : ''; }
+
+  function render(){
+    for(const k of Object.keys(TABS)) $('v-'+k).hidden = k!==tab;
+    document.querySelectorAll('nav.tabs a').forEach(a=>a.setAttribute('aria-current', a.dataset.tab===tab?'page':'false'));
+    $('rangeBar').hidden = tab==='summary';
+    $('h1').textContent = TABS[tab].h; $('sub').textContent = TABS[tab].sub;
+    ({summary:renderSummary, rates:renderRates, fx:renderFx, curve:renderCurve, trade:renderTrade, cycle:renderCycle, market:renderMarket, val:renderVal})[tab]();
+  }
+  function setTab(t){ if(!TABS[t]||t===tab) return; tab=t; try{localStorage.setItem('tab',t);}catch(e){} render(); }
+
+  document.querySelectorAll('nav.tabs a').forEach(a=>a.addEventListener('click',e=>{ e.preventDefault(); setTab(a.dataset.tab); try{ history.replaceState(null,'','#'+a.dataset.tab); }catch(_){} }));
+  addEventListener('hashchange',()=>setTab(location.hash.slice(1)));
+  document.querySelectorAll('.ranges button').forEach(b=>{
+    b.setAttribute('aria-pressed', String(+b.dataset.r===range));
+    b.addEventListener('click',()=>{ range=+b.dataset.r; try{localStorage.setItem('range3',range);}catch(e){}
+      document.querySelectorAll('.ranges button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); render(); });
+  });
+  $('rMore').addEventListener('click',()=>{ shown.rates+=60; render(); });
+  $('fMore').addEventListener('click',()=>{ shown.fx+=36; render(); });
+  $('uMore').addEventListener('click',()=>{ shown.curve+=60; render(); });
+  $('tMore').addEventListener('click',()=>{ shown.trade+=36; render(); });
+  $('cMore').addEventListener('click',()=>{ shown.cycle+=36; render(); });
+  $('sMore').addEventListener('click',()=>{ shown.market+=36; render(); });
+  $('vMore').addEventListener('click',()=>{ shown.val+=36; render(); });
+  $('itemChips').addEventListener('click',e=>{ const b=e.target.closest('button[data-item]'); if(!b) return; const n=b.dataset.item;
+    if(selItems.includes(n)) selItems=selItems.filter(x=>x!==n); else if(selItems.length<8) selItems=[...selItems,n]; else return;
+    try{ localStorage.setItem('items',JSON.stringify(selItems)); }catch(_){} render(); });
+  $('dl').addEventListener('click',exportAll);
+  $('dlHtml').addEventListener('click',saveSnapshot);
+  for(const T of ['D','M','Q']) $('sel'+T).addEventListener('change',e=>{ aPick[T]=e.target.value; render(); });
+  $('cad3').addEventListener('click',e=>{ const a=e.target.closest('a.cad'); if(!a) return; e.preventDefault(); const t=document.querySelector(a.getAttribute('href')); if(t) t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); });
+  let rt, lastW = 0; const ro = new ResizeObserver(es=>{ const w=Math.round(es[0].contentRect.width); if(w===lastW) return; lastW=w; clearTimeout(rt); rt=setTimeout(render,120);});
+  ro.observe(document.querySelector('.wrap'));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',render);
+  new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  render();
+
+  (async()=>{
+    const db = await window.claude?.use?.('db');
+    if(!db){ $('status').textContent='데이터를 불러오지 못했습니다'; return; }
+    for(const name of ['months','fx','reer','ust','macro','assess','kospi']){
+      db.collection(name).onSnapshot(snap=>{
+        const o={}; snap.docs.forEach(d=>{ if(d.exists) o[d.id]=d.data(); }); store[name]=o;
+        if(name==='months') buildRates();
+        render(); $('dot').classList.add('live');
+      }, e=>{ $('status').textContent='데이터를 읽지 못했습니다 ('+e.code+') · 새로고침해 주세요'; });
+    }
+    db.doc('meta/status').onSnapshot(s=>{
+      const v=s.exists?s.data():null; lastStatus=v;
+      $('status').textContent = v&&v.updatedAt ? '마지막 업데이트 '+String(v.updatedAt).replace('T',' ').slice(0,16)+' KST' : '실시간 연결됨';
+    });
+  })();
+})();
+</script>
+
+</body></html>

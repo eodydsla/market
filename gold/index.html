@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>금 매수 타이밍 대시보드</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+:root {
+  --fg: #1d1b16; --muted: #6b665c; --bg: #faf8f3; --panel: #ffffff; --line: #e6e1d6;
+  --ok: #2f7d4f; --bad: #b4412f; --warn: #b7791f; --neutral: #8a857a;
+  --accent: #b8860b; --accent2: #3b6ea5; --grid: #eeeae1; --axis: #cfc8b8;
+  --radius: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #ece8df; --muted: #a39d90; --bg: #1b1a17; --panel: #22201c; --line: #37342d;
+    --ok: #5fb383; --bad: #e07a66; --warn: #e0a84f; --neutral: #9a958a;
+    --accent: #e0b84f; --accent2: #7aa7d9; --grid: #2e2b25; --axis: #4a463d;
+  }
+  body { background: #171613; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; line-height: 1.5; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 32px 20px 60px; display: flex; flex-direction: column; gap: 24px; }
+h1 { font-size: 30px; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
+.sub { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+.take { font-size: 18px; margin: 12px 0 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; min-width: 0; }
+.card h2 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+.cap { color: var(--muted); font-size: 13px; margin: 0; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.tally { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+.tally > div { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; }
+.tally .n { font-size: 30px; font-weight: 700; display: block; font-variant-numeric: tabular-nums; }
+.tally .l { font-size: 13px; color: var(--muted); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 14px; }
+.ic { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 6px; background: var(--bg); }
+.ic-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ic-name { font-size: 13px; color: var(--muted); }
+.ic-val { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ic-note { font-size: 13px; }
+.ic-date { font-size: 12px; color: var(--muted); }
+.badge { white-space: nowrap; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; }
+.buy { color: var(--ok); } .avoid { color: var(--bad); } .neutral { color: var(--neutral); }
+.v-ok { color: var(--ok); } .v-bad { color: var(--bad); } .v-warn { color: var(--warn); } .v-mid { color: var(--fg); }
+.brief p { margin: 10px 0 0; line-height: 1.7; }
+.brief .head { font-weight: 600; font-size: 17px; }
+.watch { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 14px !important; font-size: 13px; }
+.sec-title { font-size: 20px; font-weight: 600; margin: 0; }
+.big { font-size: 46px; font-weight: 700; line-height: 1.1; margin: 10px 0 0; font-variant-numeric: tabular-nums; }
+.verdict { font-weight: 600; font-size: 17px; margin: 4px 0 8px; }
+.bars { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.bar-row { display: grid; grid-template-columns: minmax(110px, 38%) 1fr 44px; align-items: center; gap: 8px; font-size: 13px; }
+.bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track { position: relative; height: 18px; background: var(--bg); border-radius: 3px; }
+.mid { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--axis); }
+.fill { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+.bar-val { text-align: right; font-variant-numeric: tabular-nums; }
+.legend { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: 6px; }
+.tablewrap { overflow-x: auto; margin-top: 12px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; min-width: 760px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; }
+td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chart { position: relative; min-height: 220px; margin-top: 8px; }
+.chart svg text { fill: var(--muted); font-size: 12px; }
+.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,.12); border-radius: 6px; padding: 6px 8px; font-size: 12px; white-space: nowrap; }
+details { font-size: 13px; color: var(--muted); }
+details summary { cursor: pointer; color: var(--fg); font-weight: 600; }
+details ul { padding-left: 18px; }
+.err { color: var(--bad); }
+.bt-verdict { font-size: 22px; font-weight: 700; margin: 12px 0 4px; }
+.bt-desc { font-size: 14px; margin: 0 0 12px; }
+.bt-grid { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: 20px; align-items: start; }
+@media (max-width: 640px) { .bt-grid { grid-template-columns: 1fr; } }
+.bt-plot { position: relative; }
+.bt-plot svg text { fill: var(--muted); font-size: 11px; }
+.bt-side { display: flex; flex-direction: column; gap: 14px; }
+.bt-side .l { font-size: 13px; color: var(--muted); display: block; }
+.bt-side .n { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bt-side .n small { font-size: 14px; color: var(--muted); font-weight: 400; }
+.meter { height: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin-top: 4px; }
+.meter > div { height: 100%; border-radius: 999px; }
+.bt-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 18px; }
+.bt-lists h3 { font-size: 14px; margin: 0 0 8px; }
+.bt-item { display: grid; grid-template-columns: 1fr 120px 34px; gap: 8px; align-items: center; font-size: 13px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.bt-item .sub { color: var(--muted); font-size: 12px; }
+.bt-item .sc { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+footer { color: var(--muted); font-size: 12px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>금 매수 타이밍 대시보드</h1>
+    <p class="sub">주요 지표 12개를 하나씩 '매수 유리 / 중립 / 매수 불리'로 판정하고, 종합 점수는 참고로 보여줍니다 · 기준일 <span id="asof">—</span> · 매일 아침 갱신</p>
+    <p class="take" id="take">불러오는 중…</p>
+  </header>
+
+  <section class="card">
+    <h2>지표별 판정</h2>
+    <p class="cap">각 지표가 지금 금을 사기에 유리한지 불리한지. 매수 유리 → 매수 불리 순이고, (강)은 그 신호가 특히 뚜렷하다는 뜻입니다.</p>
+    <div class="tally">
+      <div class="buy"><span class="n" id="t-buy">—</span><span class="l">매수 유리 쪽</span></div>
+      <div class="neutral"><span class="n" id="t-neutral">—</span><span class="l">중립</span></div>
+      <div class="avoid"><span class="n" id="t-avoid">—</span><span class="l">매수 불리 쪽</span></div>
+    </div>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section class="card" id="bottom">
+    <h2>저점 근접도</h2>
+    <p class="cap">위 판정과 별개로, 금값이 바닥에 얼마나 가까운지 봅니다. <b>비관 극단도</b>는 금을 누르는 힘(강달러·고금리·자금 이탈 등)이 얼마나 극단까지 갔는지, <b>반전 신호</b>는 그 힘이 꺾이기 시작했는지를 0~100으로 나타냅니다.</p>
+    <p class="bt-verdict" id="bt-verdict">—</p>
+    <p class="bt-desc" id="bt-desc"></p>
+    <div class="bt-grid">
+      <div class="bt-plot" id="bt-plot"></div>
+      <div class="bt-side">
+        <div><span class="l">비관 극단도</span><span class="n" id="bt-ext">—</span><div class="meter"><div id="m-ext"></div></div></div>
+        <div><span class="l">반전 신호</span><span class="n" id="bt-turn">—</span><div class="meter"><div id="m-turn"></div></div></div>
+        <p class="cap">비관이 극단(오른쪽)이면서 반전 신호까지 켜질 때(위쪽)가 바닥을 지나는 구간에 자주 나타나는 조합입니다.</p>
+      </div>
+    </div>
+    <div class="bt-lists">
+      <div><h3>비관 극단도 항목</h3><div id="bt-list-ext"></div></div>
+      <div><h3>반전 신호 항목</h3><div id="bt-list-turn"></div></div>
+    </div>
+  </section>
+
+  <section class="card brief">
+    <h2>AI 데일리 코멘트</h2>
+    <p class="cap">Claude가 매일 지표를 읽고 쓰는 요약 · <span id="b-date">—</span></p>
+    <p class="head" id="b-head">—</p>
+    <p id="b-1"></p><p id="b-2"></p><p id="b-3"></p>
+    <p class="watch"><b>다음에 볼 것</b> · <span id="b-watch"></span></p>
+  </section>
+
+  <h2 class="sec-title">종합 점수 (참고)</h2>
+  <p class="cap" style="margin-top:-16px">지표별 판정을 −2(매수 불리 강) ~ +2(매수 유리 강)로 바꾸고 중요도(가중치)를 곱해 합친 값입니다.</p>
+  <div class="grid2">
+    <section class="card">
+      <h2>종합 점수 · 원화 투자자</h2>
+      <p class="cap">달러 기준 10개 지표 + 환율·국내 프리미엄 (−100 ~ +100)</p>
+      <p class="big" id="s-total">—</p>
+      <p class="verdict" id="v-total">—</p>
+      <div id="g-total"></div>
+    </section>
+    <section class="card">
+      <h2>달러 기준 점수 · 국제 금값</h2>
+      <p class="cap">환율 효과를 뺀 국제 금값 환경 (−100 ~ +100)</p>
+      <p class="big" id="s-global">—</p>
+      <p class="verdict" id="v-global">—</p>
+      <div id="g-global"></div>
+    </section>
+  </div>
+  <section class="card">
+    <h2>점수에 대한 지표별 기여도</h2>
+    <p class="cap">막대 = 판정 점수(−2 ~ +2). 오른쪽 숫자는 가중치를 곱한 기여도입니다.</p>
+    <div class="bars" id="bars"></div>
+    <div class="legend"><span>← 매수 불리</span><span>매수 유리 →</span></div>
+  </section>
+
+  <section class="card">
+    <h2>지표 상세</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>지표</th><th>현재값</th><th>기준일</th><th>변화</th><th>판정</th><th>가중치</th><th>해석</th><th>출처</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>금 가격 (월말, USD/oz)</h2>
+      <p class="cap" id="hist-cap">2026년 1월 이후</p>
+      <div class="chart" id="c-gold"></div>
+    </section>
+    <section class="card">
+      <h2>미국 10년 실질금리 (월평균, %)</h2>
+      <p class="cap">실질금리가 오를수록 금에는 역풍</p>
+      <div class="chart" id="c-ry"></div>
+    </section>
+  </div>
+
+  <details>
+    <summary>판정과 점수는 어떻게 매기나요?</summary>
+    <ul>
+      <li>지표별 판정은 5단계입니다: 매수 유리 (강)(+2) · 매수 유리(+1) · 중립(0) · 매수 불리(−1) · 매수 불리 (강)(−2).</li>
+      <li>종합 점수는 이 판정 값에 가중치를 곱해 더한 뒤 −100 ~ +100으로 환산한 것입니다.</li>
+      <li>가중치: 실질금리 25 · 달러인덱스 15 · 중앙은행 매수 15 · 연준 금리 기대 10 · GLD 보유량 10 · 원/달러 환율 10 · CFTC 투기 포지션 5 · 가격 위치 5 · 기대인플레이션 5 · 상하이 프리미엄 5 · 공포지수(VIX) 5 · KRX 프리미엄 5.</li>
+      <li>종합 판정 구간: +40 이상 매수 우호(강) · +15 이상 매수 우호 · −20 이상 중립·분할매수 검토 · −45 이상 관망 우세 · 그 아래 매수 비우호.</li>
+      <li>'달러 기준 점수'는 환율과 KRX 프리미엄을 뺀 10개 지표만으로 계산합니다.</li>
+      <li>각 지표의 판정은 Claude가 수치와 최근 흐름을 보고 매일 정하는 값이라 판단이 들어갑니다. 수치는 웹에서 찾은 언론·공식 발표를 옮긴 것으로, 기준일이 지표마다 다릅니다.</li>
+      <li>이 페이지는 참고용 정보이며 투자 권유가 아닙니다. 금값을 정확히 예측하는 지표는 없습니다.</li>
+    </ul>
+  </details>
+  <footer id="foot">—</footer>
+</div>
+
+<script>
+const BANDS = [
+  { min: 40, label: '매수 우호 (강)', cls: 'v-ok' },
+  { min: 15, label: '매수 우호', cls: 'v-ok' },
+  { min: -20, label: '중립 · 분할매수 검토', cls: 'v-mid' },
+  { min: -45, label: '관망 우세', cls: 'v-warn' },
+  { min: -Infinity, label: '매수 비우호', cls: 'v-bad' }
+];
+const band = (s) => BANDS.find((b) => s >= b.min);
+const fmt = (s) => (s > 0 ? '+' : '') + Math.round(s);
+const sig = (s) => {
+  s = +s;
+  const label = { 2: '매수 유리 (강)', 1: '매수 유리', 0: '중립', '-1': '매수 불리', '-2': '매수 불리 (강)' }[s] ?? '—';
+  return { label, cls: s > 0 ? 'buy' : s < 0 ? 'avoid' : 'neutral' };
+};
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const score = (rows) => {
+  const w = d3.sum(rows, (r) => +r.weight);
+  return w ? d3.sum(rows, (r) => +r.weight * +r.score) / (2 * w) * 100 : null;
+};
+
+let IND = [], HIST = [];
+
+function gauge(target, s) {
+  target.replaceChildren();
+  const W = target.clientWidth || 300, H = 46;
+  const x = d3.scaleLinear().domain([-100, 100]).range([4, W - 4]);
+  const svg = d3.select(target).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', '점수 게이지 ' + fmt(s));
+  [[-100, -45, 'var(--bad)'], [-45, -20, 'var(--warn)'], [-20, 15, 'var(--neutral)'], [15, 100, 'var(--ok)']].forEach(([a, b, c]) =>
+    svg.append('rect').attr('x', x(a)).attr('width', x(b) - x(a)).attr('y', 8).attr('height', 10).style('fill', c).style('opacity', 0.35));
+  svg.append('line').attr('x1', x(s)).attr('x2', x(s)).attr('y1', 2).attr('y2', 24).style('stroke', 'var(--fg)').style('stroke-width', 3);
+  [-100, 0, 100].forEach((t, i) => svg.append('text').attr('x', x(t)).attr('y', 40)
+    .attr('text-anchor', i === 0 ? 'start' : i === 2 ? 'end' : 'middle').text(t > 0 ? '+' + t : t));
+}
+
+function line(target, field, f, color) {
+  target.replaceChildren();
+  const parse = d3.utcParse('%Y-%m');
+  const pts = HIST.map((r) => ({ date: parse(r.month), v: +r[field], month: r.month })).filter((p) => p.date && !isNaN(p.v));
+  if (!pts.length) return;
+  const W = target.clientWidth || 320, H = 220, m = { t: 12, r: 14, b: 26, l: 56 };
+  const x = d3.scaleUtc().domain(d3.extent(pts, (p) => p.date)).range([m.l, W - m.r]);
+  const ext = d3.extent(pts, (p) => p.v), pad = (ext[1] - ext[0]) * 0.12 || 1;
+  const y = d3.scaleLinear().domain([ext[0] - pad, ext[1] + pad]).nice().range([H - m.b, m.t]);
+  const svg = d3.select(target).append('svg').attr('width', W).attr('height', H).attr('role', 'img');
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat(f))
+    .call((g) => { g.select('.domain').remove(); g.selectAll('line').style('stroke', 'var(--grid)'); });
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.min(6, Math.floor(W / 70)))).tickFormat(d3.utcFormat('%-m월')))
+    .call((g) => { g.selectAll('path,line').style('stroke', 'var(--axis)'); });
+  svg.append('path').datum(pts).attr('fill', 'none').style('stroke', color).style('stroke-width', 2)
+    .attr('d', d3.line().x((p) => x(p.date)).y((p) => y(p.v)));
+  svg.selectAll('circle.pt').data(pts).join('circle').attr('class', 'pt').attr('cx', (p) => x(p.date)).attr('cy', (p) => y(p.v)).attr('r', 3).style('fill', color);
+  const tip = el('div', 'tip'); tip.hidden = true; target.append(tip);
+  const focus = svg.append('circle').attr('r', 5).style('fill', 'none').style('stroke', color).style('stroke-width', 2).attr('visibility', 'hidden');
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).style('fill', 'transparent')
+    .on('pointermove', (ev) => {
+      const [mx] = d3.pointer(ev);
+      const p = pts[d3.leastIndex(pts, (q) => Math.abs(x(q.date) - mx))];
+      focus.attr('cx', x(p.date)).attr('cy', y(p.v)).attr('visibility', 'visible');
+      tip.hidden = false; tip.textContent = p.month + ' · ' + f(p.v);
+      const tw = tip.offsetWidth;
+      tip.style.left = Math.min(Math.max(0, x(p.date) - tw / 2), W - tw) + 'px';
+      tip.style.top = Math.max(0, y(p.v) - 36) + 'px';
+    })
+    .on('pointerleave', () => { tip.hidden = true; focus.attr('visibility', 'hidden'); });
+}
+
+function render() {
+  // tally
+  const buy = IND.filter((r) => +r.score > 0).length, neu = IND.filter((r) => +r.score === 0).length, avo = IND.filter((r) => +r.score < 0).length;
+  $('t-buy').textContent = buy; $('t-neutral').textContent = neu; $('t-avoid').textContent = avo;
+  const total = score(IND), global = score(IND.filter((r) => r.group === '달러 기준'));
+  $('take').textContent = `오늘 ${IND.length}개 지표 중 매수 유리 쪽 ${buy}개, 중립 ${neu}개, 매수 불리 쪽 ${avo}개입니다. 가중치를 반영한 종합 점수는 ${fmt(total)}점(${band(total).label})입니다.`;
+
+  // cards
+  const cards = $('cards'); cards.replaceChildren();
+  IND.slice().sort((a, b) => +b.score - +a.score || +b.weight - +a.weight).forEach((r) => {
+    const s = sig(r.score);
+    const c = el('div', 'ic'), top = el('div', 'ic-top');
+    top.append(el('span', 'ic-name', r.name), el('span', 'badge ' + s.cls, s.label));
+    c.append(top, el('div', 'ic-val', r.display), el('div', 'ic-note', r.note), el('div', 'ic-date', r.asOf + ' 기준 · ' + r.change));
+    cards.append(c);
+  });
+
+  // scores
+  [['total', total], ['global', global]].forEach(([k, s]) => {
+    const b = band(s);
+    $('s-' + k).textContent = fmt(s); $('s-' + k).className = 'big ' + b.cls;
+    $('v-' + k).textContent = b.label; $('v-' + k).className = 'verdict ' + b.cls;
+    gauge($('g-' + k), s);
+  });
+
+  // bars
+  const bars = $('bars'); bars.replaceChildren();
+  IND.slice().sort((a, b) => (+b.score * +b.weight) - (+a.score * +a.weight)).forEach((r) => {
+    const s = +r.score, contrib = s * +r.weight, pct = Math.abs(s) / 2 * 50;
+    const row = el('div', 'bar-row'), track = el('div', 'track'), fill = el('div', 'fill');
+    fill.style.left = s >= 0 ? '50%' : (50 - pct) + '%';
+    fill.style.width = (s === 0 ? 0.8 : pct) + '%';
+    fill.style.background = s > 0 ? 'var(--ok)' : s < 0 ? 'var(--bad)' : 'var(--neutral)';
+    track.append(fill, el('div', 'mid'));
+    row.append(el('div', 'bar-name', r.name), track, el('div', 'bar-val', (contrib > 0 ? '+' : '') + contrib));
+    bars.append(row);
+  });
+
+  // table
+  const tb = $('rows'); tb.replaceChildren();
+  IND.forEach((r) => {
+    const tr = tb.insertRow();
+    const add = (t, cls) => { const td = tr.insertCell(); td.textContent = t; if (cls) td.className = cls; return td; };
+    add(r.name); add(r.display, 'num'); add(r.asOf, 'num'); add(r.change);
+    const s = sig(r.score); const td = add('', 'num'); td.append(el('span', 'badge ' + s.cls, s.label));
+    add(String(r.weight), 'num'); add(r.note); add(r.source || '');
+  });
+
+  // charts
+  line($('c-gold'), 'gold_close', (v) => '$' + d3.format(',.0f')(v), 'var(--accent)');
+  renderBottom();
+  line($('c-ry'), 'real_yield', (v) => d3.format('.2f')(v) + '%', 'var(--accent2)');
+}
+
+
+let BOT = [];
+const wavg = (rows) => { const w = d3.sum(rows, (r) => +r.weight); return w ? d3.sum(rows, (r) => +r.score * +r.weight) / w : null; };
+function bottomVerdict(e, t) {
+  if (e >= 60 && t >= 50) return ['저점 신호 강함 · 반전 시작', 'v-ok', '금을 누르던 힘이 극단까지 간 뒤 꺾이기 시작했습니다. 바닥을 지나는 구간에 자주 나타나는 조합입니다.'];
+  if (e >= 60 && t >= 25) return ['저점권 · 반전 조짐', 'v-ok', '비관이 극단에 가깝고 일부 반전 신호가 나타나고 있습니다. 바닥 다지기 구간일 가능성이 있습니다.'];
+  if (e >= 60) return ['저점권 접근 · 반전 신호 대기', 'v-warn', '금을 누르는 힘이 극단에 가깝지만 아직 꺾이지 않았습니다. 바닥 근처일 수 있으나, 반전이 확인되기 전까지는 더 내려갈 여지도 남아 있습니다.'];
+  if (e >= 40) return ['조정 진행 중', 'v-mid', '하락 압력이 쌓이고 있지만 아직 극단은 아닙니다.'];
+  return ['저점과 거리 있음', 'v-bad', '금을 누르는 힘이 극단과는 거리가 멉니다. 저점 매수 관점에서는 이른 구간입니다.'];
+}
+function bottomPlot(target, e, t) {
+  target.replaceChildren();
+  const S = Math.min(target.clientWidth || 300, 320), m = { t: 10, r: 10, b: 34, l: 34 };
+  const x = d3.scaleLinear().domain([0, 100]).range([m.l, S - m.r]), y = d3.scaleLinear().domain([0, 100]).range([S - m.b, m.t]);
+  const svg = d3.select(target).append('svg').attr('width', S).attr('height', S).attr('role', 'img')
+    .attr('aria-label', `저점 근접도: 비관 극단도 ${Math.round(e)}, 반전 신호 ${Math.round(t)}`);
+  const zone = (x0, x1, y0, y1, c, label) => {
+    svg.append('rect').attr('x', x(x0)).attr('y', y(y1)).attr('width', x(x1) - x(x0)).attr('height', y(y0) - y(y1)).style('fill', c).style('opacity', 0.12);
+    svg.append('text').attr('x', (x(x0) + x(x1)) / 2).attr('y', (y(y0) + y(y1)) / 2).attr('text-anchor', 'middle').attr('dominant-baseline', 'middle').text(label);
+  };
+  zone(0, 60, 0, 100, 'var(--neutral)', '아직 하락 여지');
+  zone(60, 100, 0, 50, 'var(--warn)', '저점권·반전 대기');
+  zone(60, 100, 50, 100, 'var(--ok)', '저점 신호');
+  svg.append('g').attr('transform', `translate(0,${S - m.b})`).call(d3.axisBottom(x).ticks(4)).call((g) => g.selectAll('path,line').style('stroke', 'var(--axis)'));
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4)).call((g) => g.selectAll('path,line').style('stroke', 'var(--axis)'));
+  svg.append('text').attr('x', (m.l + S - m.r) / 2).attr('y', S - 4).attr('text-anchor', 'middle').text('비관 극단도 →');
+  svg.append('text').attr('transform', `translate(10,${(m.t + S - m.b) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('반전 신호 →');
+  svg.append('circle').attr('cx', x(e)).attr('cy', y(t)).attr('r', 8).style('fill', 'var(--accent)').style('stroke', 'var(--panel)').style('stroke-width', 2);
+}
+function bottomList(target, rows) {
+  target.replaceChildren();
+  rows.forEach((r) => {
+    const it = el('div', 'bt-item');
+    const left = el('div'); left.append(el('div', null, r.name), el('div', 'sub', r.display + ' · ' + r.asOf));
+    left.title = '계산: ' + r.rule + '\n' + r.note;
+    const meter = el('div', 'meter'), f = el('div'); f.style.width = r.score + '%';
+    f.style.background = r.score >= 60 ? 'var(--ok)' : r.score >= 30 ? 'var(--warn)' : 'var(--neutral)';
+    meter.append(f);
+    it.append(left, meter, el('div', 'sc', String(r.score)));
+    target.append(it);
+  });
+}
+function renderBottom() {
+  if (!BOT.length) return;
+  const ext = BOT.filter((r) => r.group === '극단도'), turn = BOT.filter((r) => r.group === '반전 신호');
+  const e = wavg(ext), t = wavg(turn), [label, cls, desc] = bottomVerdict(e, t);
+  $('bt-verdict').textContent = label; $('bt-verdict').className = 'bt-verdict ' + cls;
+  $('bt-desc').textContent = desc;
+  $('bt-ext').innerHTML = ''; $('bt-ext').append(String(Math.round(e)), el('small', null, ' / 100'));
+  $('bt-turn').innerHTML = ''; $('bt-turn').append(String(Math.round(t)), el('small', null, ' / 100'));
+  $('m-ext').style.width = e + '%'; $('m-ext').style.background = 'var(--warn)';
+  $('m-turn').style.width = t + '%'; $('m-turn').style.background = 'var(--ok)';
+  bottomPlot($('bt-plot'), e, t);
+  bottomList($('bt-list-ext'), ext); bottomList($('bt-list-turn'), turn);
+}
+
+async function load() {
+  const get = (f) => fetch('data/' + f + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
+  try {
+    const [ind, hist, brief] = await Promise.all([get('indicators.json'), get('history.json'), get('brief.json')]);
+    try { BOT = (await get('bottom.json')).rows || []; } catch (e) { BOT = []; $('bt-verdict').textContent = '저점 데이터를 불러오지 못했습니다.'; }
+    IND = ind.rows || []; HIST = hist.rows || [];
+    const histMeta = (hist.meta || []).find((m) => m.label === '금');
+    if (histMeta) $('hist-cap').textContent = histMeta.value;
+    const b = (brief.rows || [])[0] || {};
+    $('asof').textContent = b.date || '—';
+    $('b-date').textContent = b.date || '—';
+    $('b-head').textContent = b.headline || '';
+    $('b-1').textContent = b.body1 || ''; $('b-2').textContent = b.body2 || ''; $('b-3').textContent = b.body3 || '';
+    $('b-watch').textContent = b.watch || '';
+    $('foot').textContent = '데이터 기준일 ' + (b.date || '—') + ' · 참고용 정보이며 투자 권유가 아닙니다';
+    render();
+    let w = window.innerWidth;
+    window.addEventListener('resize', () => { if (window.innerWidth !== w) { w = window.innerWidth; render(); } });
+  } catch (e) {
+    $('take').innerHTML = '';
+    $('take').append(el('span', 'err', '데이터를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.'));
+  }
+}
+load();
+</script>
+</body>
+</html>
