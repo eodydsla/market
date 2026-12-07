@@ -297,15 +297,16 @@
   A.bond_kr = (D) => {
     const c = bondCommon(D, 'kr'), us = bondCommon(D, 'us');
     const uM = new Map(us.T.map((r) => [r.d, r.us])), GK = c.T.filter((r) => uM.has(r.d)).map((r) => ({ d: r.d, s: uM.get(r.d) - r.kr }));
-    const gapK = GK.length ? (() => { const L2 = GK[GK.length - 1], b1 = back(GK, L2.d, 30); return { now: L2.s, avg: mean(since(GK, L2.d, MK.LONG_YEARS).map((r) => r.s)), ch: b1 ? L2.s - b1.s : 0 }; })() : null;
+    const gapK = GK.length ? (() => { const L2 = GK[GK.length - 1], b1 = back(GK, L2.d, 30); const u30 = new Map(D.L.series.us30.rows), hA = D.L.series.kr30.rows.filter((r) => u30.has(r[0])).map((r) => u30.get(r[0]) - r[1]), a5 = mean(since(GK, L2.d, MK.LONG_YEARS).map((r) => r.s)), aH = mean(hA);
+      return { now: L2.s, a5, aH, from: D.L.series.kr30.rows[0][0], avg: (a5 + aH) / 2, ch: b1 ? L2.s - b1.s : 0 }; })() : null;
     const KR = (D.S.macro || {}).kr || {}, lm = Object.keys(KR).filter((m) => /^\d{4}-\d{2}$/.test(m) && typeof (KR[m] || {}).lei === 'number').sort(), lei = KR[lm[lm.length - 1]].lei, leiP = KR[lm[lm.length - 2]].lei;
     const shortRows = [
       S('30년 금리 추세 (50·200일선)', `${c.y.toFixed(3)}% · 50일선 ${c.m50.toFixed(2)}% · 200일선 ${c.m200.toFixed(2)}%`, c.tt[1], c.tt[0] + ' · 금리가 오르면 장기채 가격은 약세'),
       S('1개월 금리 변화', c.ch == null ? '—' : `${sg(c.ch)}bp`, c.ch == null ? 'neu' : c.ch > 10 ? 'warn' : c.ch < -10 ? 'ok' : 'neu', '30년물은 금리 1%p에 가격이 약 15% 안팎 움직여요'),
       S('경기 방향 (선행지수 순환변동치)', `${lei.toFixed(1)} (${lm[lm.length - 1]}, 전월 ${leiP.toFixed(1)})`, lei < leiP ? 'ok' : lei > leiP ? 'warn' : 'neu', lei < leiP ? '경기가 꺾이면 금리 하락에 유리' : '경기가 좋아지면 금리가 내려가기 어려움'),
       S('미국 30년 금리 흐름', `${us.y.toFixed(2)}% · ${us.tt[0]}`, us.tt[1], '미국 장기금리가 한국 장기금리를 끌고 가는 경향'),
-      gapK && S('한미 30년 금리차 (미국 − 한국)', `${sg(gapK.now, 2)}%p · 5년 평균 ${sg(gapK.avg, 2)}%p · 1개월 ${sg(gapK.ch * 100)}bp`, gapK.now - gapK.avg > 0.3 || gapK.ch > 0.1 ? 'warn' : gapK.now - gapK.avg < -0.3 && gapK.ch <= 0 ? 'ok' : 'neu',
-        gapK.now - gapK.avg > 0.3 ? '미국 금리가 평소보다 훨씬 높아 한국 금리도 따라 올라갈 압력' : gapK.ch > 0.1 ? '금리차가 빠르게 벌어지는 중 · 한국 금리 상승 압력' : '금리차가 평소 범위 · 따라 올라갈 압력은 크지 않음')].filter(Boolean);
+      gapK && S('한미 30년 금리차 (미국 − 한국)', `${sg(gapK.now, 2)}%p · 5년 평균 ${sg(gapK.a5, 2)}%p · ${gapK.from}년~ 평균 ${sg(gapK.aH, 2)}%p · 1개월 ${sg(gapK.ch * 100)}bp`, gapK.now - gapK.avg > 0.3 || gapK.ch > 0.1 ? 'warn' : gapK.now - gapK.avg < -0.3 && gapK.ch <= 0 ? 'ok' : 'neu',
+        gapK.now - gapK.avg > 0.3 ? '두 평균의 평균보다 0.3%p 넘게 넓음 · 미국 금리가 평소보다 훨씬 높아 한국 금리도 따라 올라갈 압력' : gapK.ch > 0.1 ? '금리차가 빠르게 벌어지는 중 · 한국 금리 상승 압력' : '금리차가 평소 범위 · 따라 올라갈 압력은 크지 않음')].filter(Boolean);
     const NW = D.L.now || {}, cpiNow = NW.kr_cpi_yoy, baseNow = NW.kr_base, CP = new Map(D.L.series.kr_cpi.rows), BS = new Map(D.L.series.kr_base.rows);
     const hist = D.L.series.kr30.rows.filter((r) => CP.has(r[0]) && CP.has(r[0] - 1)).map((r) => ({ y: r[0], real: r[1] - (CP.get(r[0]) / CP.get(r[0] - 1) - 1) * 100, sp: BS.has(r[0]) ? r[1] - BS.get(r[0]) : null }));
     const mAvg = {}; for (const r of c.T) (mAvg[r.d.slice(0, 7)] = mAvg[r.d.slice(0, 7)] || []).push(r.kr);
