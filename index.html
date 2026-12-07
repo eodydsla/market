@@ -81,12 +81,13 @@ a.card:focus-visible { outline: 3px solid var(--c); outline-offset: 3px; }
 .note { color: var(--faint); font-size: 12px; text-align: center; margin-top: 36px; line-height: 1.7; }
 @media (prefers-reduced-motion: reduce) { a.card, .meter .mark { transition: none; } .skeleton { animation: none; } }
 </style>
+<link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
+<div class="site-nav"><div class="in"><a class="brand" href="./"><i></i><span>마켓 데일리 체크</span></a><nav class="links" aria-label="대시보드"><a href="gold/" style="--c:var(--site-gold)"><span class="d"></span>금</a><a href="btc/" style="--c:var(--site-btc)"><span class="d"></span>비트코인</a><a href="kospi/" style="--c:var(--site-kospi)"><span class="d"></span>KOSPI</a></nav></div></div>
 <div class="wrap">
   <header class="hero">
     <div>
-      <div class="eyebrow">Market Daily Check</div>
       <h1>마켓 데일리 체크</h1>
       <p class="lead">금, 비트코인, KOSPI가 지금 싼 편인지 비싼 편인지 매일 아침 한눈에. 카드를 누르면 자세한 대시보드로 이동해요.</p>
     </div>
