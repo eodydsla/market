@@ -125,18 +125,16 @@
     const p5 = since(P, LP.d, MK.LONG_YEARS), ath = Math.max(...p5.map((r) => r.p)), athR = p5.find((r) => r.p === ath), dd = (LP.p / ath - 1) * 100;
     const byY = {}; for (const r of P) (byY[+r.d.slice(0, 4)] = byY[+r.d.slice(0, 4)] || []).push(r.p);
     const bm = D.SP && D.SP.m2 ? ratioVs(Object.entries(byY).filter(([y]) => +y < YEAR).map(([y, x]) => [+y, mean(x)]), D.L.series.us_m2.rows, 1, LP.p, D.SP.m2.value, MK.LONG_YEARS) : null;
-    const ryB = gRow(D, 'real_yield'), rAvgB = (mean(D.L.series.us_real10.rows.filter((r) => r[0] >= YEAR - 10).map((r) => r[1])) + mean(D.L.series.us_real10.rows.filter((r) => r[0] >= YEAR - 15).map((r) => r[1]))) / 2;
     const lossScore = loss <= 55 ? clip(loss / 55 * 60) : clip(60 + (loss - 55) / 15 * 40);
     const long = horizon([
       lens('price', [trendRow(T5(P.map((r) => [LR.yearFrac(r.d), r.p]), LP.p, LP.d), (v) => usd(v))]),
       lens('real', [R('UTXO 손실 비율 (보유자 단가 대비)', `${loss.toFixed(1)}%`, '55% 이상이면 역사적 바닥권', lossScore, '보유 물량 중 산 가격보다 싸게 들고 있는 비율')]
-        .concat(ryB ? [R('실질금리 (돈의 비용)', ryB.display, '0%면 100점 · 2.5% 이상이면 0점', clip(100 - ryB.value / 2.5 * 100), '실질금리가 높으면 이자 없는 위험자산에 부담')] : [])
         .concat(bm ? [R('비트코인 ÷ 미국 M2 통화량', `5년 평균 대비 ${sg(bm.dev)}%`, `M2 ${Math.round(D.SP.m2.value).toLocaleString('en-US')}십억 달러 (${D.SP.m2.month})`, ratioScore(bm.dev / 2), '풀린 돈에 비해 가격 위치 · 변동이 커서 ±60%를 0/100점으로')] : []))], LONG);
     const pw = LR.btcPower(P.map((r) => [r.d, r.p])), fair = pw.fair(LP.d), dev = (LP.p / fair - 1) * 100;
     const all = rows.filter((r) => r[0] >= `${YEAR - LR.WINDOW}`).map((r) => parseFloat(r[1])), lp = pct(all, loss);
     const ultra = horizon([
       lens('price', [R('장기 로그 추세선(파워 법칙) 대비', `${sg(dev)}%`, `추세가 약 ${usd(fair)} · 2013년~ 가격으로 그은 선`, devScore(dev))]),
-      lens('real', [R(`UTXO 손실 비율 · 최근 ${LR.WINDOW}년 중 위치`, `${loss.toFixed(1)}%`, `${rows.find((r) => r[0] >= `${YEAR - LR.WINDOW}`)[0].slice(0, 4)}년~ 기록 중 지금보다 손실 비율이 낮았던 때 ${Math.round(lp)}%`, lp), ryB && R('실질금리 · 최근 10~15년 평균 대비', ryB.display, `10년·15년 평균의 평균 ${rAvgB.toFixed(2)}%`, clip(50 - (ryB.value - rAvgB) * 25), '실질금리가 평균보다 높으면 위험자산에 부담')].filter(Boolean))], ULTRA);
+      lens('real', [R(`UTXO 손실 비율 · 최근 ${LR.WINDOW}년 중 위치`, `${loss.toFixed(1)}%`, `${rows.find((r) => r[0] >= `${YEAR - LR.WINDOW}`)[0].slice(0, 4)}년~ 기록 중 지금보다 손실 비율이 낮았던 때 ${Math.round(lp)}%`, lp)])], ULTRA);
     return { id: 'btc', name: '비트코인', href: 'btc/', asOf: last[0], price: LP.p, power: pw, fair,
       now: { text: usd(LP.p), sub: `손실 상태 UTXO ${loss.toFixed(1)}%` },
       short: shortOf(shortRows), long, ultra,
