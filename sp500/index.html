@@ -61,9 +61,9 @@ details summary { cursor: pointer; font-weight: 700; }
 details li { line-height: 1.7; font-size: 14px; }
 .foot { color: var(--faint); font-size: 12px; text-align: center; line-height: 1.7; }
 </style>
-<link rel="stylesheet" href="../assets/site.css?v=20261208f">
-<script src="../assets/longrun.js?v=20261208f"></script>
-<script src="../assets/calc.js?v=20261208f"></script>
+<link rel="stylesheet" href="../assets/site.css?v=20261208g">
+<script src="../assets/longrun.js?v=20261208g"></script>
+<script src="../assets/calc.js?v=20261208g"></script>
 </head>
 <body>
 <div class="site-nav"><div class="in"><a class="brand" href="../"><i></i><span>마켓 데일리 체크</span></a><nav class="links" aria-label="대시보드"><a href="../gold/" style="--c:var(--site-gold)"><span class="d"></span>금</a><a href="../btc/" style="--c:var(--site-btc)"><span class="d"></span>비트코인</a><a href="../kospi/" style="--c:var(--site-kospi)"><span class="d"></span>KOSPI</a><a href="../sp500/" style="--c:var(--site-sp)" aria-current="page"><span class="d"></span>S&amp;P 500</a><a href="../usd/" style="--c:var(--site-usd)"><span class="d"></span>달러</a><a href="../bond/" style="--c:var(--site-bond)"><span class="d"></span>채권</a></nav></div></div>
@@ -112,7 +112,7 @@ details li { line-height: 1.7; font-size: 14px; }
   <details class="card">
     <summary>판정 기준 보기</summary>
     <ul>
-      <li><b>장기 3년 · 매력도 (0~100)</b> = 선행 PER 30% + 주식 위험 프리미엄 30% + 지수÷M2 통화량 30% + 최고점 대비 하락폭 10%. 60 이상 매력 높음 · 40~60 매력 있음 · 20~40 보통 · 20 미만 매력 낮음.</li>
+      <li><b>장기 3년 · 매력도 (0~100)</b> = 선행 PER 30% + 주식 위험 프리미엄 30% + 지수÷M2 통화량 30% + 최고점 대비 하락폭 10%. 0~100점, 20점 간격: 80 이상 크게 저평가 · 60~80 저평가 · 40~60 적정 · 20~40 고평가 · 20 미만 크게 고평가.</li>
       <li><b>지수÷M2</b>: S&amp;P 500을 미국 M2 통화량으로 나눈 값이 최근 20년 평균과 같으면 50점, 30% 낮으면 100점, 30% 높으면 0점. KOSPI의 시가총액/M2와 같은 생각이에요.</li>
       <li><b>선행 PER</b>: 10년 평균보다 낮을수록 높은 점수 (평균과 같으면 50점, 20% 낮으면 100점, 20% 높으면 0점).</li>
       <li><b>주식 위험 프리미엄</b>: 이익수익률(1÷선행 PER) − 미국 10년 국채 금리. 0%p면 0점, 4%p 이상이면 100점. 낮을수록 같은 돈을 국채에 넣는 쪽이 상대적으로 나아요.</li>

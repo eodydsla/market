@@ -15,7 +15,7 @@
   LR.yearFrac = (d) => { const t = new Date(d + 'T00:00:00Z'); const y = t.getUTCFullYear(); return y + (t - Date.UTC(y, 0, 1)) / (365.25 * 864e5); };
 
   // 사는 사람 기준 판정. dev = (지금 / 기준 − 1) × 100. 양수면 비쌈.
-  LR.verdict = (dev) => dev <= -30 ? ['크게 저평가', 'ok'] : dev <= -10 ? ['저평가', 'ok'] : dev < 15 ? ['적정 (추세 부근)', 'neu'] : dev < 40 ? ['고평가', 'warn'] : ['크게 고평가', 'bad'];
+  LR.verdict = (dev) => dev <= -36 ? ['크게 저평가', 'ok'] : dev <= -12 ? ['저평가', 'ok'] : dev < 12 ? ['적정', 'neu'] : dev < 36 ? ['고평가', 'warn'] : ['크게 고평가', 'bad']; // 판정표 점수(50 − 편차×5/6)의 20점 구간과 같음
   LR.TONE = { ok: 'var(--ok, #2f7d4f)', bad: 'var(--bad, #b4412f)', warn: 'var(--warn, #b7791f)', neu: 'var(--neutral, #8a857a)' };
 
   // 작은 차트: 연간 값 + 기준선(추세 또는 평균) + 지금 점
