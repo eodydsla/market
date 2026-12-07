@@ -19,9 +19,9 @@
   const YEAR = new Date().getUTCFullYear();
 
   // ---------- 공통 판정 규칙
-  const LONG = (s) => s >= 60 ? ['매력 높음', 'ok'] : s >= 40 ? ['매력 있음', 'ok'] : s >= 20 ? ['보통', 'neu'] : ['매력 낮음', 'bad'];
-  const ULTRA = (s) => s >= 70 ? ['크게 저평가', 'ok'] : s >= 55 ? ['저평가', 'ok'] : s >= 45 ? ['적정', 'neu'] : s >= 30 ? ['고평가', 'warn'] : ['크게 고평가', 'bad'];
-  const SHORT = (s) => s >= 65 ? ['단기 우호', 'ok'] : s >= 35 ? ['혼조', 'neu'] : ['단기 비우호', 'warn'];
+  const LONG = (s) => s >= 80 ? ['매력 높음', 'ok'] : s >= 60 ? ['매력 있음', 'ok'] : s >= 40 ? ['보통', 'neu'] : s >= 20 ? ['매력 적음', 'warn'] : ['매력 낮음', 'bad'];
+  const ULTRA = (s) => s >= 80 ? ['크게 저평가', 'ok'] : s >= 60 ? ['저평가', 'ok'] : s >= 40 ? ['적정', 'neu'] : s >= 20 ? ['고평가', 'warn'] : ['크게 고평가', 'bad'];
+  const SHORT = (s) => s >= 60 ? ['단기 우호', 'ok'] : s >= 40 ? ['혼조', 'neu'] : ['단기 비우호', 'warn'];
   const CHEAP = (s) => s >= 60 ? ['쌈', 'ok'] : s >= 40 ? ['보통', 'neu'] : ['비쌈', 'bad'];
   MK.LONG = LONG; MK.ULTRA = ULTRA; MK.SHORT = SHORT;
   const devScore = (dev) => clip(50 - dev * 5 / 6);          // 기준 대비 ±60% → 0/100
@@ -280,9 +280,10 @@
   MK.pill = pill; MK.esc = esc;
   const gauge = (segs, pos, ticks) => `<div class="vc-g">${segs.map((s) => `<span style="left:${s[0]}%;width:${s[1] - s[0]}%;background:${s[2]}"></span>`).join('')}<b style="left:${Math.max(0, Math.min(100, pos))}%"></b></div><div class="vc-t">${ticks.map((t) => `<span style="left:${t[1]}%">${t[0]}</span>`).join('')}</div>`;
   const okL = 'color-mix(in srgb, ' + TONE.ok + ' 55%, transparent)';
-  MK.LONG_GAUGE = (s) => gauge([[0, 20, TONE.bad], [20, 40, TONE.neu], [40, 60, okL], [60, 100, TONE.ok]], s, [['매력 낮음', 10], ['보통', 30], ['매력 있음', 50], ['매력 높음', 80]]);
-  MK.ULTRA_GAUGE = (s) => gauge([[0, 30, TONE.bad], [30, 45, TONE.warn], [45, 55, TONE.neu], [55, 70, okL], [70, 100, TONE.ok]], s, [['크게 고평가', 15], ['고평가', 37.5], ['적정', 50], ['저평가', 62.5], ['크게 저평가', 85]]);
-  MK.SHORT_GAUGE = (s) => gauge([[0, 35, TONE.warn], [35, 65, TONE.neu], [65, 100, TONE.ok]], s, [['단기 비우호', 17.5], ['혼조', 50], ['단기 우호', 82.5]]);
+  const G5 = [[0, 20, TONE.bad], [20, 40, TONE.warn], [40, 60, TONE.neu], [60, 80, okL], [80, 100, TONE.ok]];
+  MK.LONG_GAUGE = (s) => gauge(G5, s, [['매력 낮음', 10], ['매력 적음', 30], ['보통', 50], ['매력 있음', 70], ['매력 높음', 90]]);
+  MK.ULTRA_GAUGE = (s) => gauge(G5, s, [['크게 고평가', 10], ['고평가', 30], ['적정', 50], ['저평가', 70], ['크게 저평가', 90]]);
+  MK.SHORT_GAUGE = (s) => gauge([[0, 40, TONE.warn], [40, 60, TONE.neu], [60, 100, TONE.ok]], s, [['단기 비우호', 20], ['혼조', 50], ['단기 우호', 80]]);
   const lensLine = (h) => h.lenses.map((l) => `${l.title} ${l.score}점`).join(' · ');
   const cnt = (rows) => `유리 ${rows.filter((r) => r.tone === 'ok').length} · 중립 ${rows.filter((r) => r.tone === 'neu').length} · 불리 ${rows.filter((r) => r.tone !== 'ok' && r.tone !== 'neu').length}`;
   MK.cnt = cnt; MK.lensLine = lensLine;
@@ -313,7 +314,7 @@
         <div class="jt-w"><table><thead><tr><th>관점</th><th>지표</th><th>지금 · 기준</th><th>판정</th></tr></thead><tbody>${hz(a.long)}</tbody></table></div></div>
       <div class="jt-sec"><div class="jt-h"><h3>초장기 <small>10~15년 · 최근 ${LR.WINDOW}년 기준${a.chart && a.chart.kind === 'mean' ? '' : ' · 가격은 로그 추세'}</small></h3>${pill(`${a.ultra.label} · ${a.ultra.score}점`, a.ultra.tone)}</div>
         <div class="jt-w"><table><thead><tr><th>관점</th><th>지표</th><th>지금 · 기준</th><th>판정</th></tr></thead><tbody>${hz(a.ultra)}</tbody></table></div></div>
-      <p class="mut">점수는 0~100이고 높을수록 지금 사기에 유리(싼 쪽)해요. 장기·초장기 점수 = 가격 위치와 현실 지표 점수의 평균. 단기 점수 = 요인별 유리 100 · 중립 50 · 불리 0의 평균.</p>
+      <p class="mut">점수는 0~100이고 50이 보통, 높을수록 지금 사기에 유리(싼 쪽)해요. 20점 간격 5단계: 0~20 · 20~40 · 40~60(보통) · 60~80 · 80~100. 개별 지표는 60 이상 쌈, 40 미만 비쌈. 장기·초장기 점수 = 가격 위치와 현실 지표 점수의 평균. 단기 점수 = 요인별 유리 100 · 중립 50 · 불리 0의 평균.</p>
     </section>`;
   };
   MK.chart = (host, a, opt) => {
