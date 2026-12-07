@@ -21,7 +21,7 @@
   // ---------- 공통 판정 규칙
   const LONG = (s) => s >= 80 ? ['크게 저평가', 'ok'] : s >= 60 ? ['저평가', 'ok'] : s >= 40 ? ['적정', 'neu'] : s >= 20 ? ['고평가', 'warn'] : ['크게 고평가', 'bad'];
   const ULTRA = LONG;
-  const SHORT = (s) => s >= 60 ? ['단기 우호', 'ok'] : s >= 40 ? ['혼조', 'neu'] : ['단기 비우호', 'warn'];
+  const SHORT = LONG;
   const CHEAP = (s) => s >= 60 ? ['저평가', 'ok'] : s >= 40 ? ['적정', 'neu'] : ['고평가', 'bad'];
   MK.LONG = LONG; MK.ULTRA = ULTRA; MK.SHORT = SHORT;
   const devScore = (dev) => clip(50 - dev * 5 / 6);          // 기준 대비 ±60% → 0/100
@@ -29,6 +29,9 @@
   const T5 = (pts, now, date) => { const tn = LR.yearFrac(date), use = pts.filter((p) => p[0] >= tn - MK.LONG_YEARS && p[0] <= tn && p[1] > 0), f = LR.fitLog(use), base = f.at(tn); return { dev: (now / base - 1) * 100, base, cagr: f.cagr }; };
   const trendRow = (t, fmt) => R('최근 5년 로그 추세선 대비', `${sg(t.dev)}%`, `5년 추세 연 ${sg(t.cagr * 100, 1)}% · 추세가 ${fmt(t.base)}`, devScore(t.dev), '5년 동안의 평균 상승 흐름보다 위인지 아래인지');
   const meanRow = (now, avg, txt, score, note) => R('최근 5년 평균 대비', txt, `5년 평균 ${avg}`, score, note);
+  const oversold = (now, ma, thr, maName, fmt) => { if (ma == null) return null; const g = (now / ma - 1) * 100;
+    return S('과매도 · 반등 여지', `${maName}보다 ${sg(g, 1)}%${fmt ? ' (' + fmt(ma) + ')' : ''}`, g <= thr ? 'ok' : 'neu',
+      g <= thr ? `${maName}보다 ${Math.abs(thr)}% 넘게 빠짐 · 많이 빠진 뒤엔 되돌림 반등이 잦아요` : g <= thr / 2 ? '꽤 빠졌지만 아직 과매도는 아님' : '과매도 아님'); };
   const toneScore = { ok: 100, neu: 50, warn: 0, bad: 0 };
   const S = (name, value, tone, note) => ({ name, value, tone, verdict: tone === 'ok' ? '유리' : tone === 'neu' ? '중립' : '불리', note });
   const R = (name, value, base, score, note) => { const c = CHEAP(score); return { name, value, base, score: Math.round(score), verdict: c[0], tone: c[1], note }; };
@@ -70,12 +73,13 @@
     const t4 = (r) => r.score >= 60 ? 'ok' : r.score >= 30 ? 'neu' : 'warn', s5 = (r) => r.score > 0 ? 'ok' : r.score < 0 ? 'warn' : 'neu';
     const shortRows = [
       S('가격 추세 (이동평균선)', b('price_turn').display, t4(b('price_turn')), '50·100·200일선 위로 올라서야 반전'),
+      H.length >= 10 && oversold(price, mean(H.slice(-10).map((r) => r.gold_close)), -10, '10개월 평균'),
       S('달러 방향', b('dxy_turn').display, t4(b('dxy_turn')), '달러가 꺾이면 금에 유리'),
       S('실질금리 방향', b('ry_turn').display, t4(b('ry_turn')), '실질금리가 꺾이면 금에 유리'),
       S('연준 금리 기대', b('fed_turn').display || gi('fed').display, b('fed_turn').score != null ? t4(b('fed_turn')) : s5(gi('fed')), '인하 기대가 커지면 금에 유리'),
       S('투자 자금 (금 ETF)', gi('etf').display, s5(gi('etf')), '자금이 다시 들어오면 유리'),
       S('투기 포지션 (CFTC)', gi('cot').display, s5(gi('cot')), '투기 매수가 많이 줄어 있으면 유리'),
-      S('중앙은행 매입', gi('cb').display, s5(gi('cb')), '중앙은행 매입은 하단을 받쳐줌')];
+      S('중앙은행 매입', gi('cb').display, s5(gi('cb')), '중앙은행 매입은 하단을 받쳐줌')].filter(Boolean);
     const m2Now = D.SP && D.SP.m2 ? D.SP.m2.value : null, ry = gi('real_yield');
     const gm = (yrs) => m2Now ? ratioVs(D.L.series.gold.rows, D.L.series.us_m2.rows, 1, price, m2Now, yrs) : null;
     const g5 = gm(MK.LONG_YEARS), g15 = gm(LR.WINDOW);
@@ -103,6 +107,7 @@
     const shortRows = [
       S('가격 추세 (50·200일선)', m50 ? `${usd(LP.p)} · 50일선 ${usd(m50)} · 200일선 ${m200 ? usd(m200) : '—'}` : usd(LP.p), tt[1], tt[0]),
       S('30일 가격 변화', ch30 == null ? '—' : `${sg(ch30, 1)}%`, ch30 == null ? 'neu' : ch30 > 5 ? 'ok' : ch30 < -5 ? 'warn' : 'neu', '최근 한 달 흐름'),
+      oversold(LP.p, m200, -25, '200일선'),
       S('손실 비율 1주 변화', d7 == null ? '—' : `${sg(d7, 1)}%p`, d7 == null ? 'neu' : d7 > 2 ? 'warn' : d7 < -2 ? 'ok' : 'neu', '오르면 물린 사람이 늘어나는 중 · 내리면 회복 중')];
     const fed = gRow(D, 'fed'); if (fed) shortRows.push(S('연준 금리 기대', fed.display, fed.score > 0 ? 'ok' : fed.score < 0 ? 'warn' : 'neu', '돈이 풀릴 기대가 커지면 위험자산에 유리'));
     const p5 = since(P, LP.d, MK.LONG_YEARS), ath = Math.max(...p5.map((r) => r.p)), athR = p5.find((r) => r.p === ath), dd = (LP.p / ath - 1) * 100;
@@ -128,7 +133,7 @@
     K.sort((p, q) => (p.d < q.d ? -1 : 1)); const LK = K[K.length - 1];
     const m50 = maOf(K, 'c', 50), m200 = maOf(K, 'c', 200), tt = trendTone(LK.c, m50, m200, true), f = (x) => Math.round(x).toLocaleString('ko-KR');
     const fM = keys.filter((k) => k.startsWith('M-')).sort().reverse().map((k) => St.assess[k].forecast).find((x) => x && x.rows);
-    const shortRows = [S('KOSPI 추세 (50·200일선)', `${f(LK.c)} · 50일선 ${m50 ? f(m50) : '—'} · 200일선 ${m200 ? f(m200) : '—'}`, tt[1], tt[0])]
+    const shortRows = [S('KOSPI 추세 (50·200일선)', `${f(LK.c)} · 50일선 ${m50 ? f(m50) : '—'} · 200일선 ${m200 ? f(m200) : '—'}`, tt[1], tt[0]), oversold(LK.c, m200, -15, '200일선')].filter(Boolean)
       .concat(fM ? fM.rows.filter((r) => r.name !== '수출액').slice(0, 6).map((r) => S(r.name, String(r.value || '').replace(/\s*\(.*\)$/, ''), r.tone === 'ok' ? 'ok' : r.tone === 'bad' ? 'warn' : 'neu', r.verdict)) : []);
     const mon = Object.entries((St.macro || {}).kr || {}).filter(([m, x]) => /^\d{4}-\d{2}$/.test(m) && x && typeof x.kospi === 'number').map(([m, x]) => ({ d: m + '-28', c: x.kospi }));
     const ser = mon.concat(K).sort((p, q) => (p.d < q.d ? -1 : 1)), s5 = since(ser, LK.d, MK.LONG_YEARS), hi = Math.max(...s5.map((r) => r.c)), dd = (LK.c / hi - 1) * 100;
@@ -159,7 +164,7 @@
     const fed = gRow(D, 'fed'), vix = gRow(D, 'risk');
     const shortRows = [
       S('지수 추세 (10개월선)', ma10 ? `${Math.round(close).toLocaleString('en-US')} · 10개월선 ${Math.round(ma10).toLocaleString('en-US')}` : '—', !ma10 ? 'neu' : close > ma10 ? 'ok' : 'warn', !ma10 ? '' : close > ma10 ? '10개월선 위 = 상승 추세 유지' : '10개월선 아래 = 하락 추세'),
-      S('최고점 대비 조정', `${sg(dd, 1)}%`, dd <= -10 ? 'warn' : dd <= -3 ? 'neu' : 'ok', dd <= -10 ? '조정이 깊어짐' : dd <= -3 ? '가벼운 조정' : '고점 부근'),
+      ma10 && oversold(close, ma10, -10, '10개월선'),
       S('국채 대비 주식 보상 (위험 프리미엄)', erp == null ? '—' : `${sg(erp, 2)}%p`, erp == null ? 'neu' : erp >= 3 ? 'ok' : erp >= 1 ? 'neu' : 'warn', `이익수익률 ${ey.toFixed(2)}% − 미 10년 ${y10 != null ? y10.toFixed(2) : '—'}%`),
       fed && S('연준 금리 기대', fed.display, fed.score > 0 ? 'ok' : fed.score < 0 ? 'warn' : 'neu', '인하 기대가 커지면 주식에 유리'),
       vix && S('공포지수 (VIX)', vix.display, vix.value >= 30 ? 'warn' : vix.value >= 20 ? 'neu' : 'ok', '20 넘으면 변동성 구간, 30 넘으면 공포')].filter(Boolean);
@@ -286,7 +291,7 @@
   const G5 = [[0, 20, TONE.bad], [20, 40, TONE.warn], [40, 60, TONE.neu], [60, 80, okL], [80, 100, TONE.ok]];
   MK.LONG_GAUGE = (s) => gauge(G5, s, [['크게 고평가', 10], ['고평가', 30], ['적정', 50], ['저평가', 70], ['크게 저평가', 90]]);
   MK.ULTRA_GAUGE = (s) => gauge(G5, s, [['크게 고평가', 10], ['고평가', 30], ['적정', 50], ['저평가', 70], ['크게 저평가', 90]]);
-  MK.SHORT_GAUGE = (s) => gauge([[0, 40, TONE.warn], [40, 60, TONE.neu], [60, 100, TONE.ok]], s, [['단기 비우호', 20], ['혼조', 50], ['단기 우호', 80]]);
+  MK.SHORT_GAUGE = MK.LONG_GAUGE;
   const lensLine = (h) => h.lenses.map((l) => `${l.title} ${l.score}점`).join(' · ');
   const cnt = (rows) => `유리 ${rows.filter((r) => r.tone === 'ok').length} · 중립 ${rows.filter((r) => r.tone === 'neu').length} · 불리 ${rows.filter((r) => r.tone !== 'ok' && r.tone !== 'neu').length}`;
   MK.cnt = cnt; MK.lensLine = lensLine;
@@ -317,7 +322,7 @@
         <div class="jt-w"><table><thead><tr><th>관점</th><th>지표</th><th>지금 · 기준</th><th>판정</th></tr></thead><tbody>${hz(a.long)}</tbody></table></div></div>
       <div class="jt-sec"><div class="jt-h"><h3>초장기 <small>10~15년 · 최근 ${LR.WINDOW}년 기준${a.chart && a.chart.kind === 'mean' ? '' : ' · 가격은 로그 추세'}</small></h3>${pill(`${a.ultra.label} · ${a.ultra.score}점`, a.ultra.tone)}</div>
         <div class="jt-w"><table><thead><tr><th>관점</th><th>지표</th><th>지금 · 기준</th><th>판정</th></tr></thead><tbody>${hz(a.ultra)}</tbody></table></div></div>
-      <p class="mut">점수는 0~100이고 50이 보통, 높을수록 지금 사기에 유리(싼 쪽)해요. 장기·초장기 모두 20점 간격 5단계: 0~20 크게 고평가 · 20~40 고평가 · 40~60 적정 · 60~80 저평가 · 80~100 크게 저평가. 장기·초장기 점수 = 가격 위치와 현실 지표 점수의 평균. 단기 점수 = 요인별 유리 100 · 중립 50 · 불리 0의 평균.</p>
+      <p class="mut">점수는 0~100이고 50이 보통, 높을수록 지금 사기에 유리(싼 쪽)해요. 단기·장기·초장기 모두 20점 간격 5단계: 0~20 크게 고평가 · 20~40 고평가 · 40~60 적정 · 60~80 저평가 · 80~100 크게 저평가. 장기·초장기 점수 = 가격 위치와 현실 지표 점수의 평균. 단기 점수 = 요인별 유리 100 · 중립 50 · 불리 0의 평균(유리한 요인이 많을수록 지금 사기 좋은 쪽).</p>
     </section>`;
   };
   MK.chart = (host, a, opt) => {
