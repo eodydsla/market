@@ -57,18 +57,18 @@
   },
   {
    "month": "2026-12",
-   "gold_close": 3794.6,
-   "real_yield": 2.91
+   "gold_close": 3778.5,
+   "real_yield": 2.9
   }
  ],
  "meta": [
   {
    "label": "금",
-   "value": "월말 현물 종가 USD/oz (metalsdaily.com). 12월은 12/4 종가"
+   "value": "월말 현물 종가 USD/oz (metalsdaily.com). 12월은 12/8 종가"
   },
   {
    "label": "실질금리",
-   "value": "10년 TIPS 월평균 % (econforecasting.com, FRED DFII10). 12월은 월초 평균"
+   "value": "10년 TIPS 월평균 % (econforecasting.com, FRED DFII10). 12월은 12/8까지 평균"
   }
  ]
 }
