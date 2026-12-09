@@ -78,10 +78,10 @@ a.card:focus-visible { outline: 3px solid var(--c); outline-offset: 3px; }
 </style>
 <link rel="stylesheet" href="assets/site.css?v=20261208g2">
 <script src="assets/longrun.js?v=20261208g2"></script>
-<script src="assets/calc.js?v=20261208g2"></script>
+<script src="assets/calc.js?v=20261209o"></script>
 </head>
 <body>
-<div class="site-nav"><div class="in"><a class="brand" href="./"><i></i><span>마켓 데일리 체크</span></a><nav class="links" aria-label="대시보드"><a href="gold/" style="--c:var(--site-gold)"><span class="d"></span>금</a><a href="btc/" style="--c:var(--site-btc)"><span class="d"></span>비트코인</a><a href="kospi/" style="--c:var(--site-kospi)"><span class="d"></span>KOSPI</a><a href="sp500/" style="--c:var(--site-sp)"><span class="d"></span>S&amp;P 500</a><a href="usd/" style="--c:var(--site-usd)"><span class="d"></span>달러</a><a href="bond/" style="--c:var(--site-bond)"><span class="d"></span>채권</a><a href="guide/" style="--c:var(--muted)"><span class="d"></span>읽는 법</a></nav></div></div>
+<div class="site-nav"><div class="in"><a class="brand" href="./"><i></i><span>마켓 데일리 체크</span></a><nav class="links" aria-label="대시보드"><a href="btc/" style="--c:var(--site-btc)"><span class="d"></span>비트코인</a><a href="sp500/" style="--c:var(--site-sp)"><span class="d"></span>S&amp;P 500</a><a href="usd/" style="--c:var(--site-usd)"><span class="d"></span>달러</a><a href="kospi/" style="--c:var(--site-kospi)"><span class="d"></span>KOSPI</a><a href="bond/" style="--c:var(--site-bond)"><span class="d"></span>채권</a><a href="gold/" style="--c:var(--site-gold)"><span class="d"></span>금</a><a href="guide/" style="--c:var(--muted)"><span class="d"></span>읽는 법</a></nav></div></div>
 <div class="wrap">
   <header class="hero">
     <div>
@@ -103,7 +103,7 @@ a.card:focus-visible { outline: 3px solid var(--c); outline-offset: 3px; }
     <p class="caveat"><b>바닥과 고점은 미리 알 수 없어요.</b> 단기 추세의 반전 신호는 실제로 오르기 시작한 걸 확인하는 신호라, 켜질 때는 보통 저점에서 이미 꽤 오른 뒤예요. 장기·초장기는 반전 여부를 빼고 가격 수준만 봅니다. 싸다고 곧바로 오르진 않아서, 장기 투자자들은 이런 구간에서 몇 달에 걸쳐 나눠 사는 경우가 많아요. 참고용이며 투자 권유가 아닙니다.</p>
   </section>
 
-  <p class="note">매일 Claude가 공개 자료를 모아 갱신합니다 · 금 07:47 · 비트코인 10:17 · KOSPI·달러·채권 10:41 · S&amp;P 500 08:13 (한국 시간)<br>참고용 정보이며 투자 권유가 아닙니다. · <a href="guide/">점수 읽는 법</a></p>
+  <p class="note">매일 Claude가 공개 자료를 모아 갱신합니다 · 금 07:27 · S&amp;P 500 08:13 · KOSPI·달러·채권 08:43 · 비트코인 09:09 (한국 시간)<br>참고용 정보이며 투자 권유가 아닙니다. · <a href="guide/">점수 읽는 법</a></p>
 </div>
 <script>
 (function () {
@@ -118,7 +118,7 @@ a.card:focus-visible { outline: 3px solid var(--c); outline-offset: 3px; }
     bond: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 17l6-6"/><circle cx="9.5" cy="11.5" r="1.1"/><circle cx="14.5" cy="16.5" r="1.1"/></svg>'
   };
   const META = { gold: ['금', '매수 타이밍 · 지표 12개'], btc: ['비트코인', 'UTXO 손실 비율'], kospi: ['KOSPI', '종합분석 · 밸류에이션'], sp500: ['S&P 500', '선행 PER · CAPE'], usd: ['달러', '원/달러 · 달러가 얼마나 싼가'], bond: ['채권 · 장기채 30년물', '미국채 · 한국채 30년 국채'] };
-  const IDS = ['gold', 'btc', 'kospi', 'sp500', 'usd', 'bond'];
+  const IDS = ['btc', 'sp500', 'usd', 'kospi', 'bond', 'gold'];
   const T = MK.TONE;
   const pill = (t, tone) => `<span class="pill" style="--tone:${T[tone] || T.neu}">${t}</span>`;
   // 먼저 빈 카드
