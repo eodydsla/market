@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>금융 스트레스 데일리 체크</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+:root {
+  --fg: #16191f; --muted: #5e6573; --faint: #8c93a1; --bg: #f5f6f8; --panel: #ffffff; --line: #dce0e7; --track: #eceef2;
+  --ok: #2f7d4f; --bad: #b4412f; --warn: #b7791f; --neutral: #8a857a;
+  --usd: #c2185b; --reer: #3b6ea5; --grid: #eceef2; --axis: #c4c9d2;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --fg: #e7eaf0; --muted: #98a0ae; --faint: #6b7380; --bg: #0e1115; --panel: #161a20; --line: #2a303a; --track: #20252d;
+    --ok: #5fb383; --bad: #e07a66; --warn: #e0a84f; --neutral: #9a958a; --usd: #f48fb1; --reer: #7aa7d9; --grid: #20252d; --axis: #3a414d; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: Pretendard, sans-serif; line-height: 1.5; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 32px 24px 60px; display: flex; flex-direction: column; gap: 22px; }
+h1 { margin: 0; }
+.lede { font-size: 17px; margin: 10px 0 0; line-height: 1.6; }
+.sub { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+.card { background: var(--panel); border: 1px solid var(--line); padding: 20px 22px; min-width: 0; }
+.card h2 { font-size: 17px; margin: 0; }
+.cap { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
+.pill { font-size: 13px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: color-mix(in srgb, var(--tone, var(--neutral)) 14%, transparent); color: var(--tone, var(--neutral)); white-space: nowrap; display: inline-block; }
+.pill.big { font-size: 18px; padding: 6px 16px; }
+.lt-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.comps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 16px; }
+.comp { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--bg); }
+.comp .n { font-size: 13px; color: var(--muted); }
+.comp .v { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.comp .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.bar { height: 8px; border-radius: 999px; background: var(--track); margin-top: 8px; position: relative; overflow: hidden; }
+.bar i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--usd); }
+.lt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 24px; margin-top: 16px; }
+.lt-grid h3 { font-size: 14px; margin: 0 0 6px; } .ok { color: var(--ok); } .bad { color: var(--bad); }
+.lt-grid ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.65; }
+.note { font-size: 13px; color: var(--muted); margin: 14px 0 0; line-height: 1.6; padding: 10px 12px; border-radius: 10px; background: var(--track); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.kpi .l { font-size: 13px; color: var(--muted); }
+.kpi .v { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.kpi .v small { font-size: 14px; font-weight: 500; color: var(--muted); margin-left: 3px; }
+.kpi .s { font-size: 12.5px; color: var(--muted); }
+.up { color: var(--bad); } .down { color: var(--ok); }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.ranges { display: inline-flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.ranges button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; padding: 5px 11px; cursor: pointer; }
+.ranges button + button { border-left: 1px solid var(--line); }
+.ranges button.on { background: var(--fg); color: var(--bg); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
+.sw { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.chart { width: 100%; position: relative; min-height: 280px; }
+.chart .tick text { fill: var(--muted); font-size: 12px; }
+.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,.12); border-radius: 8px; padding: 6px 10px; font-size: 12.5px; white-space: nowrap; z-index: 2; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
+.st-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+details summary { cursor: pointer; font-weight: 700; }
+details li { line-height: 1.7; font-size: 14px; }
+.foot { color: var(--faint); font-size: 12px; text-align: center; line-height: 1.7; }
+.zones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 14px; border-radius: 10px; overflow: hidden; font-size: 13px; }
+.zones div { padding: 10px 12px; background: color-mix(in srgb, var(--tone) 13%, transparent); border-top: 4px solid var(--tone); }
+.zones div.on { outline: 2px solid var(--tone); outline-offset: -2px; font-weight: 700; }
+.zones b { display: block; color: var(--tone); font-size: 14px; }
+table.ev { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; } table.ev td, table.ev th { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; } table.ev th { font-size: 12.5px; color: var(--muted); font-weight: 600; } table.ev td.num { font-variant-numeric: tabular-nums; font-weight: 700; }
+@media (max-width: 640px) { .zones { grid-template-columns: repeat(2, 1fr); } }
+</style>
+<link rel="stylesheet" href="../assets/site.css?v=20261212s">
+<script src="../assets/longrun.js?v=20261212s"></script>
+<script src="../assets/calc.js?v=20261212s"></script>
+</head>
+<body>
+<div class="site-nav"><div class="in"><a class="brand" href="../"><i></i><span>마켓 데일리 체크</span></a><nav class="links" aria-label="대시보드"><a href="../kospi/" style="--c:var(--site-kospi)"><span class="d"></span>KOSPI</a><a href="../sp500/" style="--c:var(--site-sp)"><span class="d"></span>S&amp;P 500</a><a href="../bond/" style="--c:var(--site-bond)"><span class="d"></span>채권</a><a href="../gold/" style="--c:var(--site-gold)"><span class="d"></span>금</a><a href="../btc/" style="--c:var(--site-btc)"><span class="d"></span>비트코인</a><a href="../usd/" style="--c:var(--site-usd)"><span class="d"></span>달러</a><a href="../nasdaq/" style="--c:var(--site-nasdaq)"><span class="d"></span>나스닥</a><a href="../oil/" style="--c:var(--site-oil)"><span class="d"></span>원유</a><a href="../stress/" style="--c:var(--site-stress)" aria-current="page"><span class="d"></span>스트레스</a><a href="../guide/" style="--c:var(--muted)"><span class="d"></span>읽는 법</a></nav></div></div>
+<div class="wrap">
+  <header>
+    <h1>금융 스트레스 데일리 체크</h1>
+    <p class="lede" id="lede">불러오는 중…</p>
+    <p class="sub">세인트루이스 연준 금융 스트레스 지수(STLFSI4) · 매주 목요일 발표(금요일 기준 값) · 데이터 <span id="upd">—</span></p>
+  </header>
+
+  <section class="kpis">
+    <div class="card kpi"><div class="l">지금 값</div><div class="v" id="k1">—</div><div class="s" id="k1s"></div></div>
+    <div class="card kpi"><div class="l">구간</div><div class="v" id="k2">—</div><div class="s">0 미만 평온 · 0~1 주의 · 1~2 경계 · 2 이상 위기</div></div>
+    <div class="card kpi"><div class="l">4주 변화</div><div class="v" id="k3">—</div><div class="s" id="k3s"></div></div>
+    <div class="card kpi"><div class="l">2006년~ 중 위치</div><div class="v" id="k4">—</div><div class="s" id="k4s"></div></div>
+  </section>
+
+  <section class="card">
+    <h2>이 지수가 말하는 것</h2>
+    <p class="cap">특정 자산이 싼지 비싼지가 아니라, 금융시장 전체가 얼마나 긴장해 있는지를 보는 경보예요.</p>
+    <ul style="font-size:14.5px;line-height:1.75;margin:12px 0 0;padding-left:18px">
+      <li>금리(국채·회사채), 신용 스프레드(회사채와 국채 금리 차이), 변동성(VIX 등) 같은 주간 지표 18개를 하나로 묶은 값이에요.</li>
+      <li><b>0이 장기 평균</b>이에요. 0보다 낮으면 평소보다 편안하고, 높을수록 돈을 빌리기 어렵고 투자자가 겁을 먹은 상태예요.</li>
+      <li>2008년 금융위기 때 월평균 <b>8.5</b>(2008년 10월), 코로나 충격 때 <b>4.0</b>(2020년 3월)까지 올랐어요.</li>
+    </ul>
+    <div class="zones" id="zones">
+      <div data-z="0" style="--tone:var(--ok)"><b>평온 · 0 미만</b>평소보다 편안 · 위험자산이 움직이기 좋은 환경</div>
+      <div data-z="1" style="--tone:var(--neutral)"><b>주의 · 0~1</b>평균보다 긴장 · 흔들림이 잦아짐</div>
+      <div data-z="2" style="--tone:var(--warn)"><b>경계 · 1~2</b>신용 경색 조짐 · 2011년 유럽 위기 수준</div>
+      <div data-z="3" style="--tone:var(--bad)"><b>위기 · 2 이상</b>2008년·2020년 같은 시장 붕괴 구간</div>
+    </div>
+    <p class="note" id="znote"></p>
+  </section>
+
+  <section class="card">
+    <div class="head"><div><h2>흐름</h2><p class="cap" id="ccap"></p></div>
+      <div class="ranges" id="rg"><button data-r="1y" class="on">최근 주간</button><button data-r="5y">5년</button><button data-r="all">2006년~</button></div></div>
+    <div class="chart" id="ch"></div>
+  </section>
+
+  <section class="card">
+    <h2>스트레스가 오르면 자산들은 보통 이렇게 움직여요</h2>
+    <table class="ev"><thead><tr><th>자산</th><th>스트레스가 오를 때 (경계·위기)</th></tr></thead><tbody>
+      <tr><td>KOSPI · S&amp;P 500 · 나스닥</td><td>대개 함께 떨어져요. 다만 위기 정점 근처는 길게 보면 싸게 살 기회였던 적이 많아요.</td></tr>
+      <tr><td>비트코인</td><td>위험자산이라 주식과 같이 빠지는 경우가 많아요.</td></tr>
+      <tr><td>미국 장기채</td><td>안전자산 수요로 금리가 내려가고(채권값 상승) 버티는 편이에요. 2022년처럼 물가가 원인일 땐 예외예요.</td></tr>
+      <tr><td>달러 (원/달러)</td><td>달러로 돈이 몰려 원/달러 환율이 오르는 경우가 많아요.</td></tr>
+      <tr><td>금</td><td>처음엔 현금 마련 매도로 같이 빠지기도 하지만, 이후엔 안전자산으로 버티는 편이에요.</td></tr>
+    </tbody></table>
+    <table class="ev"><thead><tr><th>주요 사건</th><th>월평균 최고</th></tr></thead><tbody id="evs"></tbody></table>
+  </section>
+
+  <p class="foot">자료: FRED STLFSI4 (St. Louis Fed) · 주간 값은 금요일 기준 · 참고용 정보이며 투자 권유가 아닙니다.</p>
+</div>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  MK.load(['stress']).then((D) => {
+    const st = MK.stress(D); if (!st) { $('lede').textContent = '데이터를 불러오지 못했습니다.'; return; }
+    const T = MK.TONE, f2 = st.f2;
+    $('lede').textContent = st.headline; $('upd').textContent = MK.kDate(st.asOf) + ' 주';
+    $('k1').textContent = f2(st.value); $('k1s').textContent = `${MK.kDate(st.asOf)} 주 · 장기 평균 0`;
+    $('k2').innerHTML = `<span class="pill big" style="--tone:${T[st.zone[1]]}">${st.zone[0]}</span>`;
+    $('k3').innerHTML = st.d4 == null ? '—' : `${f2(st.d4)} <small>${st.dir[0]}</small>`; $('k3s').textContent = st.w4 ? `${MK.kDate(st.w4[0])} 주 ${f2(st.w4[1])} 대비 · ±0.3이 기준` : '';
+    $('k4').textContent = `하위 ${Math.round(st.pctl)}%`; $('k4s').textContent = `2006년~ ${st.M.length}개월 중 지금보다 낮았던 달의 비율`;
+    const zi = st.value < 0 ? 0 : st.value < 1 ? 1 : st.value < 2 ? 2 : 3; document.querySelector(`#zones [data-z="${zi}"]`).classList.add('on');
+    const W = st.W, hi = W.slice(-8).reduce((m, r) => (r[1] > m[1] ? r : m));
+    $('znote').textContent = `지금은 ${st.zone[0]} 구간이에요. ` + (zi === 0 ? `스트레스가 평균보다 낮아 시장 전체 위기 신호는 없어요.${hi[1] > st.value + 0.25 ? ` 다만 ${MK.kDate(hi[0])} 주에 ${f2(hi[1])}까지 올라 0 가까이 간 적이 있어, 다시 0을 넘는지 지켜볼 만해요.` : ''}` : zi === 1 ? '평균보다 긴장해 있어요. 1을 넘으면 위험자산 비중을 점검할 때예요.' : '신용 시장이 경색되고 있어요. 위험자산 변동이 크게 커질 수 있어요.');
+    const ev = [['2008 금융위기', '2008-10'], ['2011 유럽 재정위기', '2011-11'], ['2016 유가 폭락', '2016-02'], ['2018 말 급락', '2018-12'], ['2020 코로나', '2020-03'], ['2022 금리 급등', '2022-05'], ['2023 SVB 사태', '2023-03'], ['2025 관세 충격', '2025-04']];
+    const mm = new Map(st.M);
+    $('evs').innerHTML = ev.map(([n, m]) => `<tr><td>${n} (${m.replace('-', '년 ')}월)</td><td class="num">${mm.has(m) ? f2(mm.get(m)) : '—'}</td></tr>`).join('');
+    const draw = (r) => {
+      const host = $('ch'); host.innerHTML = '';
+      const data = r === '1y' ? W.map((x) => [new Date(x[0]), x[1]]) : st.M.filter((x) => r === 'all' || x[0] >= `${+st.asOf.slice(0, 4) - 5}${st.asOf.slice(4, 7)}`).map((x) => [new Date(x[0] + '-15'), x[1]]);
+      $('ccap').textContent = r === '1y' ? `주간 값 · ${W[0][0].slice(0, 7)}~` : '월평균 · 최근 달은 주간 평균';
+      const w = host.clientWidth || 800, h = 300, m = { t: 10, r: 14, b: 26, l: 40 };
+      const x = d3.scaleTime().domain(d3.extent(data, (d) => d[0])).range([m.l, w - m.r]);
+      const lo = Math.min(-1.2, d3.min(data, (d) => d[1])), up = Math.max(1.2, d3.max(data, (d) => d[1]));
+      const y = d3.scaleLinear().domain([lo, up * 1.05]).nice().range([h - m.b, m.t]);
+      const svg = d3.select(host).append('svg').attr('width', w).attr('height', h);
+      [[0, 1, 'var(--neutral)'], [1, 2, 'var(--warn)'], [2, 99, 'var(--bad)']].forEach(([a, b, c]) => { if (a > y.domain()[1]) return; svg.append('rect').attr('x', m.l).attr('width', w - m.l - m.r).attr('y', y(Math.min(b, y.domain()[1]))).attr('height', y(a) - y(Math.min(b, y.domain()[1]))).attr('fill', c).attr('opacity', 0.08); });
+      svg.append('g').attr('transform', `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(6)).call((g) => g.select('.domain').remove());
+      svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6)).call((g) => g.select('.domain').remove());
+      svg.append('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', 'var(--muted)').attr('stroke-dasharray', '4 3');
+      svg.append('text').attr('x', w - m.r).attr('y', y(0) - 4).attr('text-anchor', 'end').attr('font-size', 11.5).attr('fill', 'var(--muted)').text('0 = 장기 평균');
+      svg.append('path').datum(data).attr('fill', 'none').attr('stroke', 'var(--site-stress)').attr('stroke-width', 2).attr('d', d3.line().x((d) => x(d[0])).y((d) => y(d[1])));
+      const last = data[data.length - 1]; svg.append('circle').attr('cx', x(last[0])).attr('cy', y(last[1])).attr('r', 4).attr('fill', 'var(--site-stress)');
+      const tip = d3.select(host).append('div').attr('class', 'tip').style('display', 'none'), bis = d3.bisector((d) => d[0]).center;
+      svg.on('mousemove', (e) => { const [mx] = d3.pointer(e), d = data[bis(data, x.invert(mx))]; tip.style('display', null).style('left', Math.min(x(d[0]) + 10, w - 140) + 'px').style('top', (y(d[1]) - 30) + 'px').html(`${d3.timeFormat(r === '1y' ? '%Y-%m-%d' : '%Y-%m')(d[0])} · <b>${f2(d[1])}</b>`); }).on('mouseleave', () => tip.style('display', 'none'));
+    };
+    let cur = '1y'; draw(cur);
+    document.querySelectorAll('#rg button').forEach((b) => b.onclick = () => { document.querySelectorAll('#rg button').forEach((x) => x.classList.toggle('on', x === b)); cur = b.dataset.r; draw(cur); });
+    window.addEventListener('resize', () => draw(cur));
+  }).catch((e) => { console.error(e); $('lede').textContent = '데이터를 불러오지 못했습니다.'; });
+})();
+</script>
+</body>
+</html>
