@@ -264,8 +264,7 @@
     const rv = (yrs) => ({ g: P.gdp ? ratioVs(D.L.series.us_share.rows, D.L.series.us_gdp.rows, sc, close, P.gdp.value, yrs) : null, m: P.m2 ? ratioVs(D.L.series.us_share.rows, D.L.series.us_m2.rows, sc, close, P.m2.value, yrs) : null });
     const r5 = rv(MK.LONG_YEARS), ra = rv(10), rb = rv(15), r15 = { g: ra.g && rb.g ? { dev: (ra.g.dev + rb.g.dev) / 2 } : null, m: ra.m && rb.m ? { dev: (ra.m.dev + rb.m.dev) / 2 } : null };
     const long = horizon([
-      lens('price', [trendRow(T5(M.map((r) => [LR.yearFrac(r[0] + '-15'), r[1]]), close, P.asOf), (v) => Math.round(v).toLocaleString('en-US'))]),
-      lens('real', [R('선행 PER (이익 대비)', `${pe.value}배`, `25년 평균 ${pe.avg25}배 · 10년 평균 ${pe.avg10}배 (${pe.asOf})`, peScore(pe.avg25, pe.value), '앞으로 12개월 예상 이익 · 25년 평균은 지난 두 번의 사이클을 포함하는 더 긴 기준'),
+      lens('real', [R('선행 PER (이익 대비)', `${pe.value}배`, `최근 25년 평균 ${pe.avg25}배 · 최근 10년 평균 ${pe.avg10}배 (${pe.asOf})`, peScore(pe.avg25, pe.value), '앞으로 12개월 예상 이익 · 최근 25년 평균은 지난 두 번의 사이클을 포함하는 더 긴 기준'),
         erp != null && R('국채 대비 주식 보상 (위험 프리미엄)', `${sg(erp, 2)}%p`, `이익수익률 ${ey.toFixed(2)}% − 미 10년 국채 ${y10.toFixed(2)}% · 4%p 이상 100점, 0 이하 0점`, clip(erp / 4 * 100), '국채 대신 주식을 들 때 더 받는 몫 · 얇을수록 주식이 비쌈'),
       ].filter(Boolean))], LONG);
     const pc = LR.calc.sp500price(D.L, close, P.asOf, sc);
@@ -312,12 +311,11 @@
     const U10 = daily(D.S, 'ust', ['y10']).filter((r) => r.y10 != null), y10 = U10.length ? U10[U10.length - 1].y10 : null, erpN = peN && y10 != null ? 100 / peN - y10 : null;
     const TP = P.trailing_pe, peT = TP ? TP.value * close / TP.close_at : null;
     const peRow = peN && (() => { const sF = peScore(FP.median, peN), sT = peT ? peScore(TP.median, peT) : null, sc = sT == null ? sF : (sF + sT) / 2;
-      return R('나스닥100 PER · 2001년~ 중앙값 대비', `선행 약 ${peN.toFixed(1)}배${peT ? ` · 후행 약 ${peT.toFixed(1)}배` : ''}`,
+      return R('나스닥100 선행 PER · 최근 25년(2001년~) 중앙값 대비', `선행 약 ${peN.toFixed(1)}배${peT ? ` · 후행 약 ${peT.toFixed(1)}배` : ''}`,
         `선행 중앙값 ${FP.median}배(평균 ${FP.mean}배) · ${peT ? `후행 중앙값 ${TP.median}배(평균 ${TP.mean}배) · ` : ''}선행 ${Math.round(sF)}점${sT != null ? ` · 후행 ${Math.round(sT)}점의 평균` : ''}`, sc,
         '선행 = 앞으로 12개월 예상 이익, 후행 = 지난 12개월 실제 이익 기준 · 평균은 2000년대 초 거품기에 끌려 올라가 있어 중앙값과 비교 · 한쪽이 극단으로 가지 않게 10~90점'); })();
     const erpRow = erpN != null && R('국채 대비 주식 보상 (나스닥100)', `${sg(erpN, 2)}%p`, `이익수익률 ${(100 / peN).toFixed(2)}% − 미 10년 ${y10.toFixed(2)}% · 4%p 이상 100점, 0 이하 0점`, clip(erpN / 4 * 100), '국채 대신 기술주를 들 때 더 받는 몫');
     const long = horizon([
-      lens('price', [trendRow(T5(M.map((r) => [LR.yearFrac(r[0] + '-15'), r[1]]), close, P.asOf), f)]),
       lens('real', [peRow, erpRow].filter(Boolean))], LONG);
     const pc = LR.calc.nasdaq(D.L, close, P.asOf);
     const Ud = U2((w) => LR.calc.nasdaq(D.L, close, P.asOf, w));
