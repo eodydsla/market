@@ -264,7 +264,6 @@
     const rv = (yrs) => ({ g: P.gdp ? ratioVs(D.L.series.us_share.rows, D.L.series.us_gdp.rows, sc, close, P.gdp.value, yrs) : null, m: P.m2 ? ratioVs(D.L.series.us_share.rows, D.L.series.us_m2.rows, sc, close, P.m2.value, yrs) : null });
     const r5 = rv(MK.LONG_YEARS), ra = rv(10), rb = rv(15), r15 = { g: ra.g && rb.g ? { dev: (ra.g.dev + rb.g.dev) / 2 } : null, m: ra.m && rb.m ? { dev: (ra.m.dev + rb.m.dev) / 2 } : null };
     const long = horizon([
-      lens('price', [trendRow(T5(M.map((r) => [LR.yearFrac(r[0] + '-15'), r[1]]), close, P.asOf), (v) => Math.round(v).toLocaleString('en-US'))]),
       lens('real', [R('선행 PER (이익 대비)', `${pe.value}배`, `25년 평균 ${pe.avg25}배 · 10년 평균 ${pe.avg10}배 (${pe.asOf})`, peScore(pe.avg25, pe.value), '앞으로 12개월 예상 이익 · 25년 평균은 지난 두 번의 사이클을 포함하는 더 긴 기준'),
         erp != null && R('국채 대비 주식 보상 (위험 프리미엄)', `${sg(erp, 2)}%p`, `이익수익률 ${ey.toFixed(2)}% − 미 10년 국채 ${y10.toFixed(2)}% · 4%p 이상 100점, 0 이하 0점`, clip(erp / 4 * 100), '국채 대신 주식을 들 때 더 받는 몫 · 얇을수록 주식이 비쌈'),
       ].filter(Boolean))], LONG);
