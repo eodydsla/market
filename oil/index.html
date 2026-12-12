@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WTI 원유 데일리 체크</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+:root {
+  --fg: #16191f; --muted: #5e6573; --faint: #8c93a1; --bg: #f5f6f8; --panel: #ffffff; --line: #dce0e7; --track: #eceef2;
+  --ok: #2f7d4f; --bad: #b4412f; --warn: #b7791f; --neutral: #8a857a;
+  --usd: #c2185b; --reer: #3b6ea5; --grid: #eceef2; --axis: #c4c9d2;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --fg: #e7eaf0; --muted: #98a0ae; --faint: #6b7380; --bg: #0e1115; --panel: #161a20; --line: #2a303a; --track: #20252d;
+    --ok: #5fb383; --bad: #e07a66; --warn: #e0a84f; --neutral: #9a958a; --usd: #f48fb1; --reer: #7aa7d9; --grid: #20252d; --axis: #3a414d; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: Pretendard, sans-serif; line-height: 1.5; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 32px 24px 60px; display: flex; flex-direction: column; gap: 22px; }
+h1 { margin: 0; }
+.lede { font-size: 17px; margin: 10px 0 0; line-height: 1.6; }
+.sub { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+.card { background: var(--panel); border: 1px solid var(--line); padding: 20px 22px; min-width: 0; }
+.card h2 { font-size: 17px; margin: 0; }
+.cap { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
+.pill { font-size: 13px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: color-mix(in srgb, var(--tone, var(--neutral)) 14%, transparent); color: var(--tone, var(--neutral)); white-space: nowrap; display: inline-block; }
+.pill.big { font-size: 18px; padding: 6px 16px; }
+.lt-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.comps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 16px; }
+.comp { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--bg); }
+.comp .n { font-size: 13px; color: var(--muted); }
+.comp .v { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.comp .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.bar { height: 8px; border-radius: 999px; background: var(--track); margin-top: 8px; position: relative; overflow: hidden; }
+.bar i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--usd); }
+.lt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 24px; margin-top: 16px; }
+.lt-grid h3 { font-size: 14px; margin: 0 0 6px; } .ok { color: var(--ok); } .bad { color: var(--bad); }
+.lt-grid ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.65; }
+.note { font-size: 13px; color: var(--muted); margin: 14px 0 0; line-height: 1.6; padding: 10px 12px; border-radius: 10px; background: var(--track); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.kpi .l { font-size: 13px; color: var(--muted); }
+.kpi .v { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.kpi .v small { font-size: 14px; font-weight: 500; color: var(--muted); margin-left: 3px; }
+.kpi .s { font-size: 12.5px; color: var(--muted); }
+.up { color: var(--bad); } .down { color: var(--ok); }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.ranges { display: inline-flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.ranges button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; padding: 5px 11px; cursor: pointer; }
+.ranges button + button { border-left: 1px solid var(--line); }
+.ranges button.on { background: var(--fg); color: var(--bg); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
+.sw { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.chart { width: 100%; position: relative; min-height: 280px; }
+.chart .tick text { fill: var(--muted); font-size: 12px; }
+.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,.12); border-radius: 8px; padding: 6px 10px; font-size: 12.5px; white-space: nowrap; z-index: 2; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
+.st-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+details summary { cursor: pointer; font-weight: 700; }
+details li { line-height: 1.7; font-size: 14px; }
+.foot { color: var(--faint); font-size: 12px; text-align: center; line-height: 1.7; }
+</style>
+<link rel="stylesheet" href="../assets/site.css?v=20261212n">
+<script src="../assets/longrun.js?v=20261212n"></script>
+<script src="../assets/calc.js?v=20261212n"></script>
+</head>
+<body>
+<div class="site-nav"><div class="in"><a class="brand" href="../"><i></i><span>마켓 데일리 체크</span></a><nav class="links" aria-label="대시보드"><a href="../btc/" style="--c:var(--site-btc)"><span class="d"></span>비트코인</a><a href="../sp500/" style="--c:var(--site-sp)"><span class="d"></span>S&amp;P 500</a><a href="../nasdaq/" style="--c:var(--site-nasdaq)"><span class="d"></span>나스닥</a><a href="../vix/" style="--c:var(--site-vix)"><span class="d"></span>VIX</a><a href="../usd/" style="--c:var(--site-usd)"><span class="d"></span>달러</a><a href="../kospi/" style="--c:var(--site-kospi)"><span class="d"></span>KOSPI</a><a href="../bond/" style="--c:var(--site-bond)"><span class="d"></span>채권</a><a href="../gold/" style="--c:var(--site-gold)"><span class="d"></span>금</a><a href="../oil/" aria-current="page" style="--c:var(--site-oil)"><span class="d"></span>원유</a><a href="../guide/" style="--c:var(--muted)"><span class="d"></span>읽는 법</a></nav></div></div>
+<div class="wrap">
+  <header>
+    <h1>WTI 원유 데일리 체크</h1>
+    <p class="lede" id="lede">불러오는 중…</p>
+    <p class="sub">미국 서부텍사스산 원유(WTI) 배럴당 가격 · 추세, 5년·10~15년 평균, 금 대비 가격 · 데이터 <span id="upd">—</span></p>
+  </header>
+
+  <div id="mk"></div>
+  <h2 class="ref-h">참고자료</h2>
+
+  <section class="kpis">
+    <div class="card kpi"><div class="l">WTI (배럴당)</div><div class="v" id="k1">—</div><div class="s" id="k1s"></div></div>
+    <div class="card kpi"><div class="l">1개월 변화</div><div class="v" id="k2">—</div><div class="s" id="k2s"></div></div>
+    <div class="card kpi"><div class="l">최근 1년 범위 (일별)</div><div class="v" id="k3" style="font-size:22px">—</div><div class="s" id="k3s"></div></div>
+    <div class="card kpi"><div class="l">금 1온스 = 원유</div><div class="v" id="k4">—</div><div class="s" id="k4s"></div></div>
+  </section>
+
+  <section class="card">
+    <div class="head"><h2>WTI 월평균</h2>
+      <div class="ranges" role="group" aria-label="기간"><button data-r="36">3년</button><button data-r="0" class="on">2011년~</button></div></div>
+    <div class="legend"><span><span class="sw" style="background:var(--site-oil)"></span>월평균 (달러/배럴)</span><span><span class="sw" style="background:var(--muted)"></span>10개월 이동평균</span><span><span class="sw" style="background:var(--warn)"></span>최근 5년 평균</span></div>
+    <div class="chart" id="ch1"></div>
+  </section>
+
+  <details class="card">
+    <summary>판정 기준 보기</summary>
+    <ul>
+      <li><b>원유를 사는 입장</b>에서 쌀수록 높은 점수예요. 원유는 주식처럼 길게 오르는 자산이 아니라 경기·공급에 따라 오르내리며 평균으로 돌아가는 성향이 있어, 추세선 대신 <b>평균</b>과 비교합니다.</li>
+      <li><b>단기</b>: 10개월 이동평균 위/아래, 1개월 변화(±5%), 10개월선보다 15% 넘게 빠졌는지(과매도), 공포지수(VIX).</li>
+      <li><b>장기(3~5년)</b>: 최근 5년 월평균 대비 위치 + 원유÷금 비율(다른 실물 대비 원유 가격)의 5년 평균 대비.</li>
+      <li><b>초장기(10~15년)</b>: 연평균 가격의 10년·15년 평균 대비 + 원유÷금 비율의 10~15년 평균 대비.</li>
+      <li>원유는 전쟁·산유국 감산 같은 사건으로 며칠 만에 크게 움직여요. 물가(인플레이션)·항공·정유·화학주에 영향이 큽니다.</li>
+    </ul>
+  </details>
+  <p class="foot">출처: WTI 근월물 FRED DCOILWTICO(미 에너지정보청 EIA) · 최근 정산가 보도 · 금 가격은 금 대시보드. 매일 두 번(23:43·05:43 한국 시간) 자동 갱신.<br>참고용 정보이며 투자 권유가 아닙니다.</p>
+</div>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const kd = (s) => { const p = s.split('-'); return p.length === 3 ? `${p[0]}년 ${+p[1]}월 ${+p[2]}일` : `${p[0]}년 ${+p[1]}월`; };
+  const num = (v, d = 0) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const nc = (u) => fetch(u + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(u); return r.json(); });
+  const TONE = { ok: 'var(--ok)', bad: 'var(--bad)', warn: 'var(--warn)', neu: 'var(--neutral)' };
+  const pill = (id, t, tone) => { $(id).textContent = t; $(id).style.setProperty('--tone', TONE[tone]); };
+
+  let M = [], A5 = null, range = 0;
+  nc('data/wti.json').then((D) => {
+    $('upd').textContent = (D.updated || D.asOf) + ' 기준';
+    M = MK.monthsOf(D).map(([m, v]) => ({ m, v }));
+    M.forEach((r, i) => { const w = M.slice(Math.max(0, i - 9), i + 1); if (w.length === 10) r.ma = w.reduce((s, x) => s + x.v, 0) / 10; });
+    const from5 = `${+D.asOf.slice(0, 4) - 5}${D.asOf.slice(4, 7)}`, u5 = M.filter((r) => r.m > from5); A5 = u5.reduce((s, r) => s + r.v, 0) / u5.length;
+    $('k1').textContent = '$' + D.close.toFixed(2); $('k1s').textContent = `${kd(D.asOf)} 정산가`;
+    const y1 = D.daily.filter((r) => r[0] >= `${+D.asOf.slice(0, 4) - 1}${D.asOf.slice(4)}`), hi = y1.reduce((m, r) => (r[1] > m[1] ? r : m)), lo = y1.reduce((m, r) => (r[1] < m[1] ? r : m));
+    $('k3').textContent = `$${lo[1].toFixed(0)} ~ $${hi[1].toFixed(0)}`; $('k3s').textContent = `저점 ${kd(lo[0])} · 고점 ${kd(hi[0])} · 일별 자료가 있는 기간 기준`;
+    draw();
+  }).catch((e) => { $('lede').textContent = '데이터를 불러오지 못했습니다.'; console.error(e); });
+  MK.page($('mk'), ['wti']).then(([a]) => {
+    if (!a || a.error) return;
+    $('lede').textContent = `${kd(a.asOf)} WTI 배럴당 $${a.price.toFixed(2)}. ${a.headline} 3~5년 관점 ${a.long.score}점(${a.long.label}).`;
+    if (a.ch != null) { $('k2').innerHTML = `<span class="${a.ch < 0 ? 'down' : 'up'}">${a.ch > 0 ? '+' : ''}${a.ch.toFixed(1)}%</span>`; $('k2s').textContent = '30일 전 정산가 대비'; }
+    if (a.gold) { $('k4').innerHTML = `${(a.gold / a.price).toFixed(0)}<small>배럴</small>`; $('k4s').textContent = `금 $${num(a.gold)} 기준 · 숫자가 클수록 금에 비해 원유가 쌈`; }
+  }).catch((e) => console.error(e));
+
+  function lineChart(el, rows, series, opts) {
+    el.replaceChildren();
+    if (rows.length < 2) return;
+    const W = Math.max(300, el.clientWidth), H = opts.h || 300, m = { t: 12, r: 14, b: 26, l: 52 };
+    const ext = d3.extent(rows, (r) => r.t);
+    const lo = d3.min(series, (s) => d3.min(rows, (r) => r[s.k])), hi = d3.max(series, (s) => d3.max(rows, (r) => r[s.k]));
+    const refs = opts.refs || [], all = [lo, hi].concat(refs.map((x) => x.v));
+    const x = d3.scaleUtc().domain(ext).range([m.l, W - m.r]);
+    const y = d3.scaleLinear().domain([opts.y0 != null ? opts.y0 : d3.min(all), d3.max(all)]).nice().range([H - m.b, m.t]);
+    const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', opts.label);
+    const days = (ext[1] - ext[0]) / 864e5;
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(3, Math.min(8, Math.floor(W / 100)))).tickFormat(days > 800 ? d3.utcFormat('%Y') : d3.utcFormat('%y.%-m'))).call((g) => g.selectAll('line,path').style('stroke', 'var(--axis)'));
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(opts.yfmt || d3.format(',')).tickSize(-(W - m.l - m.r))).call((g) => g.select('.domain').remove()).call((g) => g.selectAll('line').style('stroke', 'var(--grid)'));
+    for (const rf of refs) { svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(rf.v)).attr('y2', y(rf.v)).style('stroke', rf.c || 'var(--warn)').style('stroke-dasharray', '5 4').style('stroke-width', 1.4);
+      if (rf.t) svg.append('text').attr('x', W - m.r - 4).attr('y', y(rf.v) - 4).attr('text-anchor', 'end').attr('font-size', 11).style('fill', rf.c || 'var(--warn)').text(rf.t); }
+    for (const s of series) svg.append('path').datum(rows.filter((r) => r[s.k] != null)).attr('d', d3.line().x((r) => x(r.t)).y((r) => y(r[s.k]))).style('fill', 'none').style('stroke', s.c).style('stroke-width', s.w || 2).style('opacity', s.o || 1);
+    const last = rows[rows.length - 1], k0 = series[0].k;
+    svg.append('circle').attr('cx', x(last.t)).attr('cy', y(last[k0])).attr('r', 4).style('fill', series[0].c);
+    const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; el.append(tip);
+    const guide = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--faint)').style('display', 'none');
+    const bis = d3.bisector((r) => r.t).center;
+    svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).style('fill', 'transparent')
+      .on('pointermove', (ev) => { const [px] = d3.pointer(ev); const r = rows[bis(rows, x.invert(px))]; if (!r) return;
+        guide.attr('x1', x(r.t)).attr('x2', x(r.t)).style('display', null); tip.textContent = opts.tip(r); tip.hidden = false;
+        const sx = el.clientWidth / W; tip.style.left = Math.min(Math.max(0, x(r.t) * sx - tip.offsetWidth / 2), el.clientWidth - tip.offsetWidth) + 'px'; tip.style.top = Math.max(0, y(r[k0]) * sx - 44) + 'px'; })
+      .on('pointerleave', () => { tip.hidden = true; guide.style('display', 'none'); });
+  }
+
+  function draw() {
+    if (!M.length) return;
+    const P = d3.utcParse('%Y-%m-%d');
+    let rows = M.map((r) => ({ ...r, t: P(r.m + '-15') }));
+    if (range) rows = rows.slice(-range);
+    lineChart($('ch1'), rows, [{ k: 'v', c: 'var(--site-oil)' }, { k: 'ma', c: 'var(--muted)', w: 1.4, o: .8 }], { label: 'WTI 월평균 추이', y0: 0, refs: A5 ? [{ v: A5, t: `5년 평균 $${A5.toFixed(0)}` }] : [], yfmt: (v) => '$' + v, tip: (r) => `${kd(r.m)} · $${r.v.toFixed(2)}` + (r.ma ? ` · 10개월 평균 $${r.ma.toFixed(2)}` : '') });
+  }
+  document.querySelectorAll('.ranges button').forEach((b) => b.addEventListener('click', () => { range = +b.dataset.r; document.querySelectorAll('.ranges button').forEach((o) => o.classList.toggle('on', o === b)); draw(); }));
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(draw, 150); });
+})();
+</script>
+</body>
+</html>
