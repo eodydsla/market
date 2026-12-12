@@ -462,7 +462,7 @@
     return { label: v[0], tone: v[1], sp, be, beFx, fxScore: fs,
       why: `30년 금리차 ${sg(sp, 2)}%p → 3년간 약 ${be.toFixed(1)}% 더 받음${beFx ? ` · 원/달러가 ${beFx.toLocaleString('ko-KR')}원 아래로 내려가면 역전` : ''}` };
   };
-  MK.compute = (D, ids) => (ids || ['btc', 'sp500', 'nasdaq', 'usd', 'kospi', 'bond_us', 'bond_kr', 'gold', 'wti']).map((id) => { try { return A[id](D); } catch (e) { console.error(id, e); return { id, error: true }; } });
+  MK.compute = (D, ids) => (ids || ['kospi', 'sp500', 'bond_us', 'bond_kr', 'gold', 'btc', 'usd', 'nasdaq', 'wti']).map((id) => { try { return A[id](D); } catch (e) { console.error(id, e); return { id, error: true }; } });
 
   // =============== 화면 부품 ===============
   const TONE = { ok: 'var(--ok, #2f7d4f)', bad: 'var(--bad, #b4412f)', warn: 'var(--warn, #b7791f)', neu: 'var(--neutral, #8a857a)' };
