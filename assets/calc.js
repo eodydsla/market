@@ -26,8 +26,11 @@
   MK.LONG = LONG; MK.ULTRA = ULTRA; MK.SHORT = SHORT;
   const devScore = (dev) => clip(50 - dev * 5 / 6);          // 기준 대비 ±60% → 0/100
   const ratioScore = (dev) => clip(50 - dev * 5 / 3);        // 기준 대비 ±30% → 0/100
-  const T5 = (pts, now, date) => { const tn = LR.yearFrac(date), use = pts.filter((p) => p[0] >= tn - MK.LONG_YEARS && p[0] <= tn && p[1] > 0), f = LR.fitLog(use), base = f.at(tn); return { dev: (now / base - 1) * 100, base, cagr: f.cagr }; };
+  const Tyrs = (pts, now, date, yrs) => { const tn = LR.yearFrac(date), use = pts.filter((p) => p[0] >= tn - yrs && p[0] <= tn && p[1] > 0), f = LR.fitLog(use), base = f.at(tn); return { dev: (now / base - 1) * 100, base, cagr: f.cagr }; };
+  const T5 = (pts, now, date) => Tyrs(pts, now, date, MK.LONG_YEARS);
+  const T10 = (pts, now, date) => Tyrs(pts, now, date, 10);
   const trendRow = (t, fmt) => R('최근 5년 로그 추세선 대비', `${sg(t.dev)}%`, `5년 추세 연 ${sg(t.cagr * 100, 1)}% · 추세가 ${fmt(t.base)}`, devScore(t.dev), '5년 동안의 평균 상승 흐름보다 위인지 아래인지');
+  const trendRow10 = (t, fmt) => R('최근 10년 로그 추세선 대비', `${sg(t.dev)}%`, `10년 추세 연 ${sg(t.cagr * 100, 1)}% · 추세가 ${fmt(t.base)}`, devScore(t.dev), '10년 동안의 평균 상승 흐름보다 위인지 아래인지');
   const meanRow = (now, avg, txt, score, note) => R('최근 5년 평균 대비', txt, `5년 평균 ${avg}`, score, note);
   const oversold = (now, ma, thr, maName, fmt) => { if (ma == null) return null; const g = (now / ma - 1) * 100;
     return S('과매도 · 반등 여지', `${maName}보다 ${sg(g, 1)}%${fmt ? ' (' + fmt(ma) + ')' : ''}`, g <= thr ? 'ok' : 'neu',
@@ -111,7 +114,7 @@
     const g5 = gm(MK.LONG_YEARS), g10 = gm(10), g15r = gm(15), g15 = g10 && g15r ? { dev: (g10.dev + g15r.dev) / 2 } : null;
     const cb = gi('cb'), cbRow = cb.display ? R('중앙은행 금 매입 (구조적 수요)', cb.display, cb.change || '', clip(50 + (cb.score || 0) * 20), '각국 중앙은행이 꾸준히 사들이면 예전보다 높은 가격대가 정당화돼요 · 판정 +2면 90점') : null;
     const long = horizon([
-      lens('price', [trendRow(T5(D.L.series.gold.rows.map((r) => [r[0] + 0.5, r[1]]).concat([[LR.yearFrac(H[0].month + '-01') + H.length / 24, mean(H.map((r) => r.gold_close))]]), price, asOf), (v) => usd(v))]),
+      lens('price', (() => { const pts = D.L.series.gold.rows.map((r) => [r[0] + 0.5, r[1]]).concat([[LR.yearFrac(H[0].month + '-01') + H.length / 24, mean(H.map((r) => r.gold_close))]]); return [trendRow(T5(pts, price, asOf), (v) => usd(v)), trendRow10(T10(pts, price, asOf), (v) => usd(v))]; })()),
       lens('real', [
         cbRow].filter(Boolean))], LONG);
     const pc = LR.calc.gold(D.L, price, asOf);
@@ -164,7 +167,7 @@
     const mv = D.OC && D.OC.mvrv, mvRow = mv && R('MVRV (시가총액 ÷ 실현가치)', `${mv.value}`, `${mv.date} · 실현가격 약 ${usd(LP.p / mv.value)} · 1 아래면 전체 보유자가 평균 손실`, clip(100 - (mv.value - 0.8) / 2.7 * 100), '역대 바닥 1 안팎 · 고점 3.5 이상 · 1이면 93점, 2면 56점');
     const lossScore = loss <= 55 ? clip(loss / 55 * 60) : clip(60 + (loss - 55) / 15 * 40);
     const long = horizon([
-      lens('price', [trendRow(T5(P.map((r) => [LR.yearFrac(r.d), r.p]), LP.p, LP.d), (v) => usd(v))]),
+      lens('price', (() => { const pts = P.map((r) => [LR.yearFrac(r.d), r.p]); return [trendRow(T5(pts, LP.p, LP.d), (v) => usd(v)), trendRow10(T10(pts, LP.p, LP.d), (v) => usd(v))]; })()),
       lens('real', [mvRow, wRow].filter(Boolean).concat([R('UTXO 손실 비율 (보유자 단가 대비)', `${loss.toFixed(1)}%`, '55% 이상이면 역사적 바닥권', lossScore, '보유 물량 중 산 가격보다 싸게 들고 있는 비율')]
 ))], LONG);
     const pw = LR.btcPower(P.map((r) => [r.d, r.p])), fair = pw.fair(LP.d), dev = (LP.p / fair - 1) * 100;
@@ -224,8 +227,8 @@
     const m5 = mon.filter((r) => r.d >= `${YEAR - 5}`), m5v = m5.map((r) => r.c), p5K = m5v.length ? pct(m5v, LK.c) : 50;
     const pctRow = m5v.length ? R('최근 5년 가격 분포 중 위치', `하위 ${Math.round(p5K)}%`, `5년 월평균 ${m5v.length}개 중 지금보다 쌌던 달 ${Math.round(p5K)}%`, 100 - p5K, '낮을수록 최근 5년 중 싼 편') : null;
     const long = horizon([
-      lens('price', [trendRow(T5(mon.map((r) => [LR.yearFrac(r.d), r.c]), LK.c, LK.d), f)]),
-      lens('real', [per5, dy5, kErpRow, expRow, pctRow].filter(Boolean))], LONG);
+      lens('price', (() => { const pts = mon.map((r) => [LR.yearFrac(r.d), r.c]); return [trendRow(T5(pts, LK.c, LK.d), f), trendRow10(T10(pts, LK.c, LK.d), f)]; })()),
+      lens('real', [per5, dy5, kErpRow, expRow].filter(Boolean))], LONG);
     const yr = {}; for (const r of mon) (yr[+r.d.slice(0, 4)] = yr[+r.d.slice(0, 4)] || []).push(r.c);
     const oe = new Map(D.L.series.kr_share.rows), ratios = Object.entries(yr).filter(([y, x]) => x.length === 12 && oe.has(+y)).map(([y, x]) => mean(x) / oe.get(+y)), scale = ratios.length ? mean(ratios) : 20;
     const pc = LR.calc.kospi(D.L, LK.c, LK.d, scale);
@@ -356,8 +359,7 @@
     const beRow = be && R('셰일 손익분기 대비 (생산 원가)', `손익분기의 ${(close / be.value).toFixed(2)}배`, `미국 셰일 신규 유정 손익분기 약 $${be.value} (${be.range}, ${be.asOf}) · 1.25배(약 ${f0(be.value * 1.25)})면 50점, 손익분기면 100점, 1.5배면 0점`,
       clip(50 - (close / (be.value * 1.25) - 1) * 250), '손익분기 근처까지 내려오면 생산이 줄어 바닥을 받쳐 주는 경향 · 크게 웃돌면 증산 유인');
     const long = horizon([
-      lens('price', [R('최근 5년 평균 대비', `${sg(dev5)}%`, `5년 월평균 ${f(a5)}`, devScore(dev5), '원유는 길게 오르는 자산이 아니라 평균으로 돌아가는 성향이 있어 평균과 비교'),
-        R('최근 5년 가격 분포 중 위치', `하위 ${Math.round(p5)}%`, `5년(월평균 ${use5.length}개) 중 지금보다 쌌던 달 ${Math.round(p5)}% · 범위 ${f0(Math.min(...use5))}~${f0(Math.max(...use5))}`, 100 - p5, '낮을수록 최근 5년 중 싼 편')]),
+      lens('price', [R('최근 5년 평균 대비', `${sg(dev5)}%`, `5년 월평균 ${f(a5)}`, devScore(dev5), '원유는 길게 오르는 자산이 아니라 평균으로 돌아가는 성향이 있어 평균과 비교')]),
       lens('real', [beRow].filter(Boolean))], LONG);
     const U = U2((w) => LR.calc.wti(D.L, close, P.asOf, w)), pc = LR.calc.wti(D.L, close, P.asOf);
     const ultra = horizon([
