@@ -207,15 +207,23 @@
     const valRows = (v.items || []).map((r) => R(r.name, String(r.value || '').replace(/\s*\(.*\)$/, ''), r.base || '', vt(r.tone)));
     const KRm = (St.macro || {}).kr || {}, pm = Object.keys(KRm).filter((m) => /^\d{4}-\d{2}$/.test(m) && KRm[m] && typeof KRm[m].per === 'number' && typeof KRm[m].kospi === 'number').sort();
     const perRow = (yrs) => { if (!pm.length) return null; const lm = pm[pm.length - 1], perNow = KRm[lm].per * LK.c / KRm[lm].kospi, use = pm.filter((m) => !yrs || m >= `${YEAR - yrs}`), avg = mean(use.map((m) => KRm[m].per));
-      return R('PER (이익 대비 주가)', `${perNow.toFixed(1)}배`, `${lm} PER ${KRm[lm].per}배를 지금 지수로 환산 · ${use[0].slice(0, 4)}년~ 평균 ${avg.toFixed(1)}배`, clip(50 + (avg / perNow - 1) * 100), '평균보다 낮을수록 이익에 비해 쌈 · 이익이 갑자기 늘면 PER이 크게 낮아져요'); };
+      return R('PER (이익 대비 주가)', `${perNow.toFixed(1)}배`, `${lm} PER ${KRm[lm].per}배를 지금 지수로 환산 · ${use[0].slice(0, 4)}년~ 평균 ${avg.toFixed(1)}배`, peScore(avg, perNow), '평균보다 낮을수록 이익에 비해 쌈 · 이익이 갑자기 늘면 PER이 크게 낮아져요'); };
     const per5 = perRow(MK.LONG_YEARS), perAll = perRow(0);
     const dm = Object.keys(KRm).filter((m) => /^\d{4}-\d{2}$/.test(m) && KRm[m] && typeof KRm[m].dy === 'number' && typeof KRm[m].kospi === 'number').sort();
     const dyRow = (yrs) => { if (!dm.length) return null; const lm = dm[dm.length - 1], dyNow = KRm[lm].dy * KRm[lm].kospi / LK.c, use = dm.filter((m) => !yrs || m >= `${YEAR - yrs}`), avg = mean(use.map((m) => KRm[m].dy));
-      return R('배당수익률', `${dyNow.toFixed(2)}%`, `${lm} ${KRm[lm].dy}%를 지금 지수로 환산 · ${use[0].slice(0, 4)}년~ 평균 ${avg.toFixed(2)}%`, clip(50 + (dyNow / avg - 1) * 100), '주가에 비해 배당을 평균보다 많이 줄수록 쌈'); };
+      return R('배당수익률', `${dyNow.toFixed(2)}%`, `${lm} ${KRm[lm].dy}%를 지금 지수로 환산 · ${use[0].slice(0, 4)}년~ 평균 ${avg.toFixed(2)}%`, clip(50 + (dyNow / avg - 1) * 150), '주가에 비해 배당을 평균보다 많이 줄수록 쌈'); };
     const dy5 = dyRow(MK.LONG_YEARS), dyAll = dyRow(0);
+    // 수출 대비 KOSPI (경기 사이클 · 3~5년 이익 프록시) → 장기
+    const expRow = valRows.find((r) => /수출/.test(r.name));
+    // 사상 최고점 대비 낙폭
+    const ath = Math.max(...ser.map((r) => r.c)), ddAll = (LK.c / ath - 1) * 100;
+    const ddRow = R('최고점 대비 낙폭', `${sg(ddAll, 1)}%`, `사상 최고 ${f(ath)} · 20% 넘게 빠지면 100점, 고점이면 50점`, clip(50 + (-ddAll) * 2.5), '큰 낙폭 뒤 3~5년 수익률이 좋았던 경향');
+    // 최근 5년 월평균 분포 중 위치
+    const m5 = mon.filter((r) => r.d >= `${YEAR - 5}`), m5v = m5.map((r) => r.c), p5K = m5v.length ? pct(m5v, LK.c) : 50;
+    const pctRow = m5v.length ? R('최근 5년 가격 분포 중 위치', `하위 ${Math.round(p5K)}%`, `5년 월평균 ${m5v.length}개 중 지금보다 쌌던 달 ${Math.round(p5K)}%`, 100 - p5K, '낮을수록 최근 5년 중 싼 편') : null;
     const long = horizon([
       lens('price', [trendRow(T5(mon.map((r) => [LR.yearFrac(r.d), r.c]), LK.c, LK.d), f)]),
-      lens('real', [per5, dy5].filter(Boolean))], LONG);
+      lens('real', [per5, dy5, expRow, ddRow, pctRow].filter(Boolean))], LONG);
     const yr = {}; for (const r of mon) (yr[+r.d.slice(0, 4)] = yr[+r.d.slice(0, 4)] || []).push(r.c);
     const oe = new Map(D.L.series.kr_share.rows), ratios = Object.entries(yr).filter(([y, x]) => x.length === 12 && oe.has(+y)).map(([y, x]) => mean(x) / oe.get(+y)), scale = ratios.length ? mean(ratios) : 20;
     const pc = LR.calc.kospi(D.L, LK.c, LK.d, scale);
@@ -227,7 +235,7 @@
       return R('KOSPI PBR (순자산 대비 주가)', `${now.toFixed(2)}배`, `2017년~ 월말 중간값 ${med.toFixed(2)}배 · 지금보다 낮았던 달 ${Math.round(rank)}% · 1배 미만이던 달 ${Math.round(below1)}% · 기준점 ${AN[AN.length - 1].d} ${AN[AN.length - 1].pbr}배`, clip(100 - rank), '1배 아래 = 회사를 청산 가치보다 싸게 파는 셈 · 역사적 저평가 구간 · 순자산은 기준점 사이를 이어 추정'); })() : null;
     const ultra = horizon([
       lens('price', [trendU(U2((w) => LR.calc.kospi(D.L, LK.c, LK.d, scale, w)), f), allTrend(LR.calc.kospi(D.L, LK.c, LK.d, scale, 0), f)]),
-      lens('real', (valRows.length ? valRows.map((r) => Object.assign({}, r, { note: '시가총액 자료가 2017년부터라 장기와 같은 기간으로 비교' })) : [R('밸류에이션', '—', '', 50)]).concat([dyAll, pbrRow].filter(Boolean)))], ULTRA);
+      lens('real', (valRows.length ? valRows.filter((r) => !/수출/.test(r.name)).map((r) => Object.assign({}, r, { note: '시가총액 자료가 2017년부터라 장기와 같은 기간으로 비교' })) : [R('밸류에이션', '—', '', 50)]).concat([dyAll, pbrRow].filter(Boolean)))], ULTRA);
     return { id: 'kospi', name: 'KOSPI', href: 'kospi/', asOf: LK.d, price: LK.c, chart: pc, sens: LR.sens((w) => LR.calc.kospi(D.L, LK.c, LK.d, scale, w)),
       now: { text: f(LK.c), sub: `${kDate(LK.d)} 종가` },
       short: shortOf(shortRows), long, ultra,
@@ -255,8 +263,13 @@
     const r5 = rv(MK.LONG_YEARS), ra = rv(10), rb = rv(15), r15 = { g: ra.g && rb.g ? { dev: (ra.g.dev + rb.g.dev) / 2 } : null, m: ra.m && rb.m ? { dev: (ra.m.dev + rb.m.dev) / 2 } : null };
     const long = horizon([
       lens('price', [trendRow(T5(M.map((r) => [LR.yearFrac(r[0] + '-15'), r[1]]), close, P.asOf), (v) => Math.round(v).toLocaleString('en-US'))]),
-      lens('real', [R('선행 PER (이익 대비)', `${pe.value}배`, `10년 평균 ${pe.avg10}배 (${pe.asOf})`, peScore(pe.avg10, pe.value), '앞으로 12개월 예상 이익 기준'),
-        erp != null && R('국채 대비 주식 보상 (위험 프리미엄)', `${sg(erp, 2)}%p`, `이익수익률 ${ey.toFixed(2)}% − 미 10년 국채 ${y10.toFixed(2)}% · 4%p 이상 100점, 0 이하 0점`, clip(erp / 4 * 100), '국채 대신 주식을 들 때 더 받는 몫 · 얇을수록 주식이 비쌈')].filter(Boolean))], LONG);
+      (() => { const mv = M.map((r) => r[1]), use5 = mv.slice(-60), p5 = pct(use5, close), lo5 = Math.min(...use5), hi5 = Math.max(...use5);
+        const ddR = R('최고점 대비 낙폭', `${sg(dd, 1)}%`, `사상 최고 ${Math.round(rec.value).toLocaleString('en-US')} (${kDate(rec.date)}) · 20% 넘게 빠지면 100점, 고점이면 50점`, clip(50 + (-dd) * 2.5), '큰 낙폭 뒤엔 3~5년 수익률이 좋았던 경향');
+        const pctR = R('최근 5년 가격 분포 중 위치', `하위 ${Math.round(p5)}%`, `5년 월평균 ${use5.length}개 중 지금보다 쌌던 달 ${Math.round(p5)}% · 범위 ${Math.round(lo5).toLocaleString('en-US')}~${Math.round(hi5).toLocaleString('en-US')}`, 100 - p5, '낮을수록 최근 5년 중 싼 편');
+        return lens('real', [R('선행 PER (이익 대비)', `${pe.value}배`, `10년 평균 ${pe.avg10}배 · 25년 평균 ${pe.avg25}배 (${pe.asOf})`, peScore(pe.avg10, pe.value), '앞으로 12개월 예상 이익 기준'),
+          R('선행 PER · 25년 평균 대비', `${pe.value}배`, `25년 평균 ${pe.avg25}배 (장기 사이클 포함)`, peScore(pe.avg25, pe.value), '25년 평균은 지난 두 번의 사이클을 포함하는 더 긴 기준'),
+          erp != null && R('국채 대비 주식 보상 (위험 프리미엄)', `${sg(erp, 2)}%p`, `이익수익률 ${ey.toFixed(2)}% − 미 10년 국채 ${y10.toFixed(2)}% · 4%p 이상 100점, 0 이하 0점`, clip(erp / 4 * 100), '국채 대신 주식을 들 때 더 받는 몫 · 얇을수록 주식이 비쌈'),
+          ddR, pctR].filter(Boolean)); })()], LONG);
     const pc = LR.calc.sp500price(D.L, close, P.asOf, sc);
     const BQ = P.buffett && P.buffett.quarterly || [], bf = BQ.length && P.buffett.sp_at_q ? (() => { const L = BQ[BQ.length - 1], now = L[1] * close / P.buffett.sp_at_q.value, y = +L[0].slice(0, 4),
       avg = (yrs) => mean(BQ.filter((r) => +r[0].slice(0, 4) > y - yrs).map((r) => r[1])), a10 = avg(10), a15 = avg(15); return { now, q: L[0], qv: L[1], a10, a15, dev: ((now / a10 - 1) * 100 + (now / a15 - 1) * 100) / 2 }; })() : null;
@@ -305,9 +318,12 @@
         `선행 중앙값 ${FP.median}배(평균 ${FP.mean}배) · ${peT ? `후행 중앙값 ${TP.median}배(평균 ${TP.mean}배) · ` : ''}선행 ${Math.round(sF)}점${sT != null ? ` · 후행 ${Math.round(sT)}점의 평균` : ''}`, sc,
         '선행 = 앞으로 12개월 예상 이익, 후행 = 지난 12개월 실제 이익 기준 · 평균은 2000년대 초 거품기에 끌려 올라가 있어 중앙값과 비교 · 한쪽이 극단으로 가지 않게 10~90점'); })();
     const erpRow = erpN != null && R('국채 대비 주식 보상 (나스닥100)', `${sg(erpN, 2)}%p`, `이익수익률 ${(100 / peN).toFixed(2)}% − 미 10년 ${y10.toFixed(2)}% · 4%p 이상 100점, 0 이하 0점`, clip(erpN / 4 * 100), '국채 대신 기술주를 들 때 더 받는 몫');
+    const mv = M.map((r) => r[1]), use5N = mv.slice(-60), pN5 = use5N.length ? pct(use5N, close) : 50, loN5 = Math.min(...use5N), hiN5 = Math.max(...use5N);
+    const ddRowN = R('최고점 대비 낙폭', `${sg(dd, 1)}%`, `사상 최고 ${f(rec.value)} (${kDate(rec.date)}) · 25% 넘게 빠지면 100점, 고점이면 50점`, clip(50 + (-dd) * 2), '기술주는 변동이 커서 25%를 기준으로');
+    const pctRowN = R('최근 5년 가격 분포 중 위치', `하위 ${Math.round(pN5)}%`, `5년 월평균 ${use5N.length}개 중 지금보다 쌌던 달 ${Math.round(pN5)}% · 범위 ${f(loN5)}~${f(hiN5)}`, 100 - pN5, '낮을수록 최근 5년 중 싼 편');
     const long = horizon([
       lens('price', [trendRow(T5(M.map((r) => [LR.yearFrac(r[0] + '-15'), r[1]]), close, P.asOf), f)]),
-      lens('real', [peRow, erpRow].filter(Boolean))], LONG);
+      lens('real', [peRow, erpRow, ddRowN, pctRowN].filter(Boolean))], LONG);
     const pc = LR.calc.nasdaq(D.L, close, P.asOf);
     const Ud = U2((w) => LR.calc.nasdaq(D.L, close, P.asOf, w));
     const tq = LR.yearFrac(P.asOf), fx = (v) => (v * 1000).toFixed(2);
