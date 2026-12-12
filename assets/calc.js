@@ -42,14 +42,16 @@
   const allTrend = (cl, fmt, note) => { const w = (r) => R(`장기 로그 추세선 대비 (${cl.start}년~ 전체)`, `${sg(cl.dev)}%`, `${cl.start}년~ 추세 연 ${sg(cl.cagr * 100, 1)}% · 추세가 약 ${fmt(cl.base)}`, devScore(cl.dev), note || '가장 긴 기록으로 그은 추세선 · 수십 년 흐름에서 지금 위치'); return w(); };
   const toneScore = { ok: 100, neu: 50, warn: 0, bad: 0 };
   const S = (name, value, tone, note) => ({ name, value, tone, verdict: tone === 'ok' ? '유리' : tone === 'neu' ? '중립' : '불리', note });
-  const R = (name, value, base, score, note) => { const c = CHEAP(score); return { name, value, base, score: Math.round(score), verdict: c[0], tone: c[1], note }; };
+  const R = (name, value, base, score, note) => { const c = LONG(score); return { name, value, base, score: Math.round(score), verdict: c[0], tone: c[1], note }; };
   const lens = (key, rows) => { const W = rows.reduce((s, r) => s + (r.w || 1), 0); return { key, title: key === 'price' ? '가격 위치' : '현실 지표', rows, score: Math.round(rows.reduce((s, r) => s + r.score * (r.w || 1), 0) / W) }; };
   // 꾸준히 오르는 비율(시가총액÷GDP 등)은 고정 평균만 보면 늘 비싸 보여서, 10~15년 평균과 10~15년 로그 추세선을 반씩 봄
   const avgTrend = (pts, now, t) => { const one = (w) => { const u = pts.filter((p) => p[0] > t - w && p[0] <= t), f = LR.fitLog(u); return { a: (now / mean(u.map((p) => p[1])) - 1) * 100, t: (now / f.at(t) - 1) * 100, base: mean(u.map((p) => p[1])), tb: f.at(t) }; };
     const x = one(10), y = one(15), devA = (x.a + y.a) / 2, devT = (x.t + y.t) / 2; return { devA, devT, avg: (x.base + y.base) / 2, trend: (x.tb + y.tb) / 2, score: (ratioScore(devA) + ratioScore(devT)) / 2 }; };
   const atRow = (name, nowTxt, at, fmt, note, w) => { const r = R(name, nowTxt || `평균 대비 ${sg(at.devA)}% · 추세 대비 ${sg(at.devT)}%`, fmt ? `10~15년 평균 ${fmt(at.avg)} 대비 ${sg(at.devA)}% · 상승 추세선 ${fmt(at.trend)} 대비 ${sg(at.devT)}% (둘을 반씩)` : `10~15년 평균 대비 ${sg(at.devA)}% · 10~15년 상승 추세선 대비 ${sg(at.devT)}% (둘을 반씩 반영)`, at.score, note); if (w) r.w = w; return r; };
   const ratioPts = (rowsA, rowsB, scale) => { const m = new Map(rowsB); return rowsA.filter((r) => m.has(r[0])).map((r) => [r[0] + 0.5, r[1] * scale / m.get(r[0])]); };
-  const horizon = (lenses, map) => { const score = Math.round(mean(lenses.map((l) => l.score))), v = map(score); return { lenses, score, label: v[0], tone: v[1] }; };
+  // 종합 점수 = 모든 지표 점수의 평균(비중 반영). 관점(가격 위치·현실 지표)별 점수는 참고로만 보여줌
+  const horizon = (lenses, map) => { let s = 0, W = 0; for (const l of lenses) for (const r of l.rows) { const w = r.w || 1; s += r.score * w; W += w; }
+    const score = Math.round(s / W), v = map(score); return { lenses, score, label: v[0], tone: v[1], weight: W }; };
   const shortOf = (rows, lead) => { const sc = Math.round(mean(rows.map((r) => toneScore[r.tone]))), v = SHORT(sc); return { rows, score: sc, label: v[0], tone: v[1], lead }; };
   const trendTone = (now, m50, m200, up) => {
     if (m50 == null || m200 == null) return ['—', 'neu'];
@@ -307,14 +309,10 @@
         `선행 중앙값 ${FP.median}배(평균 ${FP.mean}배) · ${peT ? `후행 중앙값 ${TP.median}배(평균 ${TP.mean}배) · ` : ''}선행 ${Math.round(sF)}점${sT != null ? ` · 후행 ${Math.round(sT)}점의 평균` : ''}`, sc,
         '선행 = 앞으로 12개월 예상 이익, 후행 = 지난 12개월 실제 이익 기준 · 평균은 2000년대 초 거품기에 끌려 올라가 있어 중앙값과 비교 · 한쪽이 극단으로 가지 않게 10~90점'); })();
     const erpRow = erpN != null && R('국채 대비 주식 보상 (나스닥100)', `${sg(erpN, 2)}%p`, `이익수익률 ${(100 / peN).toFixed(2)}% − 미 10년 ${y10.toFixed(2)}% · 4%p 이상 100점, 0 이하 0점`, clip(erpN / 4 * 100), '국채 대신 기술주를 들 때 더 받는 몫');
-    const RP = P.rel_pe, spPE = SP && SP.fwd_pe ? SP.fwd_pe.value : null, relNow = peN && spPE ? peN / spPE : null, relBase = RP ? RP.ndx_median / RP.sp_avg : null;
-    const relRow = relNow && relBase && Object.assign(R('나스닥100 ÷ S&P 500 상대 PER', `${relNow.toFixed(2)}배`, `선행 PER ${peN.toFixed(1)}배 ÷ ${spPE}배 · 평소(2001년~) 약 ${relBase.toFixed(2)}배`, peScore(relBase, relNow), '기술주가 시장 평균보다 얼마나 비싼지 · 닷컴 때 극단으로 치솟았던 지표 · 지표 0.5개 비중'), { w: 0.5 });
-    const PG = P.peg, pegRow = PG && Object.assign(R('나스닥100 PEG (PER ÷ 이익 증가율)', `${PG.value.toFixed(2)}`, `선행 PER ${PG.pe}배 ÷ 1년 예상 이익 증가율 ${PG.growth_pct}% (${kDate(PG.date)}) · 1이면 적정, 1보다 낮으면 성장에 비해 쌈`, Math.max(25, Math.min(75, 50 + (1 / PG.value - 1) * 50)),
-      '성장주는 PER만 보면 늘 비싸 보여서 이익 성장으로 보정 · 1년 전망치라 흔들림이 커서 25~75점, 지표 0.5개 비중'), { w: 0.5 });
     const long = horizon([
       lens('price', [trendRow(T5(M.map((r) => [LR.yearFrac(r[0] + '-15'), r[1]]), close, P.asOf), f)]),
       lens('real', [r5.g && R('지수 ÷ 미국 명목 GDP', `5년 평균 대비 ${sg(r5.g.dev)}%`, `GDP ${f(SP.gdp.value)}십억 달러 (${SP.gdp.quarter})`, ratioScore(r5.g.dev), '경제 규모에 비해 지수 위치'),
-        r5.m && R('지수 ÷ 미국 M2 통화량', `5년 평균 대비 ${sg(r5.m.dev)}%`, `M2 ${f(SP.m2.value)}십억 달러 (${SP.m2.month})`, ratioScore(r5.m.dev), '풀린 돈에 비해 지수 위치'), peRow, erpRow, relRow, pegRow].filter(Boolean))], LONG);
+        r5.m && R('지수 ÷ 미국 M2 통화량', `5년 평균 대비 ${sg(r5.m.dev)}%`, `M2 ${f(SP.m2.value)}십억 달러 (${SP.m2.month})`, ratioScore(r5.m.dev), '풀린 돈에 비해 지수 위치'), peRow, erpRow].filter(Boolean))], LONG);
     const pc = LR.calc.nasdaq(D.L, close, P.asOf);
     const Ud = U2((w) => LR.calc.nasdaq(D.L, close, P.asOf, w));
     const tq = LR.yearFrac(P.asOf), fx = (v) => (v * 1000).toFixed(2);
@@ -324,7 +322,7 @@
       lens('price', [trendU(Ud, f), allTrend(LR.calc.nasdaq(D.L, close, P.asOf, 0), f, '기록이 있는 1972년 이후 전체 추세 · 닷컴 거품기도 포함')]),
       lens('real', [gat && atRow('지수 ÷ 미국 명목 GDP (나스닥판 버핏지수)', null, gat, null, '경제 규모 대비 · 기술주 비중이 꾸준히 커져 와서 상승 추세선도 함께 봄'),
         mat && atRow('지수 ÷ 미국 M2 통화량', null, mat, null, '풀린 돈 대비 · 상승 추세선도 함께 봄'),
-        peRow, erpRow, relRow, pegRow].filter(Boolean))], ULTRA);
+        peRow, erpRow].filter(Boolean))], ULTRA);
     return { id: 'nasdaq', name: '나스닥', href: 'nasdaq/', asOf: P.asOf, price: close, chart: pc, sens: LR.sens((w) => LR.calc.nasdaq(D.L, close, P.asOf, w)), dd, rel, M,
       now: { text: f(close), sub: `최고점 대비 ${sg(dd, 1)}% · 올해 ${sg(P.ytd_pct, 1)}%` },
       short: shortOf(shortRows), long, ultra,
@@ -550,13 +548,13 @@
         <div class="vc-row"><div class="vc-h"><b>장기</b><span>3~5년 · 최근 5년 기준</span></div><div class="vc-v">${pill(`${a.long.label} · ${a.long.score}점`, a.long.tone)}${MK.LONG_GAUGE(a.long.score)}<p class="vc-why">${esc(lensLine(a.long))}</p></div></div>
         <div class="vc-row"><div class="vc-h"><b>초장기</b><span>10~15년 · 최근 10~15년 기준</span></div><div class="vc-v">${pill(`${a.ultra.label} · ${a.ultra.score}점`, a.ultra.tone)}${MK.ULTRA_GAUGE(a.ultra.score)}<p class="vc-why">${esc(lensLine(a.ultra))}</p></div></div>
       </div>
-      <p class="vc-note">장기·초장기는 <b>가격 위치</b>와 <b>현실 지표</b>(경제 규모·통화량·이익·금리 등) 두 가지만 봐요. 초장기 가격은 로그 추세(매년 같은 비율로 오르는 선)와 비교해요. 바닥과 고점은 미리 알 수 없고, 참고용이며 투자 권유가 아닙니다.</p>
+      <p class="vc-note">장기·초장기는 <b>가격 위치</b>와 <b>현실 지표</b>(경제 규모·통화량·이익·금리 등)를 보고, 종합 점수는 <b>모든 지표 점수의 평균</b>이에요(한 묶음으로 센 지표는 비중을 나눠요). 초장기 가격은 로그 추세(매년 같은 비율로 오르는 선)와 비교해요. 바닥과 고점은 미리 알 수 없고, 참고용이며 투자 권유가 아닙니다.</p>
     </section>`;
   };
   MK.table = (host, a) => {
     if (!a || a.error || !host) return;
     const sRows = a.short.rows.map((r) => `<tr><td>${esc(r.name)}</td><td class="num">${esc(r.value)}</td><td>${pill(r.verdict, r.tone, 'jt-pill')}</td><td class="mut">${esc(r.note || '')}</td></tr>`).join('');
-    const hz = (h) => h.lenses.map((l) => l.rows.map((r, i) => `<tr>${i === 0 ? `<td rowspan="${l.rows.length}" class="lens"><b>${l.title}</b><span>${l.score}점</span></td>` : ''}<td>${esc(r.name)}${r.note ? `<span class="mut d">${esc(r.note)}</span>` : ''}</td><td class="num">${esc(r.value)}<span class="mut d">${esc(r.base || '')}</span></td><td>${pill(`${r.verdict} · ${r.score}`, r.tone, 'jt-pill')}</td></tr>`).join('')).join('');
+    const hz = (h) => h.lenses.map((l) => l.rows.map((r, i) => `<tr>${i === 0 ? `<td rowspan="${l.rows.length}" class="lens"><b>${l.title}</b><span>${l.score}점</span></td>` : ''}<td>${esc(r.name)}${r.note ? `<span class="mut d">${esc(r.note)}</span>` : ''}</td><td class="num">${esc(r.value)}<span class="mut d">${esc(r.base || '')}</span></td><td>${pill(`${r.verdict} · ${r.score}`, r.tone, 'jt-pill')}${r.w && r.w !== 1 ? `<span class="mut d">비중 ${+r.w.toFixed(2)}</span>` : ''}</td></tr>`).join('')).join('');
     host.innerHTML = `<section class="jt">
       <h2>판정표${a.tenor ? ` <small>${esc(a.name)}</small>` : ''}</h2>
       <div class="jt-sec"><div class="jt-h"><h3>단기 <small>몇 주~몇 달 · 추세와 영향 요인</small></h3>${pill(`${a.short.label} · ${a.short.score}점`, a.short.tone)}</div>
@@ -565,7 +563,7 @@
         <div class="jt-w"><table><thead><tr><th>관점</th><th>지표</th><th>지금 · 기준</th><th>판정</th></tr></thead><tbody>${hz(a.long)}</tbody></table></div></div>
       <div class="jt-sec"><div class="jt-h"><h3>초장기 <small>10~15년 · 최근 10~15년 기준${a.chart && a.chart.kind === 'mean' ? '' : ' · 가격은 로그 추세'}</small></h3>${pill(`${a.ultra.label} · ${a.ultra.score}점`, a.ultra.tone)}</div>
         <div class="jt-w"><table><thead><tr><th>관점</th><th>지표</th><th>지금 · 기준</th><th>판정</th></tr></thead><tbody>${hz(a.ultra)}</tbody></table></div></div>
-      <p class="mut">점수는 0~100이고 50이 보통, 높을수록 지금 사기에 유리(싼 쪽)해요. 장기·초장기 모두 20점 간격 5단계: 0~20 크게 고평가 · 20~40 고평가 · 40~60 적정 · 60~80 저평가 · 80~100 크게 저평가. 장기·초장기 점수 = 가격 위치와 현실 지표 점수의 평균. 단기는 같은 20점 간격으로 강한 하락세 · 하락세 · 중립 · 상승세 · 강한 상승세(채권은 채권 가격 기준). 단기 점수 = 요인별 유리 100 · 중립 50 · 불리 0의 평균.</p>
+      <p class="mut">점수는 0~100이고 50이 보통, 높을수록 지금 사기에 유리(싼 쪽)해요. 장기·초장기 모두 20점 간격 5단계: 0~20 크게 고평가 · 20~40 고평가 · 40~60 적정 · 60~80 저평가 · 80~100 크게 저평가. 장기·초장기 점수 = 표에 있는 모든 지표 점수의 평균(비중 표시가 있는 지표는 그만큼만 반영, 예: 버핏지수 계열 5개는 합쳐서 1개). 관점 옆 점수는 그 관점만의 평균으로 참고용이에요. 지표 하나하나와 종합이 같은 5단계 기준을 써요. 단기는 같은 20점 간격으로 강한 하락세 · 하락세 · 중립 · 상승세 · 강한 상승세(채권은 채권 가격 기준). 단기 점수 = 요인별 유리 100 · 중립 50 · 불리 0의 평균.</p>
     </section>`;
   };
   MK.chart = (host, a, opt) => {
