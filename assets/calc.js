@@ -243,7 +243,7 @@
         r5.m && R('지수 ÷ 미국 M2 통화량', `5년 평균 대비 ${sg(r5.m.dev)}%`, `M2 ${Math.round(P.m2.value).toLocaleString('en-US')}십억 달러 (${P.m2.month})`, ratioScore(r5.m.dev), '풀린 돈에 비해 주가 위치'),
         R('선행 PER (이익 대비)', `${pe.value}배`, `10년 평균 ${pe.avg10}배 (${pe.asOf})`, clip(50 + (pe.avg10 / pe.value - 1) * 250), '앞으로 12개월 예상 이익 기준'),
         erp != null && R('국채 대비 주식 보상 (위험 프리미엄)', `${sg(erp, 2)}%p`, `이익수익률 ${ey.toFixed(2)}% − 미 10년 국채 ${y10.toFixed(2)}% · 4%p 이상 100점, 0 이하 0점`, clip(erp / 4 * 100), '국채 대신 주식을 들 때 더 받는 몫 · 얇을수록 주식이 비쌈')].filter(Boolean))], LONG);
-    const pc = LR.calc.sp500price(D.L, close, P.asOf, sc), capeDev = (P.cape.value / P.cape.longavg - 1) * 100;
+    const pc = LR.calc.sp500price(D.L, close, P.asOf, sc);
     const BQ = P.buffett && P.buffett.quarterly || [], bf = BQ.length && P.buffett.sp_at_q ? (() => { const L = BQ[BQ.length - 1], now = L[1] * close / P.buffett.sp_at_q.value, y = +L[0].slice(0, 4),
       avg = (yrs) => mean(BQ.filter((r) => +r[0].slice(0, 4) > y - yrs).map((r) => r[1])), a10 = avg(10), a15 = avg(15); return { now, q: L[0], qv: L[1], a10, a15, dev: ((now / a10 - 1) * 100 + (now / a15 - 1) * 100) / 2 }; })() : null;
     const ultra = horizon([
@@ -251,7 +251,6 @@
       lens('real', [bf ? R('버핏지수 (미국 주식 시가총액 ÷ GDP)', `${Math.round(bf.now)}%`, `10년 평균 ${Math.round(bf.a10)}% · 15년 평균 ${Math.round(bf.a15)}% 대비 ${sg(bf.dev)}% · ${bf.q} ${bf.qv}%에 그 뒤 S&P 변동을 곱한 추정`, ratioScore(bf.dev), '경제 규모에 비해 주식 전체가 얼마나 비싼가 · 평균보다 30% 높으면 0점')
           : r15.g && R('지수 ÷ 미국 명목 GDP', `10~15년 평균 대비 ${sg(r15.g.dev)}%`, `10년 ${sg(ra.g.dev)}% · 15년 ${sg(rb.g.dev)}%의 평균 · 경제 규모 대비`, ratioScore(r15.g.dev)),
         r15.m && R('지수 ÷ 미국 M2 통화량', `10~15년 평균 대비 ${sg(r15.m.dev)}%`, `10년 ${sg(ra.m.dev)}% · 15년 ${sg(rb.m.dev)}%의 평균 · 풀린 돈 대비`, ratioScore(r15.m.dev)),
-        R('CAPE (10년 평균 이익 대비)', `${P.cape.value}`, `장기 평균 약 ${P.cape.longavg} (${P.cape.asOf})`, devScore(capeDev), `평균의 ${(P.cape.value / P.cape.longavg).toFixed(1)}배`),
         erp != null && R('국채 대비 주식 보상 (위험 프리미엄)', `${sg(erp, 2)}%p`, `이익수익률 ${ey.toFixed(2)}% − 미 10년 ${y10.toFixed(2)}% · 4%p 이상 100점, 0 이하 0점`, clip(erp / 4 * 100), '1990년대 말 이후 대체로 1~4%p 사이')].filter(Boolean))], ULTRA);
     return { id: 'sp500', name: 'S&P 500', href: 'sp500/', asOf: P.asOf, price: close, chart: pc, sens: LR.sens((w) => LR.calc.sp500price(D.L, close, P.asOf, sc, w)), erp, y10, ey,
       now: { text: Math.round(close).toLocaleString('en-US'), sub: `최고점 대비 ${sg(dd, 1)}% · 올해 ${sg(P.ytd_pct, 1)}%` },

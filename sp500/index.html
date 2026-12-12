@@ -61,9 +61,9 @@ details summary { cursor: pointer; font-weight: 700; }
 details li { line-height: 1.7; font-size: 14px; }
 .foot { color: var(--faint); font-size: 12px; text-align: center; line-height: 1.7; }
 </style>
-<link rel="stylesheet" href="../assets/site.css?v=20261212n">
-<script src="../assets/longrun.js?v=20261212n"></script>
-<script src="../assets/calc.js?v=20261212n"></script>
+<link rel="stylesheet" href="../assets/site.css?v=20261212c">
+<script src="../assets/longrun.js?v=20261212c"></script>
+<script src="../assets/calc.js?v=20261212c"></script>
 </head>
 <body>
 <div class="site-nav"><div class="in"><a class="brand" href="../"><i></i><span>마켓 데일리 체크</span></a><nav class="links" aria-label="대시보드"><a href="../btc/" style="--c:var(--site-btc)"><span class="d"></span>비트코인</a><a href="../sp500/" style="--c:var(--site-sp)" aria-current="page"><span class="d"></span>S&amp;P 500</a><a href="../nasdaq/" style="--c:var(--site-nasdaq)"><span class="d"></span>나스닥</a><a href="../vix/" style="--c:var(--site-vix)"><span class="d"></span>VIX</a><a href="../usd/" style="--c:var(--site-usd)"><span class="d"></span>달러</a><a href="../kospi/" style="--c:var(--site-kospi)"><span class="d"></span>KOSPI</a><a href="../bond/" style="--c:var(--site-bond)"><span class="d"></span>채권</a><a href="../gold/" style="--c:var(--site-gold)"><span class="d"></span>금</a><a href="../oil/" style="--c:var(--site-oil)"><span class="d"></span>원유</a><a href="../guide/" style="--c:var(--muted)"><span class="d"></span>읽는 법</a></nav></div></div>
@@ -99,7 +99,7 @@ details li { line-height: 1.7; font-size: 14px; }
     <div class="card kpi"><div class="l">S&amp;P 500</div><div class="v" id="k1">—</div><div class="s" id="k1s"></div></div>
     <div class="card kpi"><div class="l">최고점 대비</div><div class="v" id="k2">—</div><div class="s" id="k2s"></div></div>
     <div class="card kpi"><div class="l">단기 추세</div><div class="st-row"><span class="pill" id="k3">—</span></div><div class="s" id="k3s" style="margin-top:8px"></div></div>
-    <div class="card kpi"><div class="l">CAPE (경기조정 PER)</div><div class="v" id="k4">—</div><div class="s" id="k4s"></div></div>
+    <div class="card kpi"><div class="l">버핏지수 (시가총액 ÷ GDP)</div><div class="v" id="k4">—</div><div class="s" id="k4s"></div></div>
   </section>
 
   <section class="card">
@@ -117,11 +117,11 @@ details li { line-height: 1.7; font-size: 14px; }
       <li><b>선행 PER</b>: 10년 평균보다 낮을수록 높은 점수 (평균과 같으면 50점, 20% 낮으면 100점, 20% 높으면 0점).</li>
       <li><b>주식 위험 프리미엄</b>: 이익수익률(1÷선행 PER) − 미국 10년 국채 금리. 0%p면 0점, 4%p 이상이면 100점. 낮을수록 같은 돈을 국채에 넣는 쪽이 상대적으로 나아요.</li>
       <li><b>최고점 대비</b>: 0%면 0점, −30% 이상 빠지면 100점.</li>
-      <li><b>초장기</b>: 최근 20년 연평균 지수의 로그 추세(매년 같은 비율로 오르는 선)와 지금 지수의 차이. CAPE(10년 물가조정 평균 이익 기준 PER)도 함께 표시.</li>
+      <li><b>초장기</b>: 최근 20년 연평균 지수의 로그 추세(매년 같은 비율로 오르는 선)와 지금 지수의 차이. 현실 지표는 버핏지수(미국 주식 시가총액 ÷ GDP)·지수÷M2·위험 프리미엄.</li>
       <li><b>단기 추세</b>: 지금 지수가 10개월 이동평균보다 위면 상승 추세, 아래면 하락 추세. 최고점에서 5% 넘게 빠져 있으면 '조정 중'.</li>
     </ul>
   </details>
-  <p class="foot">출처: S&amp;P 500 월평균 FRED · 종가 AP/Reuters 보도 · 선행 PER FactSet Earnings Insight · CAPE Robert Shiller(보도 인용) · 장기 추세 OECD 미국 주가지수(FRED). 매일 아침 자동 갱신.<br>참고용 정보이며 투자 권유가 아닙니다.</p>
+  <p class="foot">출처: S&amp;P 500 월평균 FRED · 종가 AP/Reuters 보도 · 선행 PER FactSet Earnings Insight · 버핏지수 FRED NCBEILQ027S÷GDP · 장기 추세 OECD 미국 주가지수(FRED). 매일 아침 자동 갱신.<br>참고용 정보이며 투자 권유가 아닙니다.</p>
 </div>
 <script>
 (function () {
@@ -162,7 +162,8 @@ details li { line-height: 1.7; font-size: 14px; }
     pill('k3', st[0], st[1]); $('k3s').textContent = lastMa ? `10개월 이동평균 ${num(lastMa.ma)} · 지금 ${close > lastMa.ma ? '위' : '아래'}` : '';
     $('k1').textContent = num(close, 2); $('k1s').textContent = `${kd(D.asOf)} · 올해 ${D.ytd_pct > 0 ? '+' : ''}${D.ytd_pct}%`;
     $('k2').innerHTML = `<span class="${dd < 0 ? 'down' : ''}">${dd.toFixed(1)}%</span>`; $('k2s').textContent = `최고 ${num(rec.value, 2)} (${kd(rec.date)})`;
-    $('k4').textContent = D.cape.value.toFixed(1); $('k4s').textContent = `${D.cape.asOf} · 140여 년 평균 약 ${D.cape.longavg}`;
+    const BQ = (D.buffett || {}).quarterly || []; if (BQ.length && D.buffett.sp_at_q) { const L = BQ[BQ.length - 1], now = L[1] * close / D.buffett.sp_at_q.value, y = +L[0].slice(0, 4), a10 = BQ.filter((r) => +r[0].slice(0, 4) > y - 10).reduce((s, r, i, a) => s + r[1] / a.length, 0);
+      $('k4').textContent = `${Math.round(now)}%`; $('k4s').textContent = `${L[0]} ${L[1]}%에 그 뒤 S&P 변동을 곱한 추정 · 10년 평균 ${Math.round(a10)}%`; }
     $('lede').textContent = `${kd(D.asOf)} S&P 500 ${num(close, 2)}, 최고점보다 ${Math.abs(dd).toFixed(1)}% 아래. 이익 전망 대비로는 10년 평균보다 싸지만(선행 PER ${pe.value}배), 미국 국채 금리가 높아 주식의 상대 매력은 얇은 편이에요. 3년 관점 ${score}점(${lv[0]}).`;
     const plus = [], minus = [];
     if (pe.value < pe.avg10) plus.push(`선행 PER ${pe.value}배로 10년 평균(${pe.avg10}배)·5년 평균(${pe.avg5}배)보다 낮아요. 이익 전망이 크게 늘어난 덕이에요.`);
@@ -178,10 +179,10 @@ details li { line-height: 1.7; font-size: 14px; }
     // 초장기
     const scale = D.annual_avg['2025'] / L.series.us_share.rows.find((r) => r[0] === 2025)[1];
     const P = LR.calc.sp500price(L, close, D.asOf, scale), sens = LR.sens((w) => LR.calc.sp500price(L, close, D.asOf, scale, w));
-    LR.box($('lr'), { title: `초장기 관점 · 최근 ${P.win}년 추세 대비`, sub: `${P.start}년 이후 S&P 500(환산) 연평균의 로그 추세와 비교하고, CAPE도 함께 봅니다`, dev: P.dev, start: P.start, win: P.win, sens,
-      explain: `지금 지수는 최근 ${P.win}년 추세선(연 ${(P.cagr * 100).toFixed(1)}% 상승)이 가리키는 ${Math.round(P.base).toLocaleString('en-US')}보다 ${Math.abs(Math.round(P.dev))}% ${P.dev >= 0 ? '높아요' : '낮아요'}. 이익까지 감안한 CAPE는 ${D.cape.value}로 140여 년 평균(약 ${D.cape.longavg})의 ${(D.cape.value / D.cape.longavg).toFixed(1)}배예요. 이익이 크게 늘어 가격만큼 과열은 아니어도, 10년 평균 이익 기준으로는 여전히 비싼 편이에요.`,
+    LR.box($('lr'), { title: `초장기 관점 · 최근 ${P.win}년 추세 대비`, sub: `${P.start}년 이후 S&P 500(환산) 연평균의 로그 추세와 비교합니다`, dev: P.dev, start: P.start, win: P.win, sens,
+      explain: `지금 지수는 최근 ${P.win}년 추세선(연 ${(P.cagr * 100).toFixed(1)}% 상승)이 가리키는 ${Math.round(P.base).toLocaleString('en-US')}보다 ${Math.abs(Math.round(P.dev))}% ${P.dev >= 0 ? '높아요' : '낮아요'}.`,
       rows: P.rows, ref: P.ref, cur: P.cur, log: true, color: 'var(--usd)', what: 'S&P 500 (환산)', refLabel: `${P.start}년~ 추세선 (연 ${(P.cagr * 100).toFixed(1)}%)`,
-      method: '연평균 지수의 로그 추세(평균 상승률)와 지금 지수의 차이 · 차트는 OECD 미국 주가지수를 S&P 500 수준으로 환산', source: `${P.source}, ${D.cape.source}` });
+      method: '연평균 지수의 로그 추세(평균 상승률)와 지금 지수의 차이 · 차트는 OECD 미국 주가지수를 S&P 500 수준으로 환산', source: P.source });
     draw();
   }).catch((e) => { $('lede').textContent = '데이터를 불러오지 못했습니다.'; console.error(e); });
 
