@@ -693,5 +693,19 @@
   "mean": 29.82,
   "index": "Nasdaq-100",
   "source": "GuruFocus Nasdaq 100 PE Ratio (지난 12개월 이익 기준, 전체 기록의 중앙값·평균)"
+ },
+ "peg": {
+  "value": 0.65,
+  "growth_pct": 27.4,
+  "pe": 17.8,
+  "date": "2026-12-10",
+  "source": "BUSTUDY 나스닥100 밸류에이션 대시보드 (선행 PER ÷ 1년 예상 EPS 증가율)"
+ },
+ "rel_pe": {
+  "ndx_median": 20.3,
+  "sp_avg": 16.4,
+  "since": 2001,
+  "source": "나스닥100 선행 PER 2001년~ 중앙값(historyofmarket) ÷ S&P 500 선행 PER 25년 평균(FactSet)",
+  "note": "나스닥100이 S&P 500보다 평소 몇 배 비쌌는지의 기준 (약 1.24배)"
  }
 }

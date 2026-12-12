@@ -38,6 +38,8 @@
   const trendU = (u, fmt) => R('최근 10~15년 로그 추세선 대비', `${sg(u.dev)}%`, `${u2txt(u)} · 추세가 약 ${fmt(u.base)}`, devScore(u.dev), '시작 연도 하나에 휘둘리지 않게 10년·15년 추세를 함께 봐요');
   // PER 점수: 기준 대비 20% 싸면 80점, 20% 비싸면 20점 · 한 지표가 극단(0·100)으로 치우치지 않게 10~90점으로 제한
   const peScore = (base, pe) => Math.max(10, Math.min(90, 50 + (base / pe - 1) * 150));
+  // 가장 긴 기록 전체로 그은 로그 추세선 대비 (수십 년 동안 매년 비슷한 비율로 오르는 자산에만)
+  const allTrend = (cl, fmt, note) => { const w = (r) => R(`장기 로그 추세선 대비 (${cl.start}년~ 전체)`, `${sg(cl.dev)}%`, `${cl.start}년~ 추세 연 ${sg(cl.cagr * 100, 1)}% · 추세가 약 ${fmt(cl.base)}`, devScore(cl.dev), note || '가장 긴 기록으로 그은 추세선 · 수십 년 흐름에서 지금 위치'); return w(); };
   const toneScore = { ok: 100, neu: 50, warn: 0, bad: 0 };
   const S = (name, value, tone, note) => ({ name, value, tone, verdict: tone === 'ok' ? '유리' : tone === 'neu' ? '중립' : '불리', note });
   const R = (name, value, base, score, note) => { const c = CHEAP(score); return { name, value, base, score: Math.round(score), verdict: c[0], tone: c[1], note }; };
@@ -113,7 +115,7 @@
     const pc = LR.calc.gold(D.L, price, asOf);
     const rAvgG = (mean(D.L.series.us_real10.rows.filter((r) => r[0] >= YEAR - 10).map((r) => r[1])) + mean(D.L.series.us_real10.rows.filter((r) => r[0] >= YEAR - 15).map((r) => r[1]))) / 2;
     const ultra = horizon([
-      lens('price', [trendU(U2((w) => LR.calc.gold(D.L, price, asOf, w)), (v) => usd(v))]),
+      lens('price', [trendU(U2((w) => LR.calc.gold(D.L, price, asOf, w)), (v) => usd(v)), allTrend(LR.calc.gold(D.L, price, asOf, 0), (v) => usd(v), '금 태환이 끝난 1971년 이후 전체 추세 (명목 가격)')]),
       lens('real', [g15 && R('금값 ÷ 미국 M2 통화량', `10~15년 평균 대비 ${sg(g15.dev)}%`, `10년 ${sg(g10.dev)}% · 15년 ${sg(g15r.dev)}%의 평균 · 풀린 돈에 비해 금값 위치`, ratioScore(g15.dev)), cbRow].filter(Boolean))], ULTRA);
     return { id: 'gold', name: '금', href: 'gold/', asOf, price, chart: pc, sens: LR.sens((w) => LR.calc.gold(D.L, price, asOf, w)),
       now: { text: usd(price, 1), sub: `사상 최고가 대비 ${sg(dd)}%` },
@@ -222,7 +224,7 @@
       const sorted = [...hist].sort((p, q) => p - q), med = sorted[Math.floor(sorted.length / 2)], rank = hist.filter((x) => x < now).length / hist.length * 100, below1 = hist.filter((x) => x < 1).length / hist.length * 100;
       return R('KOSPI PBR (순자산 대비 주가)', `${now.toFixed(2)}배`, `2017년~ 월말 중간값 ${med.toFixed(2)}배 · 지금보다 낮았던 달 ${Math.round(rank)}% · 1배 미만이던 달 ${Math.round(below1)}% · 기준점 ${AN[AN.length - 1].d} ${AN[AN.length - 1].pbr}배`, clip(100 - rank), '1배 아래 = 회사를 청산 가치보다 싸게 파는 셈 · 역사적 저평가 구간 · 순자산은 기준점 사이를 이어 추정'); })() : null;
     const ultra = horizon([
-      lens('price', [trendU(U2((w) => LR.calc.kospi(D.L, LK.c, LK.d, scale, w)), f)]),
+      lens('price', [trendU(U2((w) => LR.calc.kospi(D.L, LK.c, LK.d, scale, w)), f), allTrend(LR.calc.kospi(D.L, LK.c, LK.d, scale, 0), f)]),
       lens('real', (valRows.length ? valRows.map((r) => Object.assign({}, r, { note: '시가총액 자료가 2017년부터라 장기와 같은 기간으로 비교' })) : [R('밸류에이션', '—', '', 50)]).concat([perAll, dyAll, pbrRow].filter(Boolean)))], ULTRA);
     return { id: 'kospi', name: 'KOSPI', href: 'kospi/', asOf: LK.d, price: LK.c, chart: pc, sens: LR.sens((w) => LR.calc.kospi(D.L, LK.c, LK.d, scale, w)),
       now: { text: f(LK.c), sub: `${kDate(LK.d)} 종가` },
@@ -272,7 +274,7 @@
     const m2at = P.m2 && avgTrend(ratioPts(D.L.series.us_share.rows, D.L.series.us_m2.rows, sc), close / P.m2.value, tq);
     const peU = pe.avg10 && pe.avg15 ? (pe.avg10 + pe.avg15) / 2 : null;
     const ultra = horizon([
-      lens('price', [trendU(U2((w) => LR.calc.sp500price(D.L, close, P.asOf, sc, w)), (v) => Math.round(v).toLocaleString('en-US'))]),
+      lens('price', [trendU(U2((w) => LR.calc.sp500price(D.L, close, P.asOf, sc, w)), (v) => Math.round(v).toLocaleString('en-US')), allTrend(LR.calc.sp500price(D.L, close, P.asOf, sc, 0), (v) => Math.round(v).toLocaleString('en-US'))]),
       lens('real', fam.concat([
         m2at && atRow('지수 ÷ 미국 M2 통화량', null, m2at, null, `풀린 돈에 비해 주가 위치 · M2 ${Math.round(P.m2.value).toLocaleString('en-US')}십억 달러 (${P.m2.month})`),
         peU && R('선행 PER · 10~15년 평균 대비', `${pe.value}배`, `10년 평균 ${pe.avg10}배 · 15년 평균 ${pe.avg15}배의 평균 ${peU.toFixed(1)}배 (${pe.asOf})`, peScore(peU, pe.value), '앞으로 12개월 예상 이익 대비 · 이익이 커진 만큼은 비싸지 않다고 봄'),
@@ -305,20 +307,24 @@
         `선행 중앙값 ${FP.median}배(평균 ${FP.mean}배) · ${peT ? `후행 중앙값 ${TP.median}배(평균 ${TP.mean}배) · ` : ''}선행 ${Math.round(sF)}점${sT != null ? ` · 후행 ${Math.round(sT)}점의 평균` : ''}`, sc,
         '선행 = 앞으로 12개월 예상 이익, 후행 = 지난 12개월 실제 이익 기준 · 평균은 2000년대 초 거품기에 끌려 올라가 있어 중앙값과 비교 · 한쪽이 극단으로 가지 않게 10~90점'); })();
     const erpRow = erpN != null && R('국채 대비 주식 보상 (나스닥100)', `${sg(erpN, 2)}%p`, `이익수익률 ${(100 / peN).toFixed(2)}% − 미 10년 ${y10.toFixed(2)}% · 4%p 이상 100점, 0 이하 0점`, clip(erpN / 4 * 100), '국채 대신 기술주를 들 때 더 받는 몫');
+    const RP = P.rel_pe, spPE = SP && SP.fwd_pe ? SP.fwd_pe.value : null, relNow = peN && spPE ? peN / spPE : null, relBase = RP ? RP.ndx_median / RP.sp_avg : null;
+    const relRow = relNow && relBase && Object.assign(R('나스닥100 ÷ S&P 500 상대 PER', `${relNow.toFixed(2)}배`, `선행 PER ${peN.toFixed(1)}배 ÷ ${spPE}배 · 평소(2001년~) 약 ${relBase.toFixed(2)}배`, peScore(relBase, relNow), '기술주가 시장 평균보다 얼마나 비싼지 · 닷컴 때 극단으로 치솟았던 지표 · 지표 0.5개 비중'), { w: 0.5 });
+    const PG = P.peg, pegRow = PG && Object.assign(R('나스닥100 PEG (PER ÷ 이익 증가율)', `${PG.value.toFixed(2)}`, `선행 PER ${PG.pe}배 ÷ 1년 예상 이익 증가율 ${PG.growth_pct}% (${kDate(PG.date)}) · 1이면 적정, 1보다 낮으면 성장에 비해 쌈`, Math.max(25, Math.min(75, 50 + (1 / PG.value - 1) * 50)),
+      '성장주는 PER만 보면 늘 비싸 보여서 이익 성장으로 보정 · 1년 전망치라 흔들림이 커서 25~75점, 지표 0.5개 비중'), { w: 0.5 });
     const long = horizon([
       lens('price', [trendRow(T5(M.map((r) => [LR.yearFrac(r[0] + '-15'), r[1]]), close, P.asOf), f)]),
       lens('real', [r5.g && R('지수 ÷ 미국 명목 GDP', `5년 평균 대비 ${sg(r5.g.dev)}%`, `GDP ${f(SP.gdp.value)}십억 달러 (${SP.gdp.quarter})`, ratioScore(r5.g.dev), '경제 규모에 비해 지수 위치'),
-        r5.m && R('지수 ÷ 미국 M2 통화량', `5년 평균 대비 ${sg(r5.m.dev)}%`, `M2 ${f(SP.m2.value)}십억 달러 (${SP.m2.month})`, ratioScore(r5.m.dev), '풀린 돈에 비해 지수 위치'), peRow, erpRow].filter(Boolean))], LONG);
+        r5.m && R('지수 ÷ 미국 M2 통화량', `5년 평균 대비 ${sg(r5.m.dev)}%`, `M2 ${f(SP.m2.value)}십억 달러 (${SP.m2.month})`, ratioScore(r5.m.dev), '풀린 돈에 비해 지수 위치'), peRow, erpRow, relRow, pegRow].filter(Boolean))], LONG);
     const pc = LR.calc.nasdaq(D.L, close, P.asOf);
     const Ud = U2((w) => LR.calc.nasdaq(D.L, close, P.asOf, w));
     const tq = LR.yearFrac(P.asOf), fx = (v) => (v * 1000).toFixed(2);
     const gat = SP && SP.gdp && avgTrend(ratioPts(D.L.series.nasdaq.rows, D.L.series.us_gdp.rows, 1), close / SP.gdp.value, tq);
     const mat = SP && SP.m2 && avgTrend(ratioPts(D.L.series.nasdaq.rows, D.L.series.us_m2.rows, 1), close / SP.m2.value, tq);
     const ultra = horizon([
-      lens('price', [trendU(Ud, f)]),
-      lens('real', [gat && atRow('지수 ÷ 미국 명목 GDP', null, gat, null, '경제 규모 대비 · 기술주 비중이 꾸준히 커져 와서 상승 추세선도 함께 봄'),
+      lens('price', [trendU(Ud, f), allTrend(LR.calc.nasdaq(D.L, close, P.asOf, 0), f, '기록이 있는 1972년 이후 전체 추세 · 닷컴 거품기도 포함')]),
+      lens('real', [gat && atRow('지수 ÷ 미국 명목 GDP (나스닥판 버핏지수)', null, gat, null, '경제 규모 대비 · 기술주 비중이 꾸준히 커져 와서 상승 추세선도 함께 봄'),
         mat && atRow('지수 ÷ 미국 M2 통화량', null, mat, null, '풀린 돈 대비 · 상승 추세선도 함께 봄'),
-        peRow, erpRow].filter(Boolean))], ULTRA);
+        peRow, erpRow, relRow, pegRow].filter(Boolean))], ULTRA);
     return { id: 'nasdaq', name: '나스닥', href: 'nasdaq/', asOf: P.asOf, price: close, chart: pc, sens: LR.sens((w) => LR.calc.nasdaq(D.L, close, P.asOf, w)), dd, rel, M,
       now: { text: f(close), sub: `최고점 대비 ${sg(dd, 1)}% · 올해 ${sg(P.ytd_pct, 1)}%` },
       short: shortOf(shortRows), long, ultra,
