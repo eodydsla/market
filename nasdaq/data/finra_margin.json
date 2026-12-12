@@ -1,0 +1,21 @@
+{
+  "source": "FINRA Margin Statistics · https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics",
+  "unit": "billion USD",
+  "note": "Debit balances in customers' securities margin accounts · month-end · 매월 업데이트",
+  "monthly": [
+    ["2025-11", 1214.3],
+    ["2025-12", 1225.6],
+    ["2026-01", 1279.0],
+    ["2026-02", 1253.2],
+    ["2026-03", 1220.9],
+    ["2026-04", 1304.3],
+    ["2026-05", 1415.6],
+    ["2026-06", 1502.1],
+    ["2026-07", 1417.2],
+    ["2026-08", 1453.8],
+    ["2026-09", 1480.1],
+    ["2026-10", 1448.4],
+    ["2026-11", 1360.7]
+  ],
+  "asOf": "2026-11"
+}
