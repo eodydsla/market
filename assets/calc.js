@@ -265,12 +265,9 @@
     const r5 = rv(MK.LONG_YEARS), ra = rv(10), rb = rv(15), r15 = { g: ra.g && rb.g ? { dev: (ra.g.dev + rb.g.dev) / 2 } : null, m: ra.m && rb.m ? { dev: (ra.m.dev + rb.m.dev) / 2 } : null };
     const long = horizon([
       lens('price', [trendRow(T5(M.map((r) => [LR.yearFrac(r[0] + '-15'), r[1]]), close, P.asOf), (v) => Math.round(v).toLocaleString('en-US'))]),
-      (() => { const mv = M.map((r) => r[1]), use5 = mv.slice(-60), p5 = pct(use5, close), lo5 = Math.min(...use5), hi5 = Math.max(...use5);
-        const pctR = R('최근 5년 가격 분포 중 위치', `하위 ${Math.round(p5)}%`, `5년 월평균 ${use5.length}개 중 지금보다 쌌던 달 ${Math.round(p5)}% · 범위 ${Math.round(lo5).toLocaleString('en-US')}~${Math.round(hi5).toLocaleString('en-US')}`, 100 - p5, '낮을수록 최근 5년 중 싼 편');
-        return lens('real', [R('선행 PER (이익 대비)', `${pe.value}배`, `10년 평균 ${pe.avg10}배 · 25년 평균 ${pe.avg25}배 (${pe.asOf})`, peScore(pe.avg10, pe.value), '앞으로 12개월 예상 이익 기준'),
-          R('선행 PER · 25년 평균 대비', `${pe.value}배`, `25년 평균 ${pe.avg25}배 (장기 사이클 포함)`, peScore(pe.avg25, pe.value), '25년 평균은 지난 두 번의 사이클을 포함하는 더 긴 기준'),
-          erp != null && R('국채 대비 주식 보상 (위험 프리미엄)', `${sg(erp, 2)}%p`, `이익수익률 ${ey.toFixed(2)}% − 미 10년 국채 ${y10.toFixed(2)}% · 4%p 이상 100점, 0 이하 0점`, clip(erp / 4 * 100), '국채 대신 주식을 들 때 더 받는 몫 · 얇을수록 주식이 비쌈'),
-          pctR].filter(Boolean)); })()], LONG);
+      lens('real', [R('선행 PER (이익 대비)', `${pe.value}배`, `25년 평균 ${pe.avg25}배 · 10년 평균 ${pe.avg10}배 (${pe.asOf})`, peScore(pe.avg25, pe.value), '앞으로 12개월 예상 이익 · 25년 평균은 지난 두 번의 사이클을 포함하는 더 긴 기준'),
+        erp != null && R('국채 대비 주식 보상 (위험 프리미엄)', `${sg(erp, 2)}%p`, `이익수익률 ${ey.toFixed(2)}% − 미 10년 국채 ${y10.toFixed(2)}% · 4%p 이상 100점, 0 이하 0점`, clip(erp / 4 * 100), '국채 대신 주식을 들 때 더 받는 몫 · 얇을수록 주식이 비쌈'),
+      ].filter(Boolean))], LONG);
     const pc = LR.calc.sp500price(D.L, close, P.asOf, sc);
     const BQ = P.buffett && P.buffett.quarterly || [], bf = BQ.length && P.buffett.sp_at_q ? (() => { const L = BQ[BQ.length - 1], now = L[1] * close / P.buffett.sp_at_q.value, y = +L[0].slice(0, 4),
       avg = (yrs) => mean(BQ.filter((r) => +r[0].slice(0, 4) > y - yrs).map((r) => r[1])), a10 = avg(10), a15 = avg(15); return { now, q: L[0], qv: L[1], a10, a15, dev: ((now / a10 - 1) * 100 + (now / a15 - 1) * 100) / 2 }; })() : null;
