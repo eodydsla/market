@@ -50,7 +50,7 @@
   const atRow = (name, nowTxt, at, fmt, note, w) => { const r = R(name, nowTxt || `평균 대비 ${sg(at.devA)}% · 추세 대비 ${sg(at.devT)}%`, fmt ? `10~15년 평균 ${fmt(at.avg)} 대비 ${sg(at.devA)}% · 상승 추세선 ${fmt(at.trend)} 대비 ${sg(at.devT)}% (둘을 반씩)` : `10~15년 평균 대비 ${sg(at.devA)}% · 10~15년 상승 추세선 대비 ${sg(at.devT)}% (둘을 반씩 반영)`, at.score, note); if (w) r.w = w; return r; };
   const ratioPts = (rowsA, rowsB, scale) => { const m = new Map(rowsB); return rowsA.filter((r) => m.has(r[0])).map((r) => [r[0] + 0.5, r[1] * scale / m.get(r[0])]); };
   // 종합 점수 = 모든 지표 점수의 평균(비중 반영). 관점(가격 위치·현실 지표)별 점수는 참고로만 보여줌
-  const horizon = (lenses, map) => { let s = 0, W = 0; for (const l of lenses) for (const r of l.rows) { const w = r.w || 1; s += r.score * w; W += w; }
+  const horizon = (lenses, map) => { lenses = lenses.filter((l) => l.rows.length); let s = 0, W = 0; for (const l of lenses) for (const r of l.rows) { const w = r.w || 1; s += r.score * w; W += w; }
     const score = Math.round(s / W), v = map(score); return { lenses, score, label: v[0], tone: v[1], weight: W }; };
   const shortOf = (rows, lead) => { const sc = Math.round(mean(rows.map((r) => toneScore[r.tone]))), v = SHORT(sc); return { rows, score: sc, label: v[0], tone: v[1], lead }; };
   const trendTone = (now, m50, m200, up) => {
@@ -112,7 +112,7 @@
     const cb = gi('cb'), cbRow = cb.display ? R('중앙은행 금 매입 (구조적 수요)', cb.display, cb.change || '', clip(50 + (cb.score || 0) * 20), '각국 중앙은행이 꾸준히 사들이면 예전보다 높은 가격대가 정당화돼요 · 판정 +2면 90점') : null;
     const long = horizon([
       lens('price', [trendRow(T5(D.L.series.gold.rows.map((r) => [r[0] + 0.5, r[1]]).concat([[LR.yearFrac(H[0].month + '-01') + H.length / 24, mean(H.map((r) => r.gold_close))]]), price, asOf), (v) => usd(v))]),
-      lens('real', [g5 && R('금값 ÷ 미국 M2 통화량', `5년 평균 대비 ${sg(g5.dev)}%`, '풀린 돈에 비해 금값 위치', ratioScore(g5.dev)),
+      lens('real', [
         cbRow].filter(Boolean))], LONG);
     const pc = LR.calc.gold(D.L, price, asOf);
     const rAvgG = (mean(D.L.series.us_real10.rows.filter((r) => r[0] >= YEAR - 10).map((r) => r[1])) + mean(D.L.series.us_real10.rows.filter((r) => r[0] >= YEAR - 15).map((r) => r[1]))) / 2;
@@ -166,12 +166,12 @@
     const long = horizon([
       lens('price', [trendRow(T5(P.map((r) => [LR.yearFrac(r.d), r.p]), LP.p, LP.d), (v) => usd(v))]),
       lens('real', [mvRow, wRow].filter(Boolean).concat([R('UTXO 손실 비율 (보유자 단가 대비)', `${loss.toFixed(1)}%`, '55% 이상이면 역사적 바닥권', lossScore, '보유 물량 중 산 가격보다 싸게 들고 있는 비율')]
-        .concat(bm ? [R('비트코인 ÷ 미국 M2 통화량', `5년 평균 대비 ${sg(bm.dev)}%`, `M2 ${Math.round(D.SP.m2.value).toLocaleString('en-US')}십억 달러 (${D.SP.m2.month})`, ratioScore(bm.dev / 2), '풀린 돈에 비해 가격 위치 · 변동이 커서 ±60%를 0/100점으로')] : [])))], LONG);
+))], LONG);
     const pw = LR.btcPower(P.map((r) => [r.d, r.p])), fair = pw.fair(LP.d), dev = (LP.p / fair - 1) * 100;
     const all = rows.filter((r) => r[0] >= `${YEAR - LR.WINDOW}`).map((r) => parseFloat(r[1])), lp = pct(all, loss);
     const ultra = horizon([
       lens('price', [R('장기 로그 추세선(파워 법칙) 대비', `${sg(dev)}%`, `추세가 약 ${usd(fair)} · 2013년~ 가격으로 그은 선`, devScore(dev))]),
-      lens('real', [mvRow, wRow].filter(Boolean).concat([R(`UTXO 손실 비율 · 최근 ${LR.WINDOW}년 중 위치`, `${loss.toFixed(1)}%`, `${rows.find((r) => r[0] >= `${YEAR - LR.WINDOW}`)[0].slice(0, 4)}년~ 기록 중 지금보다 손실 비율이 낮았던 때 ${Math.round(lp)}%`, lp)]))], ULTRA);
+      lens('real', [mvRow, wRow].filter(Boolean).concat(bm ? [R('비트코인 ÷ 미국 M2 통화량', `5년 평균 대비 ${sg(bm.dev)}%`, `M2 ${Math.round(D.SP.m2.value).toLocaleString('en-US')}십억 달러 (${D.SP.m2.month}) · 풀린 돈에 비해 가격 위치`, ratioScore(bm.dev / 2), '변동이 커서 ±60%를 0/100점으로')] : []).concat([R(`UTXO 손실 비율 · 최근 ${LR.WINDOW}년 중 위치`, `${loss.toFixed(1)}%`, `${rows.find((r) => r[0] >= `${YEAR - LR.WINDOW}`)[0].slice(0, 4)}년~ 기록 중 지금보다 손실 비율이 낮았던 때 ${Math.round(lp)}%`, lp)]))], ULTRA);
     return { id: 'btc', name: '비트코인', href: 'btc/', asOf: last[0], price: LP.p, power: pw, fair,
       now: { text: usd(LP.p), sub: `손실 상태 UTXO ${loss.toFixed(1)}%` },
       short: shortOf(shortRows), long, ultra,
@@ -215,7 +215,7 @@
     const dy5 = dyRow(MK.LONG_YEARS), dyAll = dyRow(0);
     const long = horizon([
       lens('price', [trendRow(T5(mon.map((r) => [LR.yearFrac(r.d), r.c]), LK.c, LK.d), f)]),
-      lens('real', (valRows.length ? valRows : [R('밸류에이션', '—', '', 50)]).concat([per5, dy5].filter(Boolean)))], LONG);
+      lens('real', [per5, dy5].filter(Boolean))], LONG);
     const yr = {}; for (const r of mon) (yr[+r.d.slice(0, 4)] = yr[+r.d.slice(0, 4)] || []).push(r.c);
     const oe = new Map(D.L.series.kr_share.rows), ratios = Object.entries(yr).filter(([y, x]) => x.length === 12 && oe.has(+y)).map(([y, x]) => mean(x) / oe.get(+y)), scale = ratios.length ? mean(ratios) : 20;
     const pc = LR.calc.kospi(D.L, LK.c, LK.d, scale);
@@ -255,9 +255,7 @@
     const r5 = rv(MK.LONG_YEARS), ra = rv(10), rb = rv(15), r15 = { g: ra.g && rb.g ? { dev: (ra.g.dev + rb.g.dev) / 2 } : null, m: ra.m && rb.m ? { dev: (ra.m.dev + rb.m.dev) / 2 } : null };
     const long = horizon([
       lens('price', [trendRow(T5(M.map((r) => [LR.yearFrac(r[0] + '-15'), r[1]]), close, P.asOf), (v) => Math.round(v).toLocaleString('en-US'))]),
-      lens('real', [r5.g && R('지수 ÷ 미국 명목 GDP', `5년 평균 대비 ${sg(r5.g.dev)}%`, `GDP ${Math.round(P.gdp.value).toLocaleString('en-US')}십억 달러 (${P.gdp.quarter})`, ratioScore(r5.g.dev), '경제 규모에 비해 주가 위치'),
-        r5.m && R('지수 ÷ 미국 M2 통화량', `5년 평균 대비 ${sg(r5.m.dev)}%`, `M2 ${Math.round(P.m2.value).toLocaleString('en-US')}십억 달러 (${P.m2.month})`, ratioScore(r5.m.dev), '풀린 돈에 비해 주가 위치'),
-        R('선행 PER (이익 대비)', `${pe.value}배`, `10년 평균 ${pe.avg10}배 (${pe.asOf})`, peScore(pe.avg10, pe.value), '앞으로 12개월 예상 이익 기준'),
+      lens('real', [R('선행 PER (이익 대비)', `${pe.value}배`, `10년 평균 ${pe.avg10}배 (${pe.asOf})`, peScore(pe.avg10, pe.value), '앞으로 12개월 예상 이익 기준'),
         erp != null && R('국채 대비 주식 보상 (위험 프리미엄)', `${sg(erp, 2)}%p`, `이익수익률 ${ey.toFixed(2)}% − 미 10년 국채 ${y10.toFixed(2)}% · 4%p 이상 100점, 0 이하 0점`, clip(erp / 4 * 100), '국채 대신 주식을 들 때 더 받는 몫 · 얇을수록 주식이 비쌈')].filter(Boolean))], LONG);
     const pc = LR.calc.sp500price(D.L, close, P.asOf, sc);
     const BQ = P.buffett && P.buffett.quarterly || [], bf = BQ.length && P.buffett.sp_at_q ? (() => { const L = BQ[BQ.length - 1], now = L[1] * close / P.buffett.sp_at_q.value, y = +L[0].slice(0, 4),
@@ -309,8 +307,7 @@
     const erpRow = erpN != null && R('국채 대비 주식 보상 (나스닥100)', `${sg(erpN, 2)}%p`, `이익수익률 ${(100 / peN).toFixed(2)}% − 미 10년 ${y10.toFixed(2)}% · 4%p 이상 100점, 0 이하 0점`, clip(erpN / 4 * 100), '국채 대신 기술주를 들 때 더 받는 몫');
     const long = horizon([
       lens('price', [trendRow(T5(M.map((r) => [LR.yearFrac(r[0] + '-15'), r[1]]), close, P.asOf), f)]),
-      lens('real', [r5.g && R('지수 ÷ 미국 명목 GDP', `5년 평균 대비 ${sg(r5.g.dev)}%`, `GDP ${f(SP.gdp.value)}십억 달러 (${SP.gdp.quarter})`, ratioScore(r5.g.dev), '경제 규모에 비해 지수 위치'),
-        r5.m && R('지수 ÷ 미국 M2 통화량', `5년 평균 대비 ${sg(r5.m.dev)}%`, `M2 ${f(SP.m2.value)}십억 달러 (${SP.m2.month})`, ratioScore(r5.m.dev), '풀린 돈에 비해 지수 위치'), peRow, erpRow].filter(Boolean))], LONG);
+      lens('real', [peRow, erpRow].filter(Boolean))], LONG);
     const pc = LR.calc.nasdaq(D.L, close, P.asOf);
     const Ud = U2((w) => LR.calc.nasdaq(D.L, close, P.asOf, w));
     const tq = LR.yearFrac(P.asOf), fx = (v) => (v * 1000).toFixed(2);
@@ -357,8 +354,7 @@
     const ultra = horizon([
       lens('price', [R('최근 10~15년 평균 대비', `${sg(U.dev)}%`, `${u2txt(U)} · 평균 약 ${f(U.base)}`, devScore(U.dev), '연평균 명목 가격의 10년·15년 평균과 비교')]),
       lens('real', [R('물가를 뺀 실질 가격 · 10~15년 평균 대비', `${sg(rDev)}%`, `지금 물가로 환산한 연평균의 10년 평균 ${f0(r10)} · 15년 평균 ${f0(r15)} (CPI ${P.cpi ? P.cpi.month : ''})`, devScore(rDev), '물가가 오른 만큼 원유 가격도 오르는 게 자연스러워 실질 가격으로 비교'),
-        R('물가를 뺀 실질 가격 · 1986년~ 장기', `${sg(rAllDev)}%`, `지금 물가 기준 1986~${realRows[realRows.length - 1][0]}년 평균 ${f0(rAll)} · 지금보다 쌌던 해 ${Math.round(rPct)}%`, devScore(rAllDev), '40년 동안의 실질 가격 평균과 비교'),
-        beRow].filter(Boolean))], ULTRA);
+        R('물가를 뺀 실질 가격 · 1986년~ 장기', `${sg(rAllDev)}%`, `지금 물가 기준 1986~${realRows[realRows.length - 1][0]}년 평균 ${f0(rAll)} · 지금보다 쌌던 해 ${Math.round(rPct)}%`, devScore(rAllDev), '40년 동안의 실질 가격 평균과 비교')].filter(Boolean))], ULTRA);
     const og = gold ? ratioVs(D.L.series.wti.rows, D.L.series.gold.rows, 1, close, gold, MK.LONG_YEARS) : null;
     return { id: 'wti', name: 'WTI 원유', href: 'oil/', asOf: P.asOf, price: close, chart: pc, sens: LR.sens((w) => LR.calc.wti(D.L, close, P.asOf, w)), M, ch, gold, og, real: { r10, r15, rAll, rDev, rAllDev },
       now: { text: f(close), sub: `배럴당 · ${ch != null ? `한 달 ${sg(ch, 1)}%` : ''}` },
