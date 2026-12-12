@@ -270,6 +270,8 @@
     const rv = (yrs) => ({ g: P.gdp ? ratioVs(D.L.series.us_share.rows, D.L.series.us_gdp.rows, sc, close, P.gdp.value, yrs) : null, m: P.m2 ? ratioVs(D.L.series.us_share.rows, D.L.series.us_m2.rows, sc, close, P.m2.value, yrs) : null });
     const r5 = rv(MK.LONG_YEARS), ra = rv(10), rb = rv(15), r15 = { g: ra.g && rb.g ? { dev: (ra.g.dev + rb.g.dev) / 2 } : null, m: ra.m && rb.m ? { dev: (ra.m.dev + rb.m.dev) / 2 } : null };
     const long = horizon([
+      lens('price', (() => { const pts = M.map((r) => [LR.yearFrac(r[0] + '-15'), r[1]]), fm = (v) => Math.round(v).toLocaleString('en-US');
+        return [trendRow(T5(pts, close, P.asOf), fm), trendRow10(T10(pts, close, P.asOf), fm)]; })()),
       lens('real', [R('선행 PER (이익 대비)', `${pe.value}배`, `최근 25년 평균 ${pe.avg25}배 · 최근 10년 평균 ${pe.avg10}배 (${pe.asOf})`, peScore(pe.avg25, pe.value), '앞으로 12개월 예상 이익 · 최근 25년 평균은 지난 두 번의 사이클을 포함하는 더 긴 기준'),
         y10 != null && R('미국 10년 국채 금리 (절대 수준)', `${y10.toFixed(2)}%`, `3% 이하 100점(주식 우호) · 4% 50점(중립) · 5% 이상 0점(부담) · 선형`, clip((5 - y10) * 50), '금리가 낮으면 주식의 상대 매력이 커지고, 높으면 국채가 상대적으로 매력'),
         usMarginRow(D),
@@ -324,6 +326,7 @@
     const erpRow = y10 != null && R('미국 10년 국채 금리 (절대 수준)', `${y10.toFixed(2)}%`, `3% 이하 100점(주식 우호) · 4% 50점(중립) · 5% 이상 0점(부담) · 선형 · 성장주는 장기 금리에 특히 민감`, clip((5 - y10) * 50), '금리가 낮으면 미래 이익을 깎아 평가하는 폭이 줄어 성장주에 특히 유리');
     const marginRow = usMarginRow(D);
     const long = horizon([
+      lens('price', (() => { const pts = M.map((r) => [LR.yearFrac(r[0] + '-15'), r[1]]); return [trendRow(T5(pts, close, P.asOf), f), trendRow10(T10(pts, close, P.asOf), f)]; })()),
       lens('real', [peRow, erpRow, marginRow].filter(Boolean))], LONG);
     const pc = LR.calc.nasdaq(D.L, close, P.asOf);
     const Ud = U2((w) => LR.calc.nasdaq(D.L, close, P.asOf, w));
