@@ -9,13 +9,13 @@
 :root {
   --fg: #16191f; --muted: #5e6573; --faint: #8c93a1; --bg: #f5f6f8; --panel: #ffffff; --line: #dce0e7; --track: #eceef2;
   --ok: #2f7d4f; --bad: #b4412f; --warn: #b7791f; --neutral: #8a857a;
-  --gold: #b8860b; --btc: #e07a10; --kospi: #3b4bc8; --sp500: #c2185b; --usd: #17845f; --bond: #8a4fbf; --nasdaq: #0e7c8c; --wti: #4a4a4a; --vix: #6b5b4e;
+  --gold: #b8860b; --btc: #e07a10; --kospi: #3b4bc8; --sp500: #c2185b; --usd: #17845f; --bond: #8a4fbf; --nasdaq: #0e7c8c; --wti: #4a4a4a; --vix: #6b5b4e; --stress: #a14a3a;
   --shadow: 0 1px 2px rgba(20,25,35,.04), 0 8px 24px rgba(20,25,35,.06);
 }
 @media (prefers-color-scheme: dark) {
   :root { --fg: #e7eaf0; --muted: #98a0ae; --faint: #6b7380; --bg: #0e1115; --panel: #161a20; --line: #2a303a; --track: #20252d;
     --ok: #5fb383; --bad: #e07a66; --warn: #e0a84f; --neutral: #9a958a;
-    --gold: #e3bb4f; --btc: #f39a3c; --kospi: #8c98ff; --sp500: #f48fb1; --usd: #4fc79a; --bond: #c79bf2; --nasdaq: #4cc3d3; --wti: #b9b9b9; --vix: #c4b2a2;
+    --gold: #e3bb4f; --btc: #f39a3c; --kospi: #8c98ff; --sp500: #f48fb1; --usd: #4fc79a; --bond: #c79bf2; --nasdaq: #4cc3d3; --wti: #b9b9b9; --vix: #c4b2a2; --stress: #e8907d;
     --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25); }
 }
 * { box-sizing: border-box; }
@@ -40,7 +40,7 @@ a.card:focus-visible { outline: 3px solid var(--c); outline-offset: 3px; }
 .now { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .big { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1; }
 .nsub { font-size: 12.5px; color: var(--muted); }
-.hz { display: grid; grid-template-columns: 62px 1fr; gap: 7px 10px; align-items: center; font-size: 13px; }
+.hz { display: grid; grid-template-columns: 66px 1fr; gap: 7px 10px; align-items: center; font-size: 13px; }
 .hz .k { color: var(--muted); font-size: 12.5px; }
 .hz.two { grid-template-columns: 58px minmax(0,1fr) minmax(0,1fr); gap: 6px 6px; } .hz.two .pill { font-size: 11.5px; padding: 3px 8px; white-space: normal; line-height: 1.3; } .hz .hd { font-size: 12px; font-weight: 700; color: var(--fg); }
 .pill { justify-self: start; font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--tone, var(--neutral)) 14%, transparent); color: var(--tone, var(--neutral)); white-space: nowrap; }
@@ -78,17 +78,17 @@ a.card:focus-visible { outline: 3px solid var(--c); outline-offset: 3px; }
 }
 @media (prefers-reduced-motion: reduce) { a.card { transition: none; } .skeleton { animation: none; } }
 </style>
-<link rel="stylesheet" href="assets/site.css?v=20261212o">
-<script src="assets/longrun.js?v=20261212o"></script>
-<script src="assets/calc.js?v=20261212o"></script>
+<link rel="stylesheet" href="assets/site.css?v=20261212s">
+<script src="assets/longrun.js?v=20261212s"></script>
+<script src="assets/calc.js?v=20261212s"></script>
 </head>
 <body>
-<div class="site-nav"><div class="in"><a class="brand" href="./"><i></i><span>마켓 데일리 체크</span></a><nav class="links" aria-label="대시보드"><a href="kospi/" style="--c:var(--site-kospi)"><span class="d"></span>KOSPI</a><a href="sp500/" style="--c:var(--site-sp)"><span class="d"></span>S&amp;P 500</a><a href="bond/" style="--c:var(--site-bond)"><span class="d"></span>채권</a><a href="gold/" style="--c:var(--site-gold)"><span class="d"></span>금</a><a href="btc/" style="--c:var(--site-btc)"><span class="d"></span>비트코인</a><a href="usd/" style="--c:var(--site-usd)"><span class="d"></span>달러</a><a href="nasdaq/" style="--c:var(--site-nasdaq)"><span class="d"></span>나스닥</a><a href="oil/" style="--c:var(--site-oil)"><span class="d"></span>원유</a><a href="guide/" style="--c:var(--muted)"><span class="d"></span>읽는 법</a></nav></div></div>
+<div class="site-nav"><div class="in"><a class="brand" href="./"><i></i><span>마켓 데일리 체크</span></a><nav class="links" aria-label="대시보드"><a href="kospi/" style="--c:var(--site-kospi)"><span class="d"></span>KOSPI</a><a href="sp500/" style="--c:var(--site-sp)"><span class="d"></span>S&amp;P 500</a><a href="bond/" style="--c:var(--site-bond)"><span class="d"></span>채권</a><a href="gold/" style="--c:var(--site-gold)"><span class="d"></span>금</a><a href="btc/" style="--c:var(--site-btc)"><span class="d"></span>비트코인</a><a href="usd/" style="--c:var(--site-usd)"><span class="d"></span>달러</a><a href="nasdaq/" style="--c:var(--site-nasdaq)"><span class="d"></span>나스닥</a><a href="oil/" style="--c:var(--site-oil)"><span class="d"></span>원유</a><a href="stress/" style="--c:var(--site-stress)"><span class="d"></span>스트레스</a><a href="guide/" style="--c:var(--muted)"><span class="d"></span>읽는 법</a></nav></div></div>
 <div class="wrap">
   <header class="hero">
     <div>
       <h1>마켓 데일리 체크</h1>
-      <p class="lead">KOSPI · S&amp;P 500 · 채권 · 금 · 비트코인 · 달러 · 나스닥 · 원유가 지금 싼지 비싼지, 단기(추세·영향 요인), 장기(3~5년), 초장기(10~15년)로 매일 아침 한눈에.</p>
+      <p class="lead">KOSPI · S&amp;P 500 · 채권 · 금 · 비트코인 · 달러 · 나스닥 · 원유가 지금 싼지 비싼지, 단기(추세·영향 요인), 장기(3~5년), 초장기(10~15년)로 매일 아침 한눈에. 마지막 칸은 시장 전체의 위기 경보(금융 스트레스)예요.</p>
     </div>
     <div class="today" id="today"></div>
   </header>
@@ -105,7 +105,7 @@ a.card:focus-visible { outline: 3px solid var(--c); outline-offset: 3px; }
     <p class="caveat"><b>바닥과 고점은 미리 알 수 없어요.</b> 단기 추세의 반전 신호는 실제로 오르기 시작한 걸 확인하는 신호라, 켜질 때는 보통 저점에서 이미 꽤 오른 뒤예요. 장기·초장기는 반전 여부를 빼고 가격 수준만 봅니다. 싸다고 곧바로 오르진 않아서, 장기 투자자들은 이런 구간에서 몇 달에 걸쳐 나눠 사는 경우가 많아요. 참고용이며 투자 권유가 아닙니다.</p>
   </section>
 
-  <p class="note">매일 Claude가 공개 자료를 모아 장 시작 직후·마감 직전에 갱신합니다 · KOSPI·달러·채권 09:10·15:10 · S&amp;P 500·나스닥·원유 23:43·05:43 · 금 09:17·15:17 · 비트코인 09:09·21:09 (한국 시간, 장중 값은 시각 표기)<br>참고용 정보이며 투자 권유가 아닙니다. · <a href="guide/">점수 읽는 법</a></p>
+  <p class="note">매일 Claude가 공개 자료를 모아 장 시작 직후·마감 직전에 갱신합니다 · KOSPI·달러·채권 09:10·15:10 · S&amp;P 500·나스닥·원유 23:43·05:43 · 금융 스트레스·스테이블코인 매일 22:13 · 금 09:17·15:17 · 비트코인 09:09·21:09 (한국 시간, 장중 값은 시각 표기)<br>참고용 정보이며 투자 권유가 아닙니다. · <a href="guide/">점수 읽는 법</a></p>
 </div>
 <script>
 (function () {
@@ -134,7 +134,13 @@ a.card:focus-visible { outline: 3px solid var(--c); outline-offset: 3px; }
       <p class="desc"></p>
       <div><svg class="spark" preserveAspectRatio="none"></svg><div class="sparkcap"></div></div>
       <div class="foot"><span class="d"></span><span class="go">자세히 →</span></div></a>`).join('')
-    + `<div class="card empty" aria-label="빈 자리"><div class="top"><div class="icon">+</div><div><div class="name">추가 예정</div><div class="what">새 자산을 넣을 자리</div></div></div><p class="desc">아직 비워 둔 자리예요.</p></div>`;
+    + `<a class="card" href="stress/" style="--c: var(--stress)" id="c-stress">
+      <div class="top"><div class="icon">${ICON.vix}</div><div><div class="name">금융 스트레스</div><div class="what">시장 전체 위기 경보 · 세인트루이스 연준</div></div></div>
+      <div class="now"><span class="big skeleton">0.00</span><span class="nsub"></span></div>
+      <div class="hz"><span class="k">지금 수준</span><span class="pill">—</span><span class="k">4주 방향</span><span class="pill">—</span><span class="k">2006년~</span><span class="pill">—</span></div>
+      <p class="desc"></p>
+      <div><svg class="spark" preserveAspectRatio="none"></svg><div class="sparkcap"></div></div>
+      <div class="foot"><span class="d"></span><span class="go">자세히 →</span></div></a>`;
   function spark(svg, vals, color) {
     const v = vals.filter((x) => isFinite(x)); if (v.length < 2) return;
     const W = 300, H = 48, mn = Math.min(...v), mx = Math.max(...v), pad = (mx - mn) * 0.12 || 1;
@@ -173,6 +179,13 @@ a.card:focus-visible { outline: 3px solid var(--c); outline-offset: 3px; }
       c.querySelector('.sparkcap').innerHTML = `<span>${a.sparkCap || ''}</span>`;
       c.querySelector('.foot .d').textContent = a.asOf ? MK.kDate(a.asOf) + ' 기준' : '';
     }
+    try { const st = MK.stress(D), c = $('c-stress'), big = c.querySelector('.big'); big.classList.remove('skeleton');
+      if (!st) { big.textContent = '—'; } else {
+        big.textContent = st.now.text; c.querySelector('.nsub').textContent = st.now.sub;
+        c.querySelectorAll('.hz .pill').forEach((el, i) => setP(el, st.pills[i]));
+        c.querySelector('.desc').textContent = st.headline; spark(c.querySelector('.spark'), st.spark, 'var(--stress)');
+        c.querySelector('.sparkcap').innerHTML = `<span>${st.sparkCap}</span>`; c.querySelector('.foot .d').textContent = MK.kDate(st.asOf) + ' 주 기준'; }
+    } catch (e) { console.error('stress', e); }
     const rows = all.filter((a) => !a.error); const PK = MK.bondPick(by.bond_us, by.bond_kr, by.usd);
     $('rows').innerHTML = rows.map((a) => { const ic = a.id.startsWith('bond') ? 'bond' : a.id, u = a.ultra;
       return `<tr><td><div class="asset" style="--c: var(--${ic})"><span class="icon">${ICON[ic]}</span><div><a href="${a.href}">${a.name.replace('&', '&amp;')}</a>${a.tenor ? `<span class="why" style="margin:0">${a.tenor}${PK && PK.tone === 'ok' && a.id === 'bond_us' ? ' · <b style="color:var(--ok)">둘 중 우위</b>' : ''}</span>` : ''}</div></div></td>

@@ -1,7 +1,7 @@
 /* 마켓 데일리 체크 — 모든 페이지 공통 스타일 (각 페이지 스타일 뒤에 불러옴) */
 :root {
   --site-bg: #f5f6f8; --site-panel: #ffffff; --site-line: #dce0e7; --site-fg: #16191f; --site-muted: #5e6573;
-  --site-gold: #b8860b; --site-btc: #e07a10; --site-kospi: #3b4bc8; --site-usd: #17845f; --site-bond: #8a4fbf; --site-sp: #c2185b; --site-nasdaq: #0e7c8c; --site-vix: #6b5b4e; --site-oil: #4a4a4a;
+  --site-gold: #b8860b; --site-btc: #e07a10; --site-kospi: #3b4bc8; --site-usd: #17845f; --site-bond: #8a4fbf; --site-sp: #c2185b; --site-nasdaq: #0e7c8c; --site-vix: #6b5b4e; --site-oil: #4a4a4a; --site-stress: #a14a3a;
   --site-radius: 16px;
   --site-shadow: 0 1px 2px rgba(20,25,35,.04), 0 8px 24px rgba(20,25,35,.06);
   --site-font: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
@@ -10,7 +10,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root { --site-bg: #0e1115; --site-panel: #161a20; --site-line: #2a303a; --site-fg: #e7eaf0; --site-muted: #98a0ae;
-    --site-gold: #e3bb4f; --site-btc: #f39a3c; --site-kospi: #8c98ff; --site-usd: #4fc79a; --site-bond: #c79bf2; --site-sp: #f48fb1; --site-nasdaq: #4cc3d3; --site-vix: #c4b2a2; --site-oil: #b9b9b9;
+    --site-gold: #e3bb4f; --site-btc: #f39a3c; --site-kospi: #8c98ff; --site-usd: #4fc79a; --site-bond: #c79bf2; --site-sp: #f48fb1; --site-nasdaq: #4cc3d3; --site-vix: #c4b2a2; --site-oil: #b9b9b9; --site-stress: #e8907d;
     --site-shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25); }
 }
 body { font-family: var(--site-font) !important; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }

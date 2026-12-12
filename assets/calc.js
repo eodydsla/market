@@ -57,7 +57,7 @@
   const maOf = (a, k, n) => a.length >= n ? mean(a.slice(-n).map((r) => r[k])) : null;
 
   MK.load = (need) => {
-    const want = new Set((need || ['gold', 'btc', 'kospi', 'sp500', 'usd', 'bond', 'nasdaq', 'wti']).map((x) => x.startsWith('bond') ? 'bond' : x));
+    const want = new Set((need || ['gold', 'btc', 'kospi', 'sp500', 'usd', 'bond', 'nasdaq', 'wti', 'stress']).map((x) => x.startsWith('bond') ? 'bond' : x));
     const n = (k) => want.has(k);
     const store = (n('kospi') || n('usd') || n('bond') || n('sp500')) ? get('kospi/data/store.json').catch(() => null) : Promise.resolve(null);
     const goldF = (n('gold') || n('bond') || n('usd') || n('sp500') || n('btc') || n('nasdaq') || n('wti')) ? Promise.all(['indicators', 'bottom', 'history', 'brief'].map((f) => get(`gold/data/${f}.json`))).catch(() => null) : Promise.resolve(null);
@@ -66,7 +66,8 @@
     const ndF = n('nasdaq') ? get('nasdaq/data/nasdaq.json').catch(() => null) : Promise.resolve(null);
     const vxF = (n('sp500') || n('nasdaq') || n('vix') || n('wti')) ? get('vix/data/vix.json').catch(() => null) : Promise.resolve(null);
     const wtF = n('wti') ? get('oil/data/wti.json').catch(() => null) : Promise.resolve(null);
-    return Promise.all([LR.load(), store, goldF, btcF, spF, ndF, vxF, wtF]).then(([L, St, G, B, SP, ND, VX, WT]) => ({ L, S: St, G: G && { ind: G[0], bot: G[1], hist: G[2], brief: G[3] }, B: B && B[0], OC: B && B[1], SP, ND, VX, WT }));
+    const fsF = n('stress') ? get('stress/data/stlfsi.json').catch(() => null) : Promise.resolve(null);
+    return Promise.all([LR.load(), store, goldF, btcF, spF, ndF, vxF, wtF, fsF]).then(([L, St, G, B, SP, ND, VX, WT, FS]) => ({ L, S: St, G: G && { ind: G[0], bot: G[1], hist: G[2], brief: G[3] }, B: B && B[0], OC: B && B[1], SP, ND, VX, WT, FS }));
   };
   const gRow = (D, id) => D.G && (D.G.ind.rows || []).find((r) => r.id === id);
   // VIX: vix.json(매일 갱신) 우선, 없으면 금 데이터의 공포지수 행
@@ -138,6 +139,10 @@
     if (FR && typeof FR.value === 'number') { const ann = FR.value * 3 * 365;
       shortRows.push(S('선물 펀딩비', `${FR.value >= 0 ? '+' : ''}${FR.value.toFixed(4)}% / 8시간 (연 ${sg(ann, 1)}%) · ${kDate(FR.date)}`, FR.value >= 0.03 ? 'warn' : FR.value < 0 ? 'ok' : 'neu',
         FR.value >= 0.03 ? '롱이 큰 비용을 내며 몰림 = 과열 · 청산 연쇄 위험' : FR.value < 0 ? '숏이 돈을 내는 상태 = 비관 우세 · 숏 청산 반등 여지' : '보통 수준 (+0.01%/8시간 안팎이 평상시)')); }
+    const SC = D.OC && D.OC.stablecoin;
+    if (SC && typeof SC.value === 'number') { const c90 = SC.ch90_pct, c30 = SC.ch30_pct;
+      shortRows.push(S('스테이블코인 시가총액 (중기 · 대기 자금)', `$${SC.value.toFixed(1)}B (${kDate(SC.asOf)}) · 30일 ${sg(c30, 1)}% · 90일 ${sg(c90, 1)}%`, c90 >= 3 ? 'ok' : c90 <= -3 ? 'warn' : 'neu',
+        c90 >= 3 ? '코인 시장에 들어올 대기 자금이 늘어나는 중 = 몇 달 단위로 매수 여력 증가' : c90 <= -3 ? '대기 자금이 빠져나가는 중 = 몇 달 단위로 매수 여력 감소' : '대기 자금 변화가 크지 않음 · 90일 ±3%가 기준')); }
     const p5 = since(P, LP.d, MK.LONG_YEARS), ath = Math.max(...p5.map((r) => r.p)), athR = p5.find((r) => r.p === ath), dd = (LP.p / ath - 1) * 100;
     const byY = {}; for (const r of P) (byY[+r.d.slice(0, 4)] = byY[+r.d.slice(0, 4)] || []).push(r.p);
     const bm = D.SP && D.SP.m2 ? ratioVs(Object.entries(byY).filter(([y]) => +y < YEAR).map(([y, x]) => [+y, mean(x)]), D.L.series.us_m2.rows, 1, LP.p, D.SP.m2.value, MK.LONG_YEARS) : null;
@@ -461,6 +466,22 @@
     else v = ['한국채 또는 환헤지 미국채', 'warn'];
     return { label: v[0], tone: v[1], sp, be, beFx, fxScore: fs,
       why: `30년 금리차 ${sg(sp, 2)}%p → 3년간 약 ${be.toFixed(1)}% 더 받음${beFx ? ` · 원/달러가 ${beFx.toLocaleString('ko-KR')}원 아래로 내려가면 역전` : ''}` };
+  };
+  // ---------------- 금융 스트레스 지수 (자산이 아니라 시장 전체의 위기 경보)
+  const FSZ = (v) => v < 0 ? ['평온', 'ok'] : v < 1 ? ['주의', 'neu'] : v < 2 ? ['경계', 'warn'] : ['위기', 'bad'];
+  MK.FSZ = FSZ;
+  MK.stress = (D) => {
+    const F = D.FS; if (!F) return null;
+    const W = F.weekly, v = F.value, z = FSZ(v), w4 = W.length >= 5 ? W[W.length - 5] : null, d4 = w4 ? v - w4[1] : null;
+    const dir = d4 == null ? ['—', 'neu'] : d4 >= 0.3 ? ['악화', 'warn'] : d4 <= -0.3 ? ['완화', 'ok'] : ['보합', 'neu'];
+    const M = monthsOf({ monthly: F.monthly, daily: W }), hist = M.map((r) => r[1]), p = pct(hist, v);
+    const rec = W.slice(-8), hi = rec.reduce((m, r) => (r[1] > m[1] ? r : m));
+    const peak = M.reduce((m, r) => (r[1] > m[1] ? r : m)), f2 = (x) => (x < 0 ? '−' : x > 0 ? '+' : '') + Math.abs(x).toFixed(2);
+    return { id: 'stress', name: '금융 스트레스', href: 'stress/', asOf: F.asOf, value: v, zone: z, dir, d4, w4, pctl: p, M, W, peak, f2,
+      now: { text: f2(v), sub: `0 = 평균 · ${z[0]} 구간` },
+      pills: [[`${z[0]} · ${f2(v)}`, z[1]], [d4 == null ? '—' : `${dir[0]} · 4주 ${f2(d4)}`, dir[1]], [`하위 ${Math.round(p)}%`, p >= 80 ? 'warn' : p <= 40 ? 'ok' : 'neu']],
+      headline: `금융 스트레스 ${f2(v)}로 장기 평균(0)보다 ${v < 0 ? '낮은' : '높은'} ${z[0]} 구간이에요.${hi[1] > v + 0.25 ? ` ${kDate(hi[0])} 주에 ${f2(hi[1])}까지 올랐다가 내려왔어요.` : ''} 2006년~ ${M.length}개월 중 지금보다 낮았던 달 ${Math.round(p)}%.`,
+      spark: W.slice(-26).map((r) => r[1]), sparkCap: '최근 26주 (주간)' };
   };
   MK.compute = (D, ids) => (ids || ['kospi', 'sp500', 'bond_us', 'bond_kr', 'gold', 'btc', 'usd', 'nasdaq', 'wti']).map((id) => { try { return A[id](D); } catch (e) { console.error(id, e); return { id, error: true }; } });
 
