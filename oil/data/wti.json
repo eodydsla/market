@@ -1158,5 +1158,23 @@
   "2025": 65.39
  },
  "source": "WTI 근월물 정산가 (EIA·FRED, 최근 값은 보도)",
- "updated": "2026-12-12 23:30"
+ "updated": "2026-12-12 23:30",
+ "cpi": {
+  "value": 337.196,
+  "month": "2026-11",
+  "source": "FRED CPIAUCSL"
+ },
+ "inventory": {
+  "value": 424.6,
+  "vs5y_pct": -1.0,
+  "week": "2026-12-04",
+  "unit": "백만 배럴",
+  "source": "EIA 주간 석유 현황 (미국 상업용 원유 재고, SPR 제외)"
+ },
+ "breakeven": {
+  "value": 65,
+  "range": "63~70",
+  "asOf": "2026-Q1",
+  "source": "Dallas Fed Energy Survey 2026년 1분기 (퍼미언·이글포드 신규 유정 손익분기)"
+ }
 }

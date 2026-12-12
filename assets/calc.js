@@ -64,7 +64,7 @@
     const btcF = n('btc') ? Promise.all([get('btc/data/loss_history.csv', 'text'), get('btc/data/onchain.json').catch(() => null)]).catch(() => null) : Promise.resolve(null);
     const spF = (n('sp500') || n('gold') || n('btc') || n('bond') || n('nasdaq')) ? get('sp500/data/sp500.json').catch(() => null) : Promise.resolve(null);
     const ndF = n('nasdaq') ? get('nasdaq/data/nasdaq.json').catch(() => null) : Promise.resolve(null);
-    const vxF = (n('sp500') || n('nasdaq') || n('vix')) ? get('vix/data/vix.json').catch(() => null) : Promise.resolve(null);
+    const vxF = (n('sp500') || n('nasdaq') || n('vix') || n('wti')) ? get('vix/data/vix.json').catch(() => null) : Promise.resolve(null);
     const wtF = n('wti') ? get('oil/data/wti.json').catch(() => null) : Promise.resolve(null);
     return Promise.all([LR.load(), store, goldF, btcF, spF, ndF, vxF, wtF]).then(([L, St, G, B, SP, ND, VX, WT]) => ({ L, S: St, G: G && { ind: G[0], bot: G[1], hist: G[2], brief: G[3] }, B: B && B[0], OC: B && B[1], SP, ND, VX, WT }));
   };
@@ -289,30 +289,43 @@
       spark: M.slice(-24).map((r) => r[1]), sparkCap: '나스닥 월평균 최근 2년' };
   };
   // ---------------- WTI 원유 (원유를 사는 입장: 쌀수록 높은 점수)
+  // 가격 위치 = 명목 가격의 평균·분포 대비 / 현실 지표 = 물가를 뺀 실질 가격, 생산 원가(셰일 손익분기). 재고는 단기 수급 요인.
   A.wti = (D) => {
-    const P = D.WT, close = P.close, M = monthsOf(P), ma10 = M.length >= 10 ? mean(M.slice(-10).map((r) => r[1])) : null, f = (v) => '$' + v.toFixed(2);
+    const P = D.WT, close = P.close, M = monthsOf(P), ma10 = M.length >= 10 ? mean(M.slice(-10).map((r) => r[1])) : null, f = (v) => '$' + v.toFixed(2), f0 = (v) => '$' + Math.round(v);
     const Dd = (P.daily || []).map((r) => ({ d: r[0], p: r[1] })), m1 = back(Dd, P.asOf, 30), ch = m1 ? (close / m1.p - 1) * 100 : null;
     const gH = D.G && D.G.hist.rows, gold = gH && gH.length ? gH[gH.length - 1].gold_close : null;
+    const inv = P.inventory, be = P.breakeven;
     const shortRows = [
       S('가격 추세 (10개월선)', ma10 ? `${f(close)} · 10개월선 ${f(ma10)}` : '—', !ma10 ? 'neu' : close > ma10 ? 'ok' : 'warn', !ma10 ? '' : close > ma10 ? '10개월선 위 = 오름세' : '10개월선 아래 = 내림세'),
       ch != null && S('1개월 변화', `${sg(ch, 1)}% (${kDate(m1.d)} ${f(m1.p)} 대비)`, ch > 5 ? 'ok' : ch < -5 ? 'warn' : 'neu', '최근 한 달 흐름'),
       ma10 && oversold(close, ma10, -15, '10개월선'),
+      inv && S('미국 원유 재고 (5년 평균 대비)', `${inv.value.toFixed(1)}백만 배럴 · ${sg(inv.vs5y_pct, 1)}% (${kDate(inv.week)} 주)`, inv.vs5y_pct <= -3 ? 'ok' : inv.vs5y_pct >= 3 ? 'warn' : 'neu', '재고가 평균보다 적으면 공급이 빠듯해 가격을 받쳐 주고, 많으면 누름 · ±3%가 기준'),
       vixRow(D, '위험회피가 커지면 경기 둔화 우려로 유가도 같이 빠지는 편')].filter(Boolean);
-    const avgM = (yrs) => { const from = `${+P.asOf.slice(0, 4) - yrs}${P.asOf.slice(4, 7)}`, use = M.filter((r) => r[0] > from).map((r) => r[1]); return mean(use); };
-    const a5 = avgM(MK.LONG_YEARS), dev5 = (close / a5 - 1) * 100;
-    const og = (yrs) => gold ? ratioVs(D.L.series.wti.rows, D.L.series.gold.rows, 1, close, gold, yrs) : null, o5 = og(MK.LONG_YEARS), oa = og(10), ob = og(15);
+    const fromM = (yrs) => `${+P.asOf.slice(0, 4) - yrs}${P.asOf.slice(4, 7)}`;
+    const use5 = M.filter((r) => r[0] > fromM(MK.LONG_YEARS)).map((r) => r[1]), a5 = mean(use5), dev5 = (close / a5 - 1) * 100, p5 = pct(use5, close);
+    // 실질 가격: 연평균 가격을 지금 물가(최신 CPI)로 환산
+    const C = new Map(D.L.series.us_cpi.rows), cpiNow = P.cpi ? P.cpi.value : D.L.series.us_cpi.rows[D.L.series.us_cpi.rows.length - 1][1];
+    const realRows = D.L.series.wti.rows.filter((r) => C.has(r[0])).map((r) => [r[0], r[1] * cpiNow / C.get(r[0])]);
+    const ravg = (yrs) => { const y1 = +P.asOf.slice(0, 4), u = realRows.filter((r) => !yrs || r[0] >= y1 - yrs).map((r) => r[1]); return mean(u); };
+    const r10 = ravg(10), r15 = ravg(15), rAll = ravg(0), rDev = ((close / r10 - 1) * 100 + (close / r15 - 1) * 100) / 2, rAllDev = (close / rAll - 1) * 100, rPct = pct(realRows.map((r) => r[1]), close);
+    const beRow = be && R('셰일 손익분기 대비 (생산 원가)', `손익분기의 ${(close / be.value).toFixed(2)}배`, `미국 셰일 신규 유정 손익분기 약 $${be.value} (${be.range}, ${be.asOf}) · 1.25배(약 ${f0(be.value * 1.25)})면 50점, 손익분기면 100점, 1.5배면 0점`,
+      clip(50 - (close / (be.value * 1.25) - 1) * 250), '손익분기 근처까지 내려오면 생산이 줄어 바닥을 받쳐 주는 경향 · 크게 웃돌면 증산 유인');
     const long = horizon([
-      lens('price', [R('최근 5년 평균 대비', `${sg(dev5)}%`, `5년 월평균 ${f(a5)}`, devScore(dev5), '원유는 길게 오르는 자산이 아니라 평균으로 돌아가는 성향이 있어 평균과 비교')]),
-      lens('real', [o5 && R('원유 ÷ 금 (금 1온스로 살 수 있는 원유의 역수)', `5년 평균 대비 ${sg(o5.dev)}%`, `금 ${'$' + Math.round(gold).toLocaleString('en-US')} 기준 금 1온스 = 원유 ${(gold / close).toFixed(0)}배럴`, ratioScore(o5.dev), '다른 실물(금)에 비해 원유가 얼마나 비싼가')].filter(Boolean))], LONG);
+      lens('price', [R('최근 5년 평균 대비', `${sg(dev5)}%`, `5년 월평균 ${f(a5)}`, devScore(dev5), '원유는 길게 오르는 자산이 아니라 평균으로 돌아가는 성향이 있어 평균과 비교'),
+        R('최근 5년 가격 분포 중 위치', `하위 ${Math.round(p5)}%`, `5년(월평균 ${use5.length}개) 중 지금보다 쌌던 달 ${Math.round(p5)}% · 범위 ${f0(Math.min(...use5))}~${f0(Math.max(...use5))}`, 100 - p5, '낮을수록 최근 5년 중 싼 편')]),
+      lens('real', [beRow].filter(Boolean))], LONG);
     const U = U2((w) => LR.calc.wti(D.L, close, P.asOf, w)), pc = LR.calc.wti(D.L, close, P.asOf);
     const ultra = horizon([
-      lens('price', [R('최근 10~15년 평균 대비', `${sg(U.dev)}%`, `${u2txt(U)} · 평균 약 ${f(U.base)}`, devScore(U.dev), '연평균 가격의 10년·15년 평균과 비교')]),
-      lens('real', [oa && ob && R('원유 ÷ 금', `10~15년 평균 대비 ${sg((oa.dev + ob.dev) / 2)}%`, `10년 ${sg(oa.dev)}% · 15년 ${sg(ob.dev)}%의 평균`, ratioScore((oa.dev + ob.dev) / 2), '실물 가치(금) 기준으로 원유가 싼지')].filter(Boolean))], ULTRA);
-    return { id: 'wti', name: 'WTI 원유', href: 'oil/', asOf: P.asOf, price: close, chart: pc, sens: LR.sens((w) => LR.calc.wti(D.L, close, P.asOf, w)), M, ch, gold,
+      lens('price', [R('최근 10~15년 평균 대비', `${sg(U.dev)}%`, `${u2txt(U)} · 평균 약 ${f(U.base)}`, devScore(U.dev), '연평균 명목 가격의 10년·15년 평균과 비교')]),
+      lens('real', [R('물가를 뺀 실질 가격 · 10~15년 평균 대비', `${sg(rDev)}%`, `지금 물가로 환산한 연평균의 10년 평균 ${f0(r10)} · 15년 평균 ${f0(r15)} (CPI ${P.cpi ? P.cpi.month : ''})`, devScore(rDev), '물가가 오른 만큼 원유 가격도 오르는 게 자연스러워 실질 가격으로 비교'),
+        R('물가를 뺀 실질 가격 · 1986년~ 장기', `${sg(rAllDev)}%`, `지금 물가 기준 1986~${realRows[realRows.length - 1][0]}년 평균 ${f0(rAll)} · 지금보다 쌌던 해 ${Math.round(rPct)}%`, devScore(rAllDev), '40년 동안의 실질 가격 평균과 비교'),
+        beRow].filter(Boolean))], ULTRA);
+    const og = gold ? ratioVs(D.L.series.wti.rows, D.L.series.gold.rows, 1, close, gold, MK.LONG_YEARS) : null;
+    return { id: 'wti', name: 'WTI 원유', href: 'oil/', asOf: P.asOf, price: close, chart: pc, sens: LR.sens((w) => LR.calc.wti(D.L, close, P.asOf, w)), M, ch, gold, og, real: { r10, r15, rAll, rDev, rAllDev },
       now: { text: f(close), sub: `배럴당 · ${ch != null ? `한 달 ${sg(ch, 1)}%` : ''}` },
       short: shortOf(shortRows), long, ultra,
       headline: (() => { const y1 = Dd.filter((r) => r.d >= `${+P.asOf.slice(0, 4) - 1}${P.asOf.slice(4)}`), hi = y1.length ? y1.reduce((m, r) => (r.p > m.p ? r : m)) : null;
-        return `배럴당 ${f(close)}로 5년 평균(${f(a5)})보다 ${Math.abs(Math.round(dev5))}% ${dev5 >= 0 ? '높아요' : '낮아요'}.${hi && hi.p > close * 1.05 ? ` 최근 고점(${kDate(hi.d)} ${f(hi.p)})보다 ${Math.round((1 - close / hi.p) * 100)}% 내려와 있어요.` : ''} 금에 비해서는 ${o5 && o5.dev < -10 ? '싼 편' : o5 && o5.dev > 10 ? '비싼 편' : '평균 근처'}이에요.`; })(),
+        return `배럴당 ${f(close)}로 5년 평균(${f(a5)})보다 ${Math.abs(Math.round(dev5))}% ${dev5 >= 0 ? '높고' : '낮고'}, 물가를 감안하면 10~15년 평균보다 ${Math.abs(Math.round(rDev))}% ${rDev >= 0 ? '비싸요' : '싸요'}.${hi && hi.p > close * 1.05 ? ` 최근 고점(${kDate(hi.d)} ${f(hi.p)})보다는 ${Math.round((1 - close / hi.p) * 100)}% 내려왔어요.` : ''}${be ? ` 셰일 손익분기(약 $${be.value})보다는 ${Math.round((close / be.value - 1) * 100)}% 높아요.` : ''}`; })(),
       spark: M.slice(-24).map((r) => r[1]), sparkCap: 'WTI 월평균 최근 2년' };
   };
   // ---------------- 달러 (원화로 달러를 사는 입장)
