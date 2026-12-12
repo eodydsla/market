@@ -215,6 +215,11 @@
     const dy5 = dyRow(MK.LONG_YEARS), dyAll = dyRow(0);
     // 수출 대비 KOSPI (경기 사이클 · 3~5년 이익 프록시) → 장기
     const expRow = valRows.find((r) => /수출/.test(r.name));
+    // 국채 대비 주식 보상 (한국): 이익수익률(1/PER) − 국고채 10년 금리, 자체 5년 평균 대비
+    const km10 = Object.keys(KRm).filter((m) => /^\d{4}-\d{2}$/.test(m) && KRm[m] && typeof KRm[m].per === 'number' && typeof KRm[m].k10 === 'number').sort();
+    const kErpRow = km10.length ? (() => { const lm = km10[km10.length - 1], perNow = KRm[lm].per * LK.c / KRm[lm].kospi, eyNow = 100 / perNow, erpNow = eyNow - KRm[lm].k10;
+      const use = km10.filter((m) => m >= `${YEAR - 5}`), avgErp = mean(use.map((m) => 100 / KRm[m].per - KRm[m].k10));
+      return R('국채 대비 주식 보상 (위험 프리미엄)', `${sg(erpNow, 2)}%p`, `이익수익률 ${eyNow.toFixed(2)}% − 국고채 10년 ${KRm[lm].k10.toFixed(2)}% · 5년 평균 ${sg(avgErp, 2)}%p`, Math.max(10, Math.min(90, 50 + (erpNow - avgErp) * 25)), '한국은 평균이 낮아 자체 평균과 비교 · 평균보다 1%p 높으면 75점'); })() : null;
     // 사상 최고점 대비 낙폭
     const ath = Math.max(...ser.map((r) => r.c)), ddAll = (LK.c / ath - 1) * 100;
     const ddRow = R('최고점 대비 낙폭', `${sg(ddAll, 1)}%`, `사상 최고 ${f(ath)} · 20% 넘게 빠지면 100점, 고점이면 50점`, clip(50 + (-ddAll) * 2.5), '큰 낙폭 뒤 3~5년 수익률이 좋았던 경향');
@@ -223,7 +228,7 @@
     const pctRow = m5v.length ? R('최근 5년 가격 분포 중 위치', `하위 ${Math.round(p5K)}%`, `5년 월평균 ${m5v.length}개 중 지금보다 쌌던 달 ${Math.round(p5K)}%`, 100 - p5K, '낮을수록 최근 5년 중 싼 편') : null;
     const long = horizon([
       lens('price', [trendRow(T5(mon.map((r) => [LR.yearFrac(r.d), r.c]), LK.c, LK.d), f)]),
-      lens('real', [per5, dy5, expRow, ddRow, pctRow].filter(Boolean))], LONG);
+      lens('real', [per5, dy5, kErpRow, expRow, ddRow, pctRow].filter(Boolean))], LONG);
     const yr = {}; for (const r of mon) (yr[+r.d.slice(0, 4)] = yr[+r.d.slice(0, 4)] || []).push(r.c);
     const oe = new Map(D.L.series.kr_share.rows), ratios = Object.entries(yr).filter(([y, x]) => x.length === 12 && oe.has(+y)).map(([y, x]) => mean(x) / oe.get(+y)), scale = ratios.length ? mean(ratios) : 20;
     const pc = LR.calc.kospi(D.L, LK.c, LK.d, scale);
