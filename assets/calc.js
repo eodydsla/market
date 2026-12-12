@@ -78,12 +78,16 @@
     const btcF = n('btc') ? Promise.all([get('btc/data/loss_history.csv', 'text'), get('btc/data/onchain.json').catch(() => null)]).catch(() => null) : Promise.resolve(null);
     const spF = (n('sp500') || n('gold') || n('btc') || n('bond') || n('nasdaq')) ? get('sp500/data/sp500.json').catch(() => null) : Promise.resolve(null);
     const ndF = n('nasdaq') ? get('nasdaq/data/nasdaq.json').catch(() => null) : Promise.resolve(null);
+    const marginF = (n('nasdaq') || n('sp500')) ? get('nasdaq/data/finra_margin.json').catch(() => null) : Promise.resolve(null);
     const vxF = (n('sp500') || n('nasdaq') || n('vix') || n('wti')) ? get('vix/data/vix.json').catch(() => null) : Promise.resolve(null);
     const wtF = n('wti') ? get('oil/data/wti.json').catch(() => null) : Promise.resolve(null);
     const fsF = n('stress') ? get('stress/data/stlfsi.json').catch(() => null) : Promise.resolve(null);
-    return Promise.all([LR.load(), store, goldF, btcF, spF, ndF, vxF, wtF, fsF]).then(([L, St, G, B, SP, ND, VX, WT, FS]) => ({ L, S: St, G: G && { ind: G[0], bot: G[1], hist: G[2], brief: G[3] }, B: B && B[0], OC: B && B[1], SP, ND, VX, WT, FS }));
+    return Promise.all([LR.load(), store, goldF, btcF, spF, ndF, vxF, wtF, fsF, marginF]).then(([L, St, G, B, SP, ND, VX, WT, FS, FM]) => ({ L, S: St, G: G && { ind: G[0], bot: G[1], hist: G[2], brief: G[3] }, B: B && B[0], OC: B && B[1], SP, ND, FM, VX, WT, FS }));
   };
   const gRow = (D, id) => D.G && (D.G.ind.rows || []).find((r) => r.id === id);
+  const usMarginRow = (D) => { const FM = D.FM; if (!FM || !FM.monthly || FM.monthly.length < 13) return null;
+    const m = FM.monthly, last = m[m.length - 1], prev = m[m.length - 13], yoy = (last[1] / prev[1] - 1) * 100;
+    return R('미국 신용융자 잔고 (FINRA) · 전년 대비', `${sg(yoy, 1)}%`, `${last[0]} ${last[1].toLocaleString('en-US')}십억 달러 (약 ${(last[1]/1000).toFixed(2)}조 달러) · 전년 ${prev[0]} ${prev[1].toLocaleString('en-US')}십억 달러 대비 · 과거 과열 구간 +30% 이상, 조정 구간 −20% 이하`, clip(50 - yoy * 50 / 30), '빚투가 전년보다 많이 늘수록 과열 신호 · +30%면 0점, 0%면 50점, −30%면 100점'); };
   // VIX: vix.json(매일 갱신) 우선, 없으면 금 데이터의 공포지수 행
   const vixOf = (D) => D.VX && typeof D.VX.value === 'number' ? { value: D.VX.value, display: `${D.VX.value.toFixed(2)} (${kDate(D.VX.asOf)})` } : gRow(D, 'risk');
   const vixRow = (D, note) => { const v = vixOf(D); return v && S('공포지수 (VIX)', `${v.display} · 한 달 약 ±${(v.value / Math.sqrt(12)).toFixed(1)}% 예상`, v.value >= 30 ? 'warn' : v.value >= 20 ? 'neu' : 'ok', note || '20 미만 안정 · 20~30 경계 · 30 넘으면 불안'); };
@@ -218,11 +222,10 @@
     const dy5 = dyRow(MK.LONG_YEARS), dyAll = dyRow(0);
     // 수출 대비 KOSPI (경기 사이클 · 3~5년 이익 프록시) → 장기
     const expRow = valRows.find((r) => /수출/.test(r.name));
-    // 국채 대비 주식 보상 (한국): 이익수익률(1/PER) − 국고채 10년 금리, 자체 5년 평균 대비
-    const km10 = Object.keys(KRm).filter((m) => /^\d{4}-\d{2}$/.test(m) && KRm[m] && typeof KRm[m].per === 'number' && typeof KRm[m].k10 === 'number').sort();
-    const kErpRow = km10.length ? (() => { const lm = km10[km10.length - 1], perNow = KRm[lm].per * LK.c / KRm[lm].kospi, eyNow = 100 / perNow, erpNow = eyNow - KRm[lm].k10;
-      const use = km10.filter((m) => m >= `${YEAR - 5}`), avgErp = mean(use.map((m) => 100 / KRm[m].per - KRm[m].k10));
-      return R('국채 대비 주식 보상 (위험 프리미엄)', `${sg(erpNow, 2)}%p`, `이익수익률 ${eyNow.toFixed(2)}% − 국고채 10년 ${KRm[lm].k10.toFixed(2)}% · 5년 평균 ${sg(avgErp, 2)}%p`, Math.max(10, Math.min(90, 50 + (erpNow - avgErp) * 25)), '한국은 평균이 낮아 자체 평균과 비교 · 평균보다 1%p 높으면 75점'); })() : null;
+    // 국고채 10년 절대 수준: 2% 이하 100점 · 3% 50점 · 4% 이상 0점
+    const km10 = Object.keys(KRm).filter((m) => /^\d{4}-\d{2}$/.test(m) && KRm[m] && typeof KRm[m].k10 === 'number').sort();
+    const kErpRow = km10.length ? (() => { const lm = km10[km10.length - 1], k10 = KRm[lm].k10;
+      return R('국고채 10년 금리 (절대 수준)', `${k10.toFixed(2)}%`, `${lm} 기준 · 2% 이하 100점(주식 우호) · 3% 50점(중립) · 4% 이상 0점(부담) · 선형`, clip((4 - k10) * 50), '한국 금리가 낮을수록 주식의 상대 매력이 커짐'); })() : null;
     // 최근 5년 월평균 분포 중 위치
     const m5 = mon.filter((r) => r.d >= `${YEAR - 5}`), m5v = m5.map((r) => r.c), p5K = m5v.length ? pct(m5v, LK.c) : 50;
     const pctRow = m5v.length ? R('최근 5년 가격 분포 중 위치', `하위 ${Math.round(p5K)}%`, `5년 월평균 ${m5v.length}개 중 지금보다 쌌던 달 ${Math.round(p5K)}%`, 100 - p5K, '낮을수록 최근 5년 중 싼 편') : null;
@@ -268,7 +271,8 @@
     const r5 = rv(MK.LONG_YEARS), ra = rv(10), rb = rv(15), r15 = { g: ra.g && rb.g ? { dev: (ra.g.dev + rb.g.dev) / 2 } : null, m: ra.m && rb.m ? { dev: (ra.m.dev + rb.m.dev) / 2 } : null };
     const long = horizon([
       lens('real', [R('선행 PER (이익 대비)', `${pe.value}배`, `최근 25년 평균 ${pe.avg25}배 · 최근 10년 평균 ${pe.avg10}배 (${pe.asOf})`, peScore(pe.avg25, pe.value), '앞으로 12개월 예상 이익 · 최근 25년 평균은 지난 두 번의 사이클을 포함하는 더 긴 기준'),
-        erp != null && R('국채 대비 주식 보상 (위험 프리미엄)', `${sg(erp, 2)}%p`, `이익수익률 ${ey.toFixed(2)}% − 미 10년 국채 ${y10.toFixed(2)}% · 4%p 이상 100점, 0 이하 0점`, clip(erp / 4 * 100), '국채 대신 주식을 들 때 더 받는 몫 · 얇을수록 주식이 비쌈'),
+        y10 != null && R('미국 10년 국채 금리 (절대 수준)', `${y10.toFixed(2)}%`, `3% 이하 100점(주식 우호) · 4% 50점(중립) · 5% 이상 0점(부담) · 선형`, clip((5 - y10) * 50), '금리가 낮으면 주식의 상대 매력이 커지고, 높으면 국채가 상대적으로 매력'),
+        usMarginRow(D),
       ].filter(Boolean))], LONG);
     const pc = LR.calc.sp500price(D.L, close, P.asOf, sc);
     const BQ = P.buffett && P.buffett.quarterly || [], bf = BQ.length && P.buffett.sp_at_q ? (() => { const L = BQ[BQ.length - 1], now = L[1] * close / P.buffett.sp_at_q.value, y = +L[0].slice(0, 4),
@@ -317,9 +321,10 @@
       return R('나스닥100 선행 PER · 최근 25년(2001년~) 중앙값 대비', `선행 약 ${peN.toFixed(1)}배${peT ? ` · 후행 약 ${peT.toFixed(1)}배` : ''}`,
         `선행 중앙값 ${FP.median}배(평균 ${FP.mean}배) · ${peT ? `후행 중앙값 ${TP.median}배(평균 ${TP.mean}배) · ` : ''}선행 ${Math.round(sF)}점${sT != null ? ` · 후행 ${Math.round(sT)}점의 평균` : ''}`, sc,
         '선행 = 앞으로 12개월 예상 이익, 후행 = 지난 12개월 실제 이익 기준 · 평균은 2000년대 초 거품기에 끌려 올라가 있어 중앙값과 비교 · 한쪽이 극단으로 가지 않게 10~90점'); })();
-    const erpRow = erpN != null && R('국채 대비 주식 보상 (나스닥100)', `${sg(erpN, 2)}%p`, `이익수익률 ${(100 / peN).toFixed(2)}% − 미 10년 ${y10.toFixed(2)}% · 4%p 이상 100점, 0 이하 0점`, clip(erpN / 4 * 100), '국채 대신 기술주를 들 때 더 받는 몫');
+    const erpRow = y10 != null && R('미국 10년 국채 금리 (절대 수준)', `${y10.toFixed(2)}%`, `3% 이하 100점(주식 우호) · 4% 50점(중립) · 5% 이상 0점(부담) · 선형 · 성장주는 장기 금리에 특히 민감`, clip((5 - y10) * 50), '금리가 낮으면 미래 이익을 깎아 평가하는 폭이 줄어 성장주에 특히 유리');
+    const marginRow = usMarginRow(D);
     const long = horizon([
-      lens('real', [peRow, erpRow].filter(Boolean))], LONG);
+      lens('real', [peRow, erpRow, marginRow].filter(Boolean))], LONG);
     const pc = LR.calc.nasdaq(D.L, close, P.asOf);
     const Ud = U2((w) => LR.calc.nasdaq(D.L, close, P.asOf, w));
     const tq = LR.yearFrac(P.asOf), fx = (v) => (v * 1000).toFixed(2);
