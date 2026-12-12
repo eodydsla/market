@@ -85,7 +85,9 @@
     us10: (L, now, date, win = LR.WINDOW) => Object.assign(meanCalc(L.series.us10.rows, now, date, win, 0, true), { source: L.series.us10.source, kind: 'mean' }),
     us30: (L, now, date, win = LR.WINDOW) => Object.assign(meanCalc(L.series.us30.rows, now, date, win, 0, true), { source: L.series.us30.source, kind: 'mean' }),
     kr30: (L, now, date, win = LR.WINDOW) => Object.assign(meanCalc(L.series.kr30.rows, now, date, win, 0, true), { source: L.series.kr30.source, kind: 'mean' }),
-    kr10: (L, now, date, win = LR.WINDOW) => Object.assign(meanCalc(L.series.kr10.rows, now, date, win, 0, true), { source: L.series.kr10.source, kind: 'mean' })
+    kr10: (L, now, date, win = LR.WINDOW) => Object.assign(meanCalc(L.series.kr10.rows, now, date, win, 0, true), { source: L.series.kr10.source, kind: 'mean' }),
+    nasdaq: (L, now, date, win = LR.WINDOW) => Object.assign(trendCalc(L.series.nasdaq.rows, now, date, win), { source: L.series.nasdaq.source, kind: 'trend' }),
+    wti: (L, now, date, win = LR.WINDOW) => Object.assign(meanCalc(L.series.wti.rows, now, date, win), { source: L.series.wti.source, kind: 'mean' })
   };
   // S&P 500 ÷ 미국 M2: 지금 비율이 기간 평균보다 얼마나 높은가 (+면 비쌈)
   LR.spM2 = (L, spNow, m2Now, scale, win = LR.WINDOW) => { const m = new Map(L.series.us_m2.rows), y1 = new Date().getUTCFullYear(), use = L.series.us_share.rows.filter((r) => m.has(r[0]) && (!win || r[0] >= y1 - win)).map((r) => r[1] * scale / m.get(r[0])), avg = use.reduce((a, b) => a + b, 0) / use.length, cur = spNow / m2Now; return { avg, cur, dev: (cur / avg - 1) * 100 }; };
