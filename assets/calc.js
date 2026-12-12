@@ -36,6 +36,8 @@
   const U2 = (fn) => { const a = fn(10), b = fn(15); return { a, b, dev: (a.dev + b.dev) / 2, base: (a.base + b.base) / 2 }; };
   const u2txt = (u, unit) => `10년 기준 ${sg(u.a.dev)}%${unit || ''} · 15년 기준 ${sg(u.b.dev)}%${unit || ''}의 평균`;
   const trendU = (u, fmt) => R('최근 10~15년 로그 추세선 대비', `${sg(u.dev)}%`, `${u2txt(u)} · 추세가 약 ${fmt(u.base)}`, devScore(u.dev), '시작 연도 하나에 휘둘리지 않게 10년·15년 추세를 함께 봐요');
+  // PER 점수: 기준 대비 20% 싸면 80점, 20% 비싸면 20점 · 한 지표가 극단(0·100)으로 치우치지 않게 10~90점으로 제한
+  const peScore = (base, pe) => Math.max(10, Math.min(90, 50 + (base / pe - 1) * 150));
   const toneScore = { ok: 100, neu: 50, warn: 0, bad: 0 };
   const S = (name, value, tone, note) => ({ name, value, tone, verdict: tone === 'ok' ? '유리' : tone === 'neu' ? '중립' : '불리', note });
   const R = (name, value, base, score, note) => { const c = CHEAP(score); return { name, value, base, score: Math.round(score), verdict: c[0], tone: c[1], note }; };
@@ -251,7 +253,7 @@
       lens('price', [trendRow(T5(M.map((r) => [LR.yearFrac(r[0] + '-15'), r[1]]), close, P.asOf), (v) => Math.round(v).toLocaleString('en-US'))]),
       lens('real', [r5.g && R('지수 ÷ 미국 명목 GDP', `5년 평균 대비 ${sg(r5.g.dev)}%`, `GDP ${Math.round(P.gdp.value).toLocaleString('en-US')}십억 달러 (${P.gdp.quarter})`, ratioScore(r5.g.dev), '경제 규모에 비해 주가 위치'),
         r5.m && R('지수 ÷ 미국 M2 통화량', `5년 평균 대비 ${sg(r5.m.dev)}%`, `M2 ${Math.round(P.m2.value).toLocaleString('en-US')}십억 달러 (${P.m2.month})`, ratioScore(r5.m.dev), '풀린 돈에 비해 주가 위치'),
-        R('선행 PER (이익 대비)', `${pe.value}배`, `10년 평균 ${pe.avg10}배 (${pe.asOf})`, clip(50 + (pe.avg10 / pe.value - 1) * 250), '앞으로 12개월 예상 이익 기준'),
+        R('선행 PER (이익 대비)', `${pe.value}배`, `10년 평균 ${pe.avg10}배 (${pe.asOf})`, peScore(pe.avg10, pe.value), '앞으로 12개월 예상 이익 기준'),
         erp != null && R('국채 대비 주식 보상 (위험 프리미엄)', `${sg(erp, 2)}%p`, `이익수익률 ${ey.toFixed(2)}% − 미 10년 국채 ${y10.toFixed(2)}% · 4%p 이상 100점, 0 이하 0점`, clip(erp / 4 * 100), '국채 대신 주식을 들 때 더 받는 몫 · 얇을수록 주식이 비쌈')].filter(Boolean))], LONG);
     const pc = LR.calc.sp500price(D.L, close, P.asOf, sc);
     const BQ = P.buffett && P.buffett.quarterly || [], bf = BQ.length && P.buffett.sp_at_q ? (() => { const L = BQ[BQ.length - 1], now = L[1] * close / P.buffett.sp_at_q.value, y = +L[0].slice(0, 4),
@@ -273,7 +275,7 @@
       lens('price', [trendU(U2((w) => LR.calc.sp500price(D.L, close, P.asOf, sc, w)), (v) => Math.round(v).toLocaleString('en-US'))]),
       lens('real', fam.concat([
         m2at && atRow('지수 ÷ 미국 M2 통화량', null, m2at, null, `풀린 돈에 비해 주가 위치 · M2 ${Math.round(P.m2.value).toLocaleString('en-US')}십억 달러 (${P.m2.month})`),
-        peU && R('선행 PER · 10~15년 평균 대비', `${pe.value}배`, `10년 평균 ${pe.avg10}배 · 15년 평균 ${pe.avg15}배의 평균 ${peU.toFixed(1)}배 (${pe.asOf})`, clip(50 + (peU / pe.value - 1) * 250), '앞으로 12개월 예상 이익 대비 · 이익이 커진 만큼은 비싸지 않다고 봄'),
+        peU && R('선행 PER · 10~15년 평균 대비', `${pe.value}배`, `10년 평균 ${pe.avg10}배 · 15년 평균 ${pe.avg15}배의 평균 ${peU.toFixed(1)}배 (${pe.asOf})`, peScore(peU, pe.value), '앞으로 12개월 예상 이익 대비 · 이익이 커진 만큼은 비싸지 않다고 봄'),
         erp != null && R('국채 대비 주식 보상 (위험 프리미엄)', `${sg(erp, 2)}%p`, `이익수익률 ${ey.toFixed(2)}% − 미 10년 ${y10.toFixed(2)}% · 4%p 이상 100점, 0 이하 0점`, clip(erp / 4 * 100), '1990년대 말 이후 대체로 1~4%p 사이')]).filter(Boolean))], ULTRA);
     return { id: 'sp500', name: 'S&P 500', href: 'sp500/', asOf: P.asOf, price: close, chart: pc, sens: LR.sens((w) => LR.calc.sp500price(D.L, close, P.asOf, sc, w)), erp, y10, ey,
       now: { text: Math.round(close).toLocaleString('en-US'), sub: `최고점 대비 ${sg(dd, 1)}% · 올해 ${sg(P.ytd_pct, 1)}%` },
@@ -297,7 +299,11 @@
     const r5 = rv(MK.LONG_YEARS), ra = rv(10), rb = rv(15), r15 = { g: ra.g && rb.g ? { dev: (ra.g.dev + rb.g.dev) / 2 } : null, m: ra.m && rb.m ? { dev: (ra.m.dev + rb.m.dev) / 2 } : null };
     const FP = P.fwd_pe, peN = FP ? FP.value * close / FP.close_at : null;
     const U10 = daily(D.S, 'ust', ['y10']).filter((r) => r.y10 != null), y10 = U10.length ? U10[U10.length - 1].y10 : null, erpN = peN && y10 != null ? 100 / peN - y10 : null;
-    const peRow = peN && R('나스닥100 선행 PER · 10년 평균 대비', `약 ${peN.toFixed(1)}배`, `10년 평균 약 ${FP.avg10}배 · ${kDate(FP.date)} ${FP.value}배에 그 뒤 지수 변동을 곱한 추정`, clip(50 + (FP.avg10 / peN - 1) * 250), '앞으로 12개월 예상 이익 대비 · 이익이 빠르게 늘면 주가가 올라도 PER은 낮아질 수 있어요');
+    const TP = P.trailing_pe, peT = TP ? TP.value * close / TP.close_at : null;
+    const peRow = peN && (() => { const sF = peScore(FP.median, peN), sT = peT ? peScore(TP.median, peT) : null, sc = sT == null ? sF : (sF + sT) / 2;
+      return R('나스닥100 PER · 2001년~ 중앙값 대비', `선행 약 ${peN.toFixed(1)}배${peT ? ` · 후행 약 ${peT.toFixed(1)}배` : ''}`,
+        `선행 중앙값 ${FP.median}배(평균 ${FP.mean}배) · ${peT ? `후행 중앙값 ${TP.median}배(평균 ${TP.mean}배) · ` : ''}선행 ${Math.round(sF)}점${sT != null ? ` · 후행 ${Math.round(sT)}점의 평균` : ''}`, sc,
+        '선행 = 앞으로 12개월 예상 이익, 후행 = 지난 12개월 실제 이익 기준 · 평균은 2000년대 초 거품기에 끌려 올라가 있어 중앙값과 비교 · 한쪽이 극단으로 가지 않게 10~90점'); })();
     const erpRow = erpN != null && R('국채 대비 주식 보상 (나스닥100)', `${sg(erpN, 2)}%p`, `이익수익률 ${(100 / peN).toFixed(2)}% − 미 10년 ${y10.toFixed(2)}% · 4%p 이상 100점, 0 이하 0점`, clip(erpN / 4 * 100), '국채 대신 기술주를 들 때 더 받는 몫');
     const long = horizon([
       lens('price', [trendRow(T5(M.map((r) => [LR.yearFrac(r[0] + '-15'), r[1]]), close, P.asOf), f)]),
@@ -316,7 +322,7 @@
     return { id: 'nasdaq', name: '나스닥', href: 'nasdaq/', asOf: P.asOf, price: close, chart: pc, sens: LR.sens((w) => LR.calc.nasdaq(D.L, close, P.asOf, w)), dd, rel, M,
       now: { text: f(close), sub: `최고점 대비 ${sg(dd, 1)}% · 올해 ${sg(P.ytd_pct, 1)}%` },
       short: shortOf(shortRows), long, ultra,
-      headline: `최고점보다 ${Math.abs(dd).toFixed(1)}% ${dd < 0 ? '아래' : '위'}예요. 10~15년 상승 추세선보다 ${Math.abs(Math.round(Ud.dev))}% ${Ud.dev < 0 ? '아래라 가격만 보면 싼 편이지만' : '위라 가격도 비싼 편이고'}, 경제 규모(GDP)·통화량(M2)에 비해서는 ${gat && gat.score < 40 ? '여전히 비싼 편이에요' : '평균 근처예요'}.${peN ? ` 이익 대비(선행 PER 약 ${peN.toFixed(1)}배)로는 10년 평균(${FP.avg10}배)보다 싸요.` : ''}`,
+      headline: `최고점보다 ${Math.abs(dd).toFixed(1)}% ${dd < 0 ? '아래' : '위'}예요. 10~15년 상승 추세선보다 ${Math.abs(Math.round(Ud.dev))}% ${Ud.dev < 0 ? '아래라 가격만 보면 싼 편이지만' : '위라 가격도 비싼 편이고'}, 경제 규모(GDP)·통화량(M2)에 비해서는 ${gat && gat.score < 40 ? '여전히 비싼 편이에요' : '평균 근처예요'}.${peN ? ` 이익 대비(선행 PER 약 ${peN.toFixed(1)}배)로는 2001년 이후 중앙값(${FP.median}배)보다 조금 싸요.` : ''}`,
       spark: M.slice(-24).map((r) => r[1]), sparkCap: '나스닥 월평균 최근 2년' };
   };
   // ---------------- WTI 원유 (원유를 사는 입장: 쌀수록 높은 점수)
