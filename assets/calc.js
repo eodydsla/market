@@ -93,7 +93,7 @@
   const concRow = (D, key) => { const C = D.CC && D.CC[key]; if (!C) return null;
     const v = C.value_pct, th = C.thresholds, lo = th.low, mid = th.mid, hi = th.high;
     const score = v <= lo ? 100 : v <= mid ? 100 - (v - lo) * 50 / (mid - lo) : v <= hi ? 50 - (v - mid) * 50 / (hi - mid) : 0;
-    return R(`${C.label} · 상위 종목 쏠림`, `${v.toFixed(1)}% (${C.asOf})`, `${C.history_note} · ${lo}% 이하 100점 · ${mid}% 50점 · ${hi}% 이상 0점 · 선형 구간별`, clip(score), '쏠릴수록 소수 종목에 지수가 좌우돼 과거 거품기 끝물과 비슷 · 출처 ' + C.source);
+    return R(C.label, `${v.toFixed(1)}% (${C.asOf})`, `평상시 ${mid}% · ${hi}%↑ 0점`, clip(score), '쏠릴수록 소수 종목이 지수를 좌우');
   };
   const usMarginRow = (D) => { const FM = D.FM; if (!FM || !FM.monthly || FM.monthly.length < 13) return null;
     const m = FM.monthly, last = m[m.length - 1], prev = m[m.length - 13], yoy = (last[1] / prev[1] - 1) * 100;

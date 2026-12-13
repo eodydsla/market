@@ -1,20 +1,21 @@
 {
-  "note": "상위 시총 쏠림도 · 월간 수작업 업데이트 (매월 초)",
+  "note": "상위 시총 쏠림도 · 수작업/자동 업데이트",
   "nasdaq": {
-    "source": "slickcharts.com/nasdaq100",
-    "label": "Mag7 (AAPL·MSFT·GOOGL·AMZN·META·NVDA·TSLA) 비중",
-    "value_pct": 51.2,
-    "asOf": "2026-12-10",
-    "history_note": "장기 평균 ~40% · 역사적 고점 55% 근처 (2024~2026)",
-    "thresholds": {"low": 30, "mid": 40, "high": 55}
+    "source": "QQQ 보고서 · chartrow.com/nasdaq-100/concentration",
+    "label": "나스닥100 상위 10종목 누적 비중",
+    "top_n": 10,
+    "value_pct": 49.6,
+    "asOf": "2026-09-30",
+    "history_note": "나스닥100은 원래 기술주 중심이라 상위 10종목이 50%선 · 2019-09 56.8% · 2023-06 고점 60.8% · 2026-09 49.6%로 다소 완화",
+    "thresholds": {"low": 35, "mid": 50, "high": 65}
   },
   "kospi": {
-    "source": "KRX · 다음/매일경제 2026년 보도 (삼성+SK하이닉스 2026-06 52.5%)",
-    "label": "KOSPI 상위 5개 종목 시총 비중",
-    "top5_names": ["삼성전자", "SK하이닉스", "LG에너지솔루션", "삼성바이오로직스", "현대차"],
+    "source": "KRX · 다음/매일경제 2026 보도",
+    "label": "KOSPI 상위 5종목 누적 시총 비중",
+    "top_n": 5,
     "value_pct": 62.0,
     "asOf": "2026-06-02",
-    "history_note": "과거(2010년대) 상위 5종목 합산 30~35% 구간이 평상시 · 2026 반도체·AI 쏠림으로 상위 2종목(삼성+SK하이닉스)만 52.5% · 상위 5종목은 약 60%대 추정",
+    "history_note": "과거(2010년대) 상위 5종목 합산 30~35% 구간이 평상시 · 2026 반도체·AI 쏠림으로 2026-06 삼성+SK하이닉스만 52.5% · 상위 5종목 약 60%대",
     "thresholds": {"low": 20, "mid": 33, "high": 60}
   }
 }
