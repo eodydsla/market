@@ -28,11 +28,11 @@
     "source": "미국 비트코인 현물 ETF 합계 순유입 (Farside · holdmybitcoin 정리)"
   },
   "funding": {
-    "value": -0.0001,
+    "value": 0.0085,
     "unit": "%/8시간",
     "date": "2026-12-12",
     "exchange": "Binance BTC 무기한 선물",
-    "source": "Binance BTCUSDT (Sharpe.ai 펀딩비 집계, 2026-12-12 16:45 UTC)"
+    "source": "Binance BTCUSDT (Sharpe.ai 펀딩비 집계, 2026-12-12 20:20 UTC)"
   },
   "stablecoin": {
     "value": 280.85,
