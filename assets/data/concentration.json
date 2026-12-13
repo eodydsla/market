@@ -14,16 +14,23 @@
     }
   },
   "kospi": {
-    "source": "KRX · 다음/매일경제 2026 보도",
+    "source": "FinanceDataReader KOSPI listing · 자동 갱신",
     "label": "KOSPI 상위 5종목 누적 시총 비중",
     "top_n": 5,
-    "value_pct": 62.0,
-    "asOf": "2026-06-02",
+    "value_pct": 51.46,
+    "asOf": "2026-12-13",
     "history_note": "과거(2010년대) 상위 5종목 합산 30~35% 구간이 평상시 · 2026 반도체·AI 쏠림으로 2026-06 삼성+SK하이닉스만 52.5% · 상위 5종목 약 60%대",
     "thresholds": {
       "low": 20,
       "mid": 33,
       "high": 60
-    }
+    },
+    "top5_names": [
+      "삼성전자",
+      "SK하이닉스",
+      "삼성전자우",
+      "SK스퀘어",
+      "LG에너지솔루션"
+    ]
   }
 }
