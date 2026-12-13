@@ -3,10 +3,12 @@
 
 import csv
 import datetime
+import html
 import io
 import json
 import re
 import sys
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -83,6 +85,40 @@ def fetch_kospi_top5():
     raise RuntimeError("no KRX CSV parsed after 4 day attempts")
 
 
+def fetch_kospi_top5_naver():
+    """네이버금융 KOSPI 시가총액 상위 페이지 긁어서 top-5 비중 계산 (총 시총은 상위 400종 합산 ~ 전체의 99%+)."""
+    all_rows = []  # (name, cap_eok)
+    headers = {"Referer": "https://finance.naver.com/"}
+    for page in range(1, 11):  # 10 pages × 50 stocks = 500
+        url = f"https://finance.naver.com/sise/sise_market_sum.naver?sosok=0&page={page}"
+        raw = http(url, headers=headers).read().decode("euc-kr", errors="replace")
+        matches = re.findall(
+            r'<a[^>]*class="tltle"[^>]*>([^<]+)</a>(.*?)</tr>',
+            raw,
+            re.S,
+        )
+        for name_raw, tail in matches:
+            name = html.unescape(name_raw.strip())
+            nums = re.findall(r'<td[^>]*class="number"[^>]*>\s*([^<]+?)\s*</td>', tail)
+            if len(nums) < 6:
+                continue
+            cap_str = re.sub(r"[,\s]", "", nums[5])
+            try:
+                cap = int(cap_str)
+                if cap > 0:
+                    all_rows.append((name, cap))
+            except ValueError:
+                continue
+        time.sleep(0.3)
+    if len(all_rows) < 100:
+        raise RuntimeError(f"naver only parsed {len(all_rows)} rows")
+    all_rows.sort(key=lambda x: -x[1])
+    top5 = all_rows[:5]
+    total = sum(c for _, c in all_rows)
+    pct = sum(c for _, c in top5) / total * 100
+    return [n for n, _ in top5], round(pct, 2), datetime.date.today().strftime("%Y-%m-%d")
+
+
 def fetch_nasdaq_top10():
     """slickcharts.com/nasdaq100 HTML parse: cumulative top-10 weight."""
     html = http("https://www.slickcharts.com/nasdaq100").read().decode("utf-8", errors="replace")
@@ -112,11 +148,17 @@ def main():
     cfg = json.loads(CONF.read_text(encoding="utf-8"))
     changed = False
     try:
-        names, pct, asof = fetch_kospi_top5()
+        try:
+            names, pct, asof = fetch_kospi_top5()
+            src = "KRX data.krx.co.kr MDCSTAT01501 · 자동 갱신"
+        except Exception as e:
+            print(f"KRX failed ({e}), trying Naver...", file=sys.stderr)
+            names, pct, asof = fetch_kospi_top5_naver()
+            src = "네이버금융 KOSPI 시가총액 · 자동 갱신 (상위 500종 기준)"
         cfg["kospi"]["value_pct"] = pct
         cfg["kospi"]["asOf"] = asof
         cfg["kospi"]["top5_names"] = names
-        cfg["kospi"]["source"] = "KRX data.krx.co.kr MDCSTAT01501 · 자동 갱신"
+        cfg["kospi"]["source"] = src
         changed = True
         print(f"KOSPI top5 {asof}: {pct}% [{', '.join(names)}]")
     except Exception as e:
