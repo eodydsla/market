@@ -85,6 +85,26 @@ def fetch_kospi_top5():
     raise RuntimeError("no KRX CSV parsed after 4 day attempts")
 
 
+def fetch_kospi_top5_fdr():
+    """FinanceDataReader로 KOSPI 종목 리스트 받아 top-5 비중 계산."""
+    try:
+        import FinanceDataReader as fdr  # type: ignore
+    except ImportError:
+        raise RuntimeError("FinanceDataReader not installed")
+    df = fdr.StockListing("KOSPI")
+    cap_col = next((c for c in ("Marcap", "MarketCap", "시가총액") if c in df.columns), None)
+    name_col = next((c for c in ("Name", "종목명", "name") if c in df.columns), None)
+    if cap_col is None or name_col is None:
+        raise RuntimeError(f"columns not found: {list(df.columns)[:10]}")
+    df = df[df[cap_col] > 0].sort_values(cap_col, ascending=False)
+    top5 = df.head(5)
+    total = df[cap_col].sum()
+    top5_sum = top5[cap_col].sum()
+    pct = float(top5_sum) / float(total) * 100
+    names = [str(n) for n in top5[name_col].tolist()]
+    return names, round(pct, 2), datetime.date.today().strftime("%Y-%m-%d")
+
+
 def fetch_kospi_top5_naver():
     """네이버금융 KOSPI 시가총액 상위 페이지 긁어서 top-5 비중 계산 (총 시총은 상위 400종 합산 ~ 전체의 99%+)."""
     all_rows = []  # (name, cap_eok)
@@ -147,22 +167,27 @@ def fetch_nasdaq_top10():
 def main():
     cfg = json.loads(CONF.read_text(encoding="utf-8"))
     changed = False
-    try:
+    fetched = None
+    for fn, src in (
+        (fetch_kospi_top5_fdr, "FinanceDataReader KOSPI listing · 자동 갱신"),
+        (fetch_kospi_top5, "KRX data.krx.co.kr MDCSTAT01501 · 자동 갱신"),
+        (fetch_kospi_top5_naver, "네이버금융 KOSPI 시가총액 · 자동 갱신"),
+    ):
         try:
-            names, pct, asof = fetch_kospi_top5()
-            src = "KRX data.krx.co.kr MDCSTAT01501 · 자동 갱신"
+            fetched = (fn(), src)
+            break
         except Exception as e:
-            print(f"KRX failed ({e}), trying Naver...", file=sys.stderr)
-            names, pct, asof = fetch_kospi_top5_naver()
-            src = "네이버금융 KOSPI 시가총액 · 자동 갱신 (상위 500종 기준)"
+            print(f"{fn.__name__} failed: {e}", file=sys.stderr)
+    if fetched:
+        (names, pct, asof), src = fetched
         cfg["kospi"]["value_pct"] = pct
         cfg["kospi"]["asOf"] = asof
         cfg["kospi"]["top5_names"] = names
         cfg["kospi"]["source"] = src
         changed = True
-        print(f"KOSPI top5 {asof}: {pct}% [{', '.join(names)}]")
-    except Exception as e:
-        print(f"KOSPI fetch failed: {e}", file=sys.stderr)
+        print(f"KOSPI top5 {asof}: {pct}% [{', '.join(names)}] via {src}")
+    else:
+        print("KOSPI all fetchers failed, keeping prior value", file=sys.stderr)
     try:
         pct, asof = fetch_nasdaq_top10()
         cfg["nasdaq"]["value_pct"] = pct

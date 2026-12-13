@@ -22,6 +22,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install deps
+        run: pip install --quiet finance-datareader
+
       - name: Run updater
         run: python3 scripts/update_concentration.py
 
