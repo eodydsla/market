@@ -86,7 +86,7 @@ def fetch_kospi_top5():
 
 
 def fetch_kospi_top5_fdr():
-    """FinanceDataReader로 KOSPI 종목 리스트 받아 top-5 비중 계산."""
+    """FinanceDataReader로 KOSPI 종목 리스트 받아 top-5 '회사' 비중 계산 (우선주는 보통주에 합산)."""
     try:
         import FinanceDataReader as fdr  # type: ignore
     except ImportError:
@@ -96,12 +96,20 @@ def fetch_kospi_top5_fdr():
     name_col = next((c for c in ("Name", "종목명", "name") if c in df.columns), None)
     if cap_col is None or name_col is None:
         raise RuntimeError(f"columns not found: {list(df.columns)[:10]}")
-    df = df[df[cap_col] > 0].sort_values(cap_col, ascending=False)
-    top5 = df.head(5)
-    total = df[cap_col].sum()
+    df = df[df[cap_col] > 0].copy()
+    # 우선주를 보통주로 병합: 이름 끝의 "우", "우B", "2우B" 등 떼어내 parent 이름 만들기
+    def parent(n: str) -> str:
+        n = str(n)
+        n = re.sub(r"\s*\d*우[BC]?$", "", n)
+        return n
+    df["_company"] = df[name_col].map(parent)
+    by_company = df.groupby("_company", as_index=False)[cap_col].sum()
+    by_company = by_company.sort_values(cap_col, ascending=False)
+    top5 = by_company.head(5)
+    total = by_company[cap_col].sum()
     top5_sum = top5[cap_col].sum()
     pct = float(top5_sum) / float(total) * 100
-    names = [str(n) for n in top5[name_col].tolist()]
+    names = [str(n) for n in top5["_company"].tolist()]
     return names, round(pct, 2), datetime.date.today().strftime("%Y-%m-%d")
 
 
