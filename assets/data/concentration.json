@@ -1,0 +1,19 @@
+{
+  "note": "상위 시총 쏠림도 · 월간 수작업 업데이트 (매월 초)",
+  "nasdaq": {
+    "source": "slickcharts.com/nasdaq100",
+    "label": "Mag7 (AAPL·MSFT·GOOGL·AMZN·META·NVDA·TSLA) 비중",
+    "value_pct": 51.2,
+    "asOf": "2026-12-10",
+    "history_note": "장기 평균 ~40% · 역사적 고점 55% 근처 (2024~2026)",
+    "thresholds": {"low": 30, "mid": 40, "high": 55}
+  },
+  "kospi": {
+    "source": "KRX · 네이버금융 시가총액 순위",
+    "label": "삼성전자 + SK하이닉스 비중 (KOSPI 전체 시총 대비)",
+    "value_pct": 27.0,
+    "asOf": "2026-12-10",
+    "history_note": "장기 평균 ~22% · 반도체 호황기 고점 30%+",
+    "thresholds": {"low": 15, "mid": 22, "high": 32}
+  }
+}
