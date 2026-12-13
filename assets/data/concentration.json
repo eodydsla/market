@@ -1,13 +1,17 @@
 {
   "note": "상위 시총 쏠림도 · 수작업/자동 업데이트",
   "nasdaq": {
-    "source": "QQQ 보고서 · chartrow.com/nasdaq-100/concentration",
+    "source": "slickcharts.com/nasdaq100 · 자동 갱신",
     "label": "나스닥100 상위 10종목 누적 비중",
     "top_n": 10,
-    "value_pct": 49.6,
-    "asOf": "2026-09-30",
+    "value_pct": 65.12,
+    "asOf": "2026-12-13",
     "history_note": "나스닥100은 원래 기술주 중심이라 상위 10종목이 50%선 · 2019-09 56.8% · 2023-06 고점 60.8% · 2026-09 49.6%로 다소 완화",
-    "thresholds": {"low": 35, "mid": 50, "high": 65}
+    "thresholds": {
+      "low": 35,
+      "mid": 50,
+      "high": 65
+    }
   },
   "kospi": {
     "source": "KRX · 다음/매일경제 2026 보도",
@@ -16,6 +20,10 @@
     "value_pct": 62.0,
     "asOf": "2026-06-02",
     "history_note": "과거(2010년대) 상위 5종목 합산 30~35% 구간이 평상시 · 2026 반도체·AI 쏠림으로 2026-06 삼성+SK하이닉스만 52.5% · 상위 5종목 약 60%대",
-    "thresholds": {"low": 20, "mid": 33, "high": 60}
+    "thresholds": {
+      "low": 20,
+      "mid": 33,
+      "high": 60
+    }
   }
 }
