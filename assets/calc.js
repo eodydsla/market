@@ -226,10 +226,6 @@
     const perRow = (yrs) => { if (!pm.length) return null; const lm = pm[pm.length - 1], perNow = KRm[lm].per * LK.c / KRm[lm].kospi, use = pm.filter((m) => !yrs || m >= `${YEAR - yrs}`), avg = mean(use.map((m) => KRm[m].per));
       return R('PER (이익 대비 주가)', `${perNow.toFixed(1)}배`, `${lm} PER ${KRm[lm].per}배를 지금 지수로 환산 · ${use[0].slice(0, 4)}년~ 평균 ${avg.toFixed(1)}배`, peScore(avg, perNow), '평균보다 낮을수록 이익에 비해 쌈 · 이익이 갑자기 늘면 PER이 크게 낮아져요'); };
     const per5 = perRow(MK.LONG_YEARS), perAll = perRow(0);
-    const dm = Object.keys(KRm).filter((m) => /^\d{4}-\d{2}$/.test(m) && KRm[m] && typeof KRm[m].dy === 'number' && typeof KRm[m].kospi === 'number').sort();
-    const dyRow = (yrs) => { if (!dm.length) return null; const lm = dm[dm.length - 1], dyNow = KRm[lm].dy * KRm[lm].kospi / LK.c, use = dm.filter((m) => !yrs || m >= `${YEAR - yrs}`), avg = mean(use.map((m) => KRm[m].dy));
-      return R('배당수익률', `${dyNow.toFixed(2)}%`, `${lm} ${KRm[lm].dy}%를 지금 지수로 환산 · ${use[0].slice(0, 4)}년~ 평균 ${avg.toFixed(2)}%`, clip(50 + (dyNow / avg - 1) * 150), '주가에 비해 배당을 평균보다 많이 줄수록 쌈'); };
-    const dy5 = dyRow(MK.LONG_YEARS), dyAll = dyRow(0);
     // 수출 대비 KOSPI (경기 사이클 · 3~5년 이익 프록시) → 장기
     const expRow = valRows.find((r) => /수출/.test(r.name));
     // 국고채 10년 절대 수준: 2% 이하 100점 · 3% 50점 · 4% 이상 0점
@@ -241,7 +237,7 @@
     const pctRow = m5v.length ? R('최근 5년 가격 분포 중 위치', `하위 ${Math.round(p5K)}%`, `5년 월평균 ${m5v.length}개 중 지금보다 쌌던 달 ${Math.round(p5K)}%`, 100 - p5K, '낮을수록 최근 5년 중 싼 편') : null;
     const long = horizon([
       lens('price', (() => { const pts = mon.map((r) => [LR.yearFrac(r.d), r.c]); return [trendRow(T5(pts, LK.c, LK.d), f), trendRow10(T10(pts, LK.c, LK.d), f)]; })()),
-      lens('real', [per5, dy5, kErpRow, expRow, concRow(D, 'kospi')].filter(Boolean))], LONG);
+      lens('real', [per5, kErpRow, expRow, concRow(D, 'kospi')].filter(Boolean))], LONG);
     const yr = {}; for (const r of mon) (yr[+r.d.slice(0, 4)] = yr[+r.d.slice(0, 4)] || []).push(r.c);
     const oe = new Map(D.L.series.kr_share.rows), ratios = Object.entries(yr).filter(([y, x]) => x.length === 12 && oe.has(+y)).map(([y, x]) => mean(x) / oe.get(+y)), scale = ratios.length ? mean(ratios) : 20;
     const pc = LR.calc.kospi(D.L, LK.c, LK.d, scale);
@@ -253,7 +249,7 @@
       return R('KOSPI PBR (순자산 대비 주가)', `${now.toFixed(2)}배`, `2017년~ 월말 중간값 ${med.toFixed(2)}배 · 지금보다 낮았던 달 ${Math.round(rank)}% · 1배 미만이던 달 ${Math.round(below1)}% · 기준점 ${AN[AN.length - 1].d} ${AN[AN.length - 1].pbr}배`, clip(100 - rank), '1배 아래 = 회사를 청산 가치보다 싸게 파는 셈 · 역사적 저평가 구간 · 순자산은 기준점 사이를 이어 추정'); })() : null;
     const ultra = horizon([
       lens('price', [trendU(U2((w) => LR.calc.kospi(D.L, LK.c, LK.d, scale, w)), f), allTrend(LR.calc.kospi(D.L, LK.c, LK.d, scale, 0), f)]),
-      lens('real', (valRows.length ? valRows.filter((r) => !/수출/.test(r.name)).map((r) => Object.assign({}, r, { note: '시가총액 자료가 2017년부터라 장기와 같은 기간으로 비교' })) : [R('밸류에이션', '—', '', 50)]).concat([dyAll, pbrRow].filter(Boolean)))], ULTRA);
+      lens('real', (valRows.length ? valRows.filter((r) => !/수출/.test(r.name)).map((r) => Object.assign({}, r, { note: '시가총액 자료가 2017년부터라 장기와 같은 기간으로 비교' })) : [R('밸류에이션', '—', '', 50)]).concat([pbrRow].filter(Boolean)))], ULTRA);
     return { id: 'kospi', name: 'KOSPI', href: 'kospi/', asOf: LK.d, price: LK.c, chart: pc, sens: LR.sens((w) => LR.calc.kospi(D.L, LK.c, LK.d, scale, w)),
       now: { text: f(LK.c), sub: `${kDate(LK.d)} 종가` },
       short: shortOf(shortRows), long, ultra,
