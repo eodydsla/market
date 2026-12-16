@@ -57,14 +57,14 @@
   },
   {
    "month": "2026-12",
-   "gold_close": 3702,
+   "gold_close": 3685,
    "real_yield": 2.85
   }
  ],
  "meta": [
   {
    "label": "금",
-   "value": "월말 현물 종가 USD/oz (metalsdaily.com). 12월은 12/16 07:19 아시아 장 초반 시세(FX Broker Trust)"
+   "value": "월말 현물 종가 USD/oz (metalsdaily.com). 12월은 12/16 12:48 아시아 장중 시세(Reuters)"
   },
   {
    "label": "실질금리",
