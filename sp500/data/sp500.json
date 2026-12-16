@@ -2342,9 +2342,9 @@
   }
  },
  "putcall": {
-  "equity": 0.67,
-  "total": 1.01,
-  "asOf": "2026-12-14",
-  "source": "Cboe 풋/콜 비율 (thetrading.tools 정리)"
+  "equity": 0.66,
+  "total": 1.04,
+  "asOf": "2026-12-15",
+  "source": "Cboe 풋/콜 비율 (marketindicators.net 정리)"
  }
 }
