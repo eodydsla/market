@@ -4,8 +4,8 @@
     "source": "slickcharts.com/nasdaq100 · 자동 갱신",
     "label": "나스닥100 상위 10종목 누적 비중",
     "top_n": 10,
-    "value_pct": 65.21,
-    "asOf": "2026-12-15",
+    "value_pct": 65.14,
+    "asOf": "2026-12-16",
     "history_note": "2000 닷컴 고점 55% · 2010년대 평상시 45~48% · 나스닥 특별 리밸런싱 룰 상위5 > 40% & 어느 한 종목 > 4.5%",
     "thresholds": {
       "low": 30,
