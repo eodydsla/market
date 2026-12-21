@@ -33,11 +33,11 @@
     "source": "미국 비트코인 현물 ETF 합계 순유입 (Farside · holdmybitcoin 정리)"
   },
   "funding": {
-    "value": 0.0004,
+    "value": -0.0022,
     "unit": "%/8시간",
-    "date": "2026-12-20",
+    "date": "2026-12-21",
     "exchange": "Binance BTC 무기한 선물",
-    "source": "Datawallet 펀딩비 (2026-12-20 14:20 UTC 기준, 바이낸스 BTC +0.0004%/8h)"
+    "source": "CoinPerps BTC 무기한 (2026-12-21 02:19 UTC 기준, 바이낸스 BTC -0.0022%/8h)"
   },
   "stablecoin": {
     "value": 277.53,
