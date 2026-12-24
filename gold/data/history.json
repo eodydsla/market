@@ -57,14 +57,14 @@
   },
   {
    "month": "2026-12",
-   "gold_close": 3623,
+   "gold_close": 3650,
    "real_yield": 2.85
   }
  ],
  "meta": [
   {
    "label": "금",
-   "value": "월말 현물 종가 USD/oz (metalsdaily.com). 12월은 12/24 08:41 장중 현물 시세(Kitco)"
+   "value": "월말 현물 종가 USD/oz (metalsdaily.com). 12월은 12/24 15:08 장중 현물 시세(Kitco)"
   },
   {
    "label": "실질금리",
