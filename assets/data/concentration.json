@@ -4,8 +4,8 @@
     "source": "slickcharts.com/nasdaq100 · 자동 갱신",
     "label": "나스닥100 상위 10종목 누적 비중",
     "top_n": 10,
-    "value_pct": 63.29,
-    "asOf": "2026-12-23",
+    "value_pct": 63.45,
+    "asOf": "2026-12-24",
     "history_note": "2000 닷컴 고점 55% · 2010년대 평상시 45~48% · 나스닥 특별 리밸런싱 룰 상위5 > 40% & 어느 한 종목 > 4.5%",
     "thresholds": {
       "low": 30,
@@ -17,8 +17,8 @@
     "source": "FinanceDataReader KOSPI listing · 자동 갱신",
     "label": "KOSPI 상위 5종목 누적 시총 비중",
     "top_n": 5,
-    "value_pct": 52.76,
-    "asOf": "2026-12-23",
+    "value_pct": 52.93,
+    "asOf": "2026-12-24",
     "history_note": "과거(2010년대) 상위 5종목 합산 30~35% 구간이 평상시 · 2026 반도체·AI 쏠림으로 2026-06 삼성+SK하이닉스만 52.5% · 상위 5종목 약 60%대",
     "thresholds": {
       "low": 20,
