@@ -117,7 +117,7 @@
     const shortRows = [
       S('가격 추세 (이동평균선)', b('price_turn').display, t4(b('price_turn')), '50·100·200일선 위로 올라서야 반전'),
       H.length >= 10 && oversold(price, mean(H.slice(-10).map((r) => r.gold_close)), -10, '10개월 평균'),
-      S('달러 방향', b('dxy_turn').display, t4(b('dxy_turn')), '달러가 꺾이면 금에 유리'),
+      (() => { const dt = b('dxy_turn'), lv = (gi('dxy').value) || 0, high = lv >= 100, tone = dt.score >= 60 ? 'ok' : dt.score >= 30 ? 'neu' : (high ? 'neu' : 'warn'); return S('달러 방향', dt.display + (high ? ` · 수준 ${lv.toFixed(1)} (높음)` : ''), tone, high ? '수준이 이미 높아 꺾이면 금에 가장 유리' : '달러가 꺾이면 금에 유리'); })(),
       S('실질금리 방향', b('ry_turn').display, t4(b('ry_turn')), '실질금리가 꺾이면 금에 유리'),
       S('연준 금리 기대', b('fed_turn').display || gi('fed').display, b('fed_turn').score != null ? t4(b('fed_turn')) : s5(gi('fed')), '인하 기대가 커지면 금에 유리'),
       S('투자 자금 (금 ETF)', gi('etf').display, s5(gi('etf')), '자금이 다시 들어오면 유리'),
