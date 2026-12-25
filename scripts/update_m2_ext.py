@@ -33,9 +33,21 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
 def fetch_fred(series_id: str) -> list[tuple[str, float]]:
     url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}"
-    req = urllib.request.Request(url, headers={"User-Agent": "market-updater"})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        raw = resp.read().decode("utf-8", errors="replace")
+    raw = None
+    last_err = None
+    for attempt in range(4):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 market-updater"})
+            with urllib.request.urlopen(req, timeout=90) as resp:
+                raw = resp.read().decode("utf-8", errors="replace")
+            break
+        except Exception as e:  # noqa: BLE001
+            last_err = e
+            print(f"  attempt {attempt + 1}/4 failed: {e}", flush=True)
+            import time
+            time.sleep(5 * (attempt + 1))
+    if raw is None:
+        raise RuntimeError(f"FRED {series_id} fetch failed: {last_err}")
     rows = []
     for row in csv.reader(io.StringIO(raw)):
         if not row or row[0] == "observation_date":
