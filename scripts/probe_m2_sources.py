@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""H.6 SDMX zip 안의 시리즈 코드 조사."""
+"""H.6 SDMX: 시리즈별 첫/마지막 관측값을 뽑아 코드-정의 매핑 확인."""
 import io
-import re
 import sys
 import urllib.request
+import xml.etree.ElementTree as ET
 import zipfile
 
 
@@ -14,42 +14,57 @@ def get(url: str) -> bytes:
 
 
 def main() -> int:
-    print("Downloading H.6 zip...")
     h6 = get("https://www.federalreserve.gov/datadownload/Output.aspx?rel=H6&filetype=zip")
-    print(f"  {len(h6)} bytes")
+    print(f"H.6 zip: {len(h6)} bytes")
     zf = zipfile.ZipFile(io.BytesIO(h6))
-    with zf.open("H6_struct.xml") as f:
-        struct = f.read().decode("utf-8", errors="replace")
-    # SDMX series codes: look for SERIES_NAME, SeriesKey, or similar
-    # SDMX 1.0 (frb) lists series as dimension combinations. Extract series names/labels.
-    print("\nstruct.xml: 총 bytes", len(struct))
-    # 일반적으로 Code 요소에 코드 들어있음
-    codes = re.findall(r'<Code value="([^"]{2,30})"', struct)
-    print(f"Code elements: {len(codes)} (unique: {len(set(codes))})")
-    # 특정 시리즈 명을 찾을 수 있는지
-    for key in ("M2SL", "M2NS", "RMFSL", "RMFNS", "IMFSL", "IMFNS"):
-        found = key in struct
-        print(f"  {key} in struct: {found}")
-
-    # H6_data.xml 에서 Series 요소 샘플
     with zf.open("H6_data.xml") as f:
-        head = f.read(20000).decode("utf-8", errors="replace")
-    series_decls = re.findall(r'<frb:Series\s[^>]*>', head)
-    print(f"\nFirst 5 Series declarations in H6_data.xml:")
-    for s in series_decls[:5]:
-        print(f"  {s[:300]}")
-
-    # Full scan: SERIES_NAME attribute values
-    with zf.open("H6_data.xml") as f:
-        all_data = f.read().decode("utf-8", errors="replace")
-    series_names = re.findall(r'SERIES_NAME="([^"]+)"', all_data)
-    uniq = sorted(set(series_names))
-    print(f"\nTotal SERIES_NAME attributes: {len(series_names)}, unique: {len(uniq)}")
-    want = [n for n in uniq if any(k in n for k in ("M2", "MMF", "RMF", "IMF"))]
-    print("series names containing M2/MMF/RMF/IMF (top 40):")
-    for n in want[:40]:
-        print(f"  {n}")
-
+        data = f.read()
+    print(f"H6_data.xml: {len(data)} bytes")
+    root = ET.fromstring(data)
+    # namespaces
+    ns = {
+        "msg": "http://www.SDMX.org/resources/SDMXML/schemas/v1_0/message",
+        "frb": "http://www.federalreserve.gov/structure/compact/H6_H6",
+        "frb_m1": "http://www.federalreserve.gov/structure/compact/H6_H6_M1",
+        "frb_m2": "http://www.federalreserve.gov/structure/compact/H6_H6_M2",
+        "frb_mem": "http://www.federalreserve.gov/structure/compact/H6_H6_MEMO",
+        "frb_m3": "http://www.federalreserve.gov/structure/compact/H6_H6M3_DISCONTINUED",
+        "common": "http://www.SDMX.org/resources/SDMXML/schemas/v1_0/common",
+    }
+    # Iterate over all Series elements under any namespace.
+    want = {"M2.M", "M2.WM", "M2_N.M", "MMFGB.M", "MMFGB_N.M", "MMFIN.M", "MMFIN_N.M",
+            "H0.MMFIN.M", "H0.MMFIN_N.M", "H0.M3@@M2.M"}
+    found = {}
+    for series in root.iter():
+        if not series.tag.endswith("Series"):
+            continue
+        attrs = series.attrib
+        name = attrs.get("SERIES_NAME") or attrs.get("CURRENCY")  # fallback
+        if name not in want:
+            continue
+        obs = []
+        for child in series:
+            if child.tag.endswith("Obs"):
+                tp = child.attrib.get("TIME_PERIOD")
+                v = child.attrib.get("OBS_VALUE")
+                obs.append((tp, v))
+        if obs:
+            found[name] = {
+                "n": len(obs),
+                "first": obs[0],
+                "last": obs[-1],
+                "unit": attrs.get("UNIT_MULT") or attrs.get("UNIT"),
+                "freq": attrs.get("FREQ"),
+                "attrs": {k: v for k, v in attrs.items() if k not in ("SERIES_NAME",)},
+            }
+    for k in sorted(found):
+        s = found[k]
+        print(f"\n{k}")
+        print(f"  n={s['n']}  first={s['first']}  last={s['last']}")
+        print(f"  attrs: {s['attrs']}")
+    missing = want - set(found)
+    if missing:
+        print(f"\nMISSING (no observations): {sorted(missing)}")
     return 0
 
 
