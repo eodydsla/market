@@ -117,7 +117,7 @@
     const shortRows = [
       S('가격 추세 (이동평균선)', b('price_turn').display, t4(b('price_turn')), '50·100·200일선 위로 올라서야 반전'),
       H.length >= 10 && oversold(price, mean(H.slice(-10).map((r) => r.gold_close)), -10, '10개월 평균'),
-      S('달러 방향', b('dxy_turn').display, t4(b('dxy_turn')), '달러가 꺾이면 금에 유리'),
+      (() => { const dt = b('dxy_turn'), lv = (gi('dxy').value) || 0, high = lv >= 100, tone = dt.score >= 60 ? 'ok' : dt.score >= 30 ? 'neu' : (high ? 'neu' : 'warn'); return S('달러 방향', dt.display + (high ? ` · 수준 ${lv.toFixed(1)} (높음)` : ''), tone, high ? '수준이 이미 높아 꺾이면 금에 가장 유리' : '달러가 꺾이면 금에 유리'); })(),
       S('실질금리 방향', b('ry_turn').display, t4(b('ry_turn')), '실질금리가 꺾이면 금에 유리'),
       S('연준 금리 기대', b('fed_turn').display || gi('fed').display, b('fed_turn').score != null ? t4(b('fed_turn')) : s5(gi('fed')), '인하 기대가 커지면 금에 유리'),
       S('투자 자금 (금 ETF)', gi('etf').display, s5(gi('etf')), '자금이 다시 들어오면 유리'),
@@ -127,10 +127,11 @@
     const gm = (yrs) => m2Now ? ratioVs(D.L.series.gold.rows, D.L.series.us_m2.rows, 1, price, m2Now, yrs) : null;
     const g5 = gm(MK.LONG_YEARS), g10 = gm(10), g15r = gm(15), g15 = g10 && g15r ? { dev: (g10.dev + g15r.dev) / 2 } : null;
     const cb = gi('cb'), cbRow = cb.display ? R('중앙은행 금 매입 (구조적 수요)', cb.display, cb.change || '', clip(50 + (cb.score || 0) * 20), '중앙은행 꾸준한 매입은 고가 지지') : null;
+    const dxy = gi('dxy'), dxyRow = dxy.value ? R('달러인덱스 (DXY · 절대 수준)', `${dxy.value.toFixed(2)}`, '85↓ 0점 · 95 50점 · 105↑ 100점', clip(50 + (dxy.value - 95) * 5), '달러 강할수록 금값 눌림 · 반대로 장기 저평가') : null;
     const long = horizon([
       lens('price', (() => { const pts = D.L.series.gold.rows.map((r) => [r[0] + 0.5, r[1]]).concat([[LR.yearFrac(H[0].month + '-01') + H.length / 24, mean(H.map((r) => r.gold_close))]]); return [trendRow(T5(pts, price, asOf), (v) => usd(v)), trendRow10(T10(pts, price, asOf), (v) => usd(v))]; })()),
       lens('real', [
-        cbRow].filter(Boolean))], LONG);
+        dxyRow, cbRow].filter(Boolean))], LONG);
     const pc = LR.calc.gold(D.L, price, asOf);
     const rAvgG = (mean(D.L.series.us_real10.rows.filter((r) => r[0] >= YEAR - 10).map((r) => r[1])) + mean(D.L.series.us_real10.rows.filter((r) => r[0] >= YEAR - 15).map((r) => r[1]))) / 2;
     const ultra = horizon([
