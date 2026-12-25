@@ -2378,5 +2378,13 @@
   "total": 0.72,
   "asOf": "2026-12-23",
   "source": "Cboe 일별 시장 통계 (풋/콜 비율)"
+ },
+ "m2_ext": {
+  "value": 28957.7,
+  "month": "2026-11",
+  "unit": "십억 달러",
+  "source": "FRB H.6 (M2+MMFGB) + Z.1 FL634090005.Q (기준 분기 2026-09-30)",
+  "method": "M2 + (Z.1 총 MMF − H.6 소매 MMF, 분기 forward-fill)",
+  "note": "M2 밖 일부 MMF도 포함될 수 있음"
  }
 }
