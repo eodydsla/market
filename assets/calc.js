@@ -52,6 +52,16 @@
     const x = one(10), y = one(15), devA = (x.a + y.a) / 2, devT = (x.t + y.t) / 2; return { devA, devT, avg: (x.base + y.base) / 2, trend: (x.tb + y.tb) / 2, score: (ratioScore(devA) + ratioScore(devT)) / 2 }; };
   const atRow = (name, nowTxt, at, fmt, note, w) => { const r = R(name, nowTxt || `평균 대비 ${sg(at.devA)}% · 추세 대비 ${sg(at.devT)}%`, fmt ? `10~15년 평균 ${fmt(at.avg)} 대비 ${sg(at.devA)}% · 상승 추세선 ${fmt(at.trend)} 대비 ${sg(at.devT)}% (둘을 반씩)` : `10~15년 평균 대비 ${sg(at.devA)}% · 10~15년 상승 추세선 대비 ${sg(at.devT)}% (둘을 반씩 반영)`, at.score, note); if (w) r.w = w; return r; };
   const ratioPts = (rowsA, rowsB, scale) => { const m = new Map(rowsB); return rowsA.filter((r) => m.has(r[0])).map((r) => [r[0] + 0.5, r[1] * scale / m.get(r[0])]); };
+  // 과거 전체 분포 대비 현재 수준의 백분위 (낮은 분위 = 자산이 통화량 대비 싸다 = 저평가)
+  const absLevel = (pts, now) => { const vals = pts.map((p) => p[1]).sort((a, b) => a - b); if (!vals.length) return { rank: 50, score: 50 }; let i = 0; while (i < vals.length && vals[i] < now) i++; const rank = vals.length > 1 ? i / (vals.length - 1) * 100 : 50; return { rank, score: clip(100 - rank) }; };
+  // 초장기용: 10~15년 추세선 대비 + 과거 전체 분포 대비 절대 수준, 둘을 반씩 반영한 지표 1개
+  const atRowAbs = (name, pts, now, t, fmt, note, w) => { const at = avgTrend(pts, now, t); const lv = absLevel(pts, now); const score = (at.score + lv.score) / 2; const r = R(name, `추세 대비 ${sg(at.devT)}% · 분포 하위 ${Math.round(lv.rank)}%`, fmt ? `상승 추세선 ${fmt(at.trend)} · 과거 비율 중 ${Math.round(lv.rank)}%분위 (둘을 반씩)` : `추세 대비 ${sg(at.devT)}% · 과거 분포 ${Math.round(lv.rank)}%분위 (둘을 반씩)`, score, note); if (w) r.w = w; return r; };
+  // 장기용: 최근 10년 로그 추세선 대비 비율
+  const trend10Row = (name, pts, now, t, fmt, note, w) => { const u = pts.filter((p) => p[0] > t - 10 && p[0] <= t); if (u.length < 3) return null; const f = LR.fitLog(u); const dev = (now / f.at(t) - 1) * 100; const r = R(name, `10년 추세 대비 ${sg(dev)}%`, `10년 추세선 ${fmt ? fmt(f.at(t)) : f.at(t).toFixed(2)}`, devScore(dev), note); if (w) r.w = w; return r; };
+  // 확장 M2(기관 MMF 포함) 시리즈 선택: 있으면 us_m2_mmf, 없으면 us_m2
+  const m2ExtRows = (D) => (D.L.series.us_m2_mmf && D.L.series.us_m2_mmf.rows) || D.L.series.us_m2.rows;
+  const m2ExtNow = (D) => (D.SP && D.SP.m2_ext && D.SP.m2_ext.value) || (D.SP && D.SP.m2 && D.SP.m2.value) || null;
+  const m2ExtMonth = (D) => (D.SP && D.SP.m2_ext && D.SP.m2_ext.month) || (D.SP && D.SP.m2 && D.SP.m2.month) || '';
   // 종합 점수 = 모든 지표 점수의 평균(비중 반영). 관점(가격 위치·현실 지표)별 점수는 참고로만 보여줌
   const horizon = (lenses, map) => { lenses = lenses.filter((l) => l.rows.length); let s = 0, W = 0; for (const l of lenses) for (const r of l.rows) { const w = r.w || 1; s += r.score * w; W += w; }
     const score = Math.round(s / W), v = map(score); return { lenses, score, label: v[0], tone: v[1], weight: W }; };
@@ -123,20 +133,23 @@
       S('투자 자금 (금 ETF)', gi('etf').display, s5(gi('etf')), '자금이 다시 들어오면 유리'),
       S('투기 포지션 (CFTC)', gi('cot').display, s5(gi('cot')), '투기 매수가 많이 줄어 있으면 유리'),
       S('중앙은행 매입', gi('cb').display, s5(gi('cb')), '중앙은행 매입은 하단을 받쳐줌')].filter(Boolean);
-    const m2Now = D.SP && D.SP.m2 ? D.SP.m2.value : null, ry = gi('real_yield');
-    const gm = (yrs) => m2Now ? ratioVs(D.L.series.gold.rows, D.L.series.us_m2.rows, 1, price, m2Now, yrs) : null;
-    const g5 = gm(MK.LONG_YEARS), g10 = gm(10), g15r = gm(15), g15 = g10 && g15r ? { dev: (g10.dev + g15r.dev) / 2 } : null;
+    const m2eNow = m2ExtNow(D), m2eRows = m2ExtRows(D), m2eMonth = m2ExtMonth(D), ry = gi('real_yield');
+    const goldRatioPts = m2eNow ? ratioPts(D.L.series.gold.rows, m2eRows, 1) : null;
+    const goldRatioNow = m2eNow ? price / m2eNow : null;
+    const tq = LR.yearFrac(asOf);
     const cb = gi('cb'), cbRow = cb.display ? R('중앙은행 금 매입 (구조적 수요)', cb.display, cb.change || '', clip(50 + (cb.score || 0) * 20), '중앙은행 꾸준한 매입은 고가 지지') : null;
     const dxy = gi('dxy'), dxyRow = dxy.value ? R('달러인덱스 (DXY · 절대 수준)', `${dxy.value.toFixed(2)}`, '90↓ 0점 · 100 50점 · 110↑ 100점', clip(50 + (dxy.value - 100) * 5), '달러 강할수록 금값 눌림 · 반대로 장기 저평가') : null;
+    const goldLong10 = goldRatioPts && trend10Row('금값 ÷ 미국 확장 통화량 (M2+기관MMF)', goldRatioPts, goldRatioNow, tq, null, '10년 추세선 대비 비율');
     const long = horizon([
       lens('price', (() => { const pts = D.L.series.gold.rows.map((r) => [r[0] + 0.5, r[1]]).concat([[LR.yearFrac(H[0].month + '-01') + H.length / 24, mean(H.map((r) => r.gold_close))]]); return [trendRow(T5(pts, price, asOf), (v) => usd(v)), trendRow10(T10(pts, price, asOf), (v) => usd(v))]; })()),
       lens('real', [
-        dxyRow, cbRow].filter(Boolean))], LONG);
+        dxyRow, goldLong10, cbRow].filter(Boolean))], LONG);
     const pc = LR.calc.gold(D.L, price, asOf);
     const rAvgG = (mean(D.L.series.us_real10.rows.filter((r) => r[0] >= YEAR - 10).map((r) => r[1])) + mean(D.L.series.us_real10.rows.filter((r) => r[0] >= YEAR - 15).map((r) => r[1]))) / 2;
+    const goldUltra = goldRatioPts && atRowAbs('금값 ÷ 미국 확장 통화량 (M2+기관MMF)', goldRatioPts, goldRatioNow, tq, null, `연준 Z.1 기준 · M2 밖 일부 MMF 포함 · ${m2eMonth}`);
     const ultra = horizon([
       lens('price', [trendU(U2((w) => LR.calc.gold(D.L, price, asOf, w)), (v) => usd(v)), allTrend(LR.calc.gold(D.L, price, asOf, 0), (v) => usd(v), '금 태환이 끝난 1971년 이후 전체 추세 (명목 가격)')]),
-      lens('real', [g15 && R('금값 ÷ 미국 M2 통화량', `10~15년 평균 대비 ${sg(g15.dev)}%`, `10년 ${sg(g10.dev)}% · 15년 ${sg(g15r.dev)}%의 평균`, ratioScore(g15.dev)), cbRow].filter(Boolean))], ULTRA);
+      lens('real', [goldUltra, cbRow].filter(Boolean))], ULTRA);
     return { id: 'gold', name: '금', href: 'gold/', asOf, price, chart: pc, sens: LR.sens((w) => LR.calc.gold(D.L, price, asOf, w)),
       now: { text: usd(price, 1), sub: `사상 최고가 대비 ${sg(dd)}%` },
       short: shortOf(shortRows), long, ultra,
@@ -174,22 +187,27 @@
         c90 >= 3 ? '코인 시장에 들어올 대기 자금이 늘어나는 중 = 몇 달 단위로 매수 여력 증가' : c90 <= -3 ? '대기 자금이 빠져나가는 중 = 몇 달 단위로 매수 여력 감소' : '대기 자금 변화가 크지 않음 · 90일 ±3%가 기준')); }
     const p5 = since(P, LP.d, MK.LONG_YEARS), ath = Math.max(...p5.map((r) => r.p)), athR = p5.find((r) => r.p === ath), dd = (LP.p / ath - 1) * 100;
     const byY = {}; for (const r of P) (byY[+r.d.slice(0, 4)] = byY[+r.d.slice(0, 4)] || []).push(r.p);
-    const bm = D.SP && D.SP.m2 ? ratioVs(Object.entries(byY).filter(([y]) => +y < YEAR).map(([y, x]) => [+y, mean(x)]), D.L.series.us_m2.rows, 1, LP.p, D.SP.m2.value, MK.LONG_YEARS) : null;
+    const btcYR = Object.entries(byY).filter(([y]) => +y < YEAR).map(([y, x]) => [+y, mean(x)]);
+    const btcM2eNow = m2ExtNow(D), btcM2eMonth = m2ExtMonth(D);
+    const btcRatioPts = btcM2eNow ? ratioPts(btcYR, m2ExtRows(D), 1) : null;
+    const btcRatioNow = btcM2eNow ? LP.p / btcM2eNow : null;
+    const btcTq = LR.yearFrac(LP.d);
     const P14 = P.filter((r) => r.d >= new Date(new Date(LP.d).getTime() - 1400 * 864e5).toISOString().slice(0, 10)), wkB = {};
     for (const r of P14) { const k = Math.floor(new Date(r.d).getTime() / (7 * 864e5)); (wkB[k] = wkB[k] || []).push(r.p); }
     const w200 = Object.keys(wkB).length >= 150 ? mean(Object.values(wkB).map(mean)) : null, wRatio = w200 ? LP.p / w200 : null;
     const wRow = w200 && R('200주 이동평균 대비', `${wRatio.toFixed(2)}배`, `200주 평균 약 ${usd(w200)} · 바닥 1배, 고점 3~5배`, clip(100 - (wRatio - 0.8) / 2.2 * 100), '반감기 한 바퀴 평균');
     const mv = D.OC && D.OC.mvrv, mvRow = mv && R('MVRV (시가총액 ÷ 실현가치)', `${mv.value}`, `${mv.date} · 실현가격 약 ${usd(LP.p / mv.value)}`, clip(100 - (mv.value - 0.8) / 2.7 * 100), '1 미만=전체 평균 손실 · 고점 3.5+');
     const lossScore = loss <= 55 ? clip(loss / 55 * 60) : clip(60 + (loss - 55) / 15 * 40);
+    const btcLong10 = btcRatioPts && trend10Row('비트코인 ÷ 미국 확장 통화량 (M2+기관MMF)', btcRatioPts, btcRatioNow, btcTq, null, '10년 추세선 대비');
     const long = horizon([
       lens('price', (() => { const pts = P.map((r) => [LR.yearFrac(r.d), r.p]); return [trendRow(T5(pts, LP.p, LP.d), (v) => usd(v)), trendRow10(T10(pts, LP.p, LP.d), (v) => usd(v))]; })()),
-      lens('real', [mvRow, wRow].filter(Boolean).concat([R('UTXO 손실 비율 (보유자 단가 대비)', `${loss.toFixed(1)}%`, '55%↑ 역사적 바닥권', lossScore, '산 가격 미만으로 든 비율')]
+      lens('real', [mvRow, wRow, btcLong10].filter(Boolean).concat([R('UTXO 손실 비율 (보유자 단가 대비)', `${loss.toFixed(1)}%`, '55%↑ 역사적 바닥권', lossScore, '산 가격 미만으로 든 비율')]
 ))], LONG);
     const pw = LR.btcPower(P.map((r) => [r.d, r.p])), fair = pw.fair(LP.d), dev = (LP.p / fair - 1) * 100;
     const all = rows.filter((r) => r[0] >= `${YEAR - LR.WINDOW}`).map((r) => parseFloat(r[1])), lp = pct(all, loss);
     const ultra = horizon([
       lens('price', [R('장기 로그 추세선(파워 법칙) 대비', `${sg(dev)}%`, `추세가 약 ${usd(fair)} · 2013년~`, devScore(dev))]),
-      lens('real', [mvRow, wRow].filter(Boolean).concat(bm ? [R('비트코인 ÷ 미국 M2 통화량', `5년 평균 대비 ${sg(bm.dev)}%`, `M2 ${Math.round(D.SP.m2.value).toLocaleString('en-US')}B (${D.SP.m2.month})`, ratioScore(bm.dev / 2), '±60%가 0/100점')] : []).concat([R(`UTXO 손실 비율 · 최근 ${LR.WINDOW}년 중 위치`, `${loss.toFixed(1)}%`, `${rows.find((r) => r[0] >= `${YEAR - LR.WINDOW}`)[0].slice(0, 4)}년~ 중 낮았던 때 ${Math.round(lp)}%`, lp)]))], ULTRA);
+      lens('real', [mvRow, wRow].filter(Boolean).concat(btcRatioPts ? [atRowAbs('비트코인 ÷ 미국 확장 통화량 (M2+기관MMF)', btcRatioPts, btcRatioNow, btcTq, null, `연준 Z.1 기준 · M2 밖 일부 MMF 포함 · ${btcM2eMonth}`)] : []).concat([R(`UTXO 손실 비율 · 최근 ${LR.WINDOW}년 중 위치`, `${loss.toFixed(1)}%`, `${rows.find((r) => r[0] >= `${YEAR - LR.WINDOW}`)[0].slice(0, 4)}년~ 중 낮았던 때 ${Math.round(lp)}%`, lp)]))], ULTRA);
     return { id: 'btc', name: '비트코인', href: 'btc/', asOf: last[0], price: LP.p, power: pw, fair,
       now: { text: usd(LP.p), sub: `손실 상태 UTXO ${loss.toFixed(1)}%` },
       short: shortOf(shortRows), long, ultra,
@@ -276,12 +294,17 @@
     const sc = P.annual_avg['2025'] / D.L.series.us_share.rows.find((r) => r[0] === 2025)[1];
     const rv = (yrs) => ({ g: P.gdp ? ratioVs(D.L.series.us_share.rows, D.L.series.us_gdp.rows, sc, close, P.gdp.value, yrs) : null, m: P.m2 ? ratioVs(D.L.series.us_share.rows, D.L.series.us_m2.rows, sc, close, P.m2.value, yrs) : null });
     const r5 = rv(MK.LONG_YEARS), ra = rv(10), rb = rv(15), r15 = { g: ra.g && rb.g ? { dev: (ra.g.dev + rb.g.dev) / 2 } : null, m: ra.m && rb.m ? { dev: (ra.m.dev + rb.m.dev) / 2 } : null };
+    const spM2eNow = m2ExtNow(D), spM2eMonth = m2ExtMonth(D), spTq = LR.yearFrac(P.asOf);
+    const spRatioPts = spM2eNow ? ratioPts(D.L.series.us_share.rows, m2ExtRows(D), sc) : null;
+    const spRatioNow = spM2eNow ? close / spM2eNow : null;
+    const spLong10 = spRatioPts && trend10Row('지수 ÷ 미국 확장 통화량 (M2+기관MMF)', spRatioPts, spRatioNow, spTq, null, '10년 추세선 대비');
     const long = horizon([
       lens('price', (() => { const pts = M.map((r) => [LR.yearFrac(r[0] + '-15'), r[1]]), fm = (v) => Math.round(v).toLocaleString('en-US');
         return [trendRow(T5(pts, close, P.asOf), fm), trendRow10(T10(pts, close, P.asOf), fm)]; })()),
       lens('real', [R('선행 PER (이익 대비)', `${pe.value}배`, `최근 25년 평균 ${pe.avg25}배 · 10년 평균 ${pe.avg10}배`, peScore(pe.avg25, pe.value), '앞 12개월 예상 이익 기준'),
         y10 != null && R('미국 10년 국채 금리 (절대 수준)', `${y10.toFixed(2)}%`, `2%↓ 100 · 3.5% 50 · 5% 20 · 10%↑ 0 · 비선형`, rateScore(y10), '금리 낮을수록 주식 유리'),
         usMarginRow(D),
+        spLong10,
       ].filter(Boolean))], LONG);
     const pc = LR.calc.sp500price(D.L, close, P.asOf, sc);
     const BQ = P.buffett && P.buffett.quarterly || [], bf = BQ.length && P.buffett.sp_at_q ? (() => { const L = BQ[BQ.length - 1], now = L[1] * close / P.buffett.sp_at_q.value, y = +L[0].slice(0, 4),
@@ -297,12 +320,11 @@
       const ok = defs.filter((d) => last(d[0]) && last(d[0]).length > 40);
       for (const [k, name, fmt, note] of ok) { const Q = last(k), L = Q[Q.length - 1], now = L[1] * mul, at = avgTrend(Q.map((r) => [qx(r[0]), r[1]]), now, tq);
         fam.push(atRow(name, fmt(now), at, fmt, `${note} · ${L[0]} ${fmt(L[1])}에 그 뒤 S&P 변동을 곱한 추정 · ${ok.length}개가 합쳐서 지표 1개 비중`, 1 / ok.length)); } }
-    const m2at = P.m2 && avgTrend(ratioPts(D.L.series.us_share.rows, D.L.series.us_m2.rows, sc), close / P.m2.value, tq);
+    const spM2eUltra = spRatioPts && atRowAbs('지수 ÷ 미국 확장 통화량 (M2+기관MMF)', spRatioPts, spRatioNow, spTq, null, `연준 Z.1 기준 · M2 밖 일부 MMF 포함 · ${spM2eMonth}`);
     const peU = pe.avg10 && pe.avg15 ? (pe.avg10 + pe.avg15) / 2 : null;
     const ultra = horizon([
       lens('price', [trendU(U2((w) => LR.calc.sp500price(D.L, close, P.asOf, sc, w)), (v) => Math.round(v).toLocaleString('en-US')), allTrend(LR.calc.sp500price(D.L, close, P.asOf, sc, 0), (v) => Math.round(v).toLocaleString('en-US'))]),
-      lens('real', fam.concat([
-        m2at && atRow('지수 ÷ 미국 M2 통화량', null, m2at, null, `풀린 돈에 비해 주가 위치 · M2 ${Math.round(P.m2.value).toLocaleString('en-US')}십억 달러 (${P.m2.month})`)]).filter(Boolean))], ULTRA);
+      lens('real', fam.concat([spM2eUltra]).filter(Boolean))], ULTRA);
     return { id: 'sp500', name: 'S&P 500', href: 'sp500/', asOf: P.asOf, price: close, chart: pc, sens: LR.sens((w) => LR.calc.sp500price(D.L, close, P.asOf, sc, w)), erp, y10, ey,
       now: { text: Math.round(close).toLocaleString('en-US'), sub: `최고점 대비 ${sg(dd, 1)}% · 올해 ${sg(P.ytd_pct, 1)}%` },
       short: shortOf(shortRows), long, ultra,
@@ -331,18 +353,22 @@
         `선행 중앙값 ${FP.median}배${peT ? ` · 후행 중앙값 ${TP.median}배` : ''}`, sc, '선행=예상 이익, 후행=실제 이익 · 10~90점'); })();
     const erpRow = y10 != null && R('미국 10년 국채 금리 (절대 수준)', `${y10.toFixed(2)}%`, `2%↓ 100 · 3.5% 50 · 5% 20 · 10%↑ 0 · 비선형`, rateScore(y10), '성장주는 금리에 특히 민감');
     const marginRow = usMarginRow(D);
+    const ndTq = LR.yearFrac(P.asOf);
+    const ndM2eNow = m2ExtNow(D), ndM2eMonth = m2ExtMonth(D);
+    const ndRatioPts = ndM2eNow ? ratioPts(D.L.series.nasdaq.rows, m2ExtRows(D), 1) : null;
+    const ndRatioNow = ndM2eNow ? close / ndM2eNow : null;
+    const ndLong10 = ndRatioPts && trend10Row('지수 ÷ 미국 확장 통화량 (M2+기관MMF)', ndRatioPts, ndRatioNow, ndTq, null, '10년 추세선 대비');
     const long = horizon([
       lens('price', (() => { const pts = M.map((r) => [LR.yearFrac(r[0] + '-15'), r[1]]); return [trendRow(T5(pts, close, P.asOf), f), trendRow10(T10(pts, close, P.asOf), f)]; })()),
-      lens('real', [peRow, erpRow, marginRow, concRow(D, 'nasdaq')].filter(Boolean))], LONG);
+      lens('real', [peRow, erpRow, marginRow, concRow(D, 'nasdaq'), ndLong10].filter(Boolean))], LONG);
     const pc = LR.calc.nasdaq(D.L, close, P.asOf);
     const Ud = U2((w) => LR.calc.nasdaq(D.L, close, P.asOf, w));
-    const tq = LR.yearFrac(P.asOf), fx = (v) => (v * 1000).toFixed(2);
-    const gat = SP && SP.gdp && avgTrend(ratioPts(D.L.series.nasdaq.rows, D.L.series.us_gdp.rows, 1), close / SP.gdp.value, tq);
-    const mat = SP && SP.m2 && avgTrend(ratioPts(D.L.series.nasdaq.rows, D.L.series.us_m2.rows, 1), close / SP.m2.value, tq);
+    const gat = SP && SP.gdp && avgTrend(ratioPts(D.L.series.nasdaq.rows, D.L.series.us_gdp.rows, 1), close / SP.gdp.value, ndTq);
+    const ndM2eUltra = ndRatioPts && atRowAbs('지수 ÷ 미국 확장 통화량 (M2+기관MMF)', ndRatioPts, ndRatioNow, ndTq, null, `연준 Z.1 기준 · M2 밖 일부 MMF 포함 · ${ndM2eMonth}`);
     const ultra = horizon([
       lens('price', [trendU(Ud, f), allTrend(LR.calc.nasdaq(D.L, close, P.asOf, 0), f, '기록이 있는 1972년 이후 전체 추세 · 닷컴 거품기도 포함')]),
       lens('real', [gat && atRow('지수 ÷ 미국 명목 GDP (나스닥판 버핏지수)', null, gat, null, '경제 규모 대비 · 기술주 비중이 꾸준히 커져 와서 상승 추세선도 함께 봄'),
-        mat && atRow('지수 ÷ 미국 M2 통화량', null, mat, null, '풀린 돈 대비 · 상승 추세선도 함께 봄'),
+        ndM2eUltra,
         ].filter(Boolean))], ULTRA);
     return { id: 'nasdaq', name: '나스닥', href: 'nasdaq/', asOf: P.asOf, price: close, chart: pc, sens: LR.sens((w) => LR.calc.nasdaq(D.L, close, P.asOf, w)), dd, rel, M,
       now: { text: f(close), sub: `최고점 대비 ${sg(dd, 1)}% · 올해 ${sg(P.ytd_pct, 1)}%` },
