@@ -33,25 +33,20 @@ def probe(name: str, url: str, headers: dict = None) -> None:
 
 
 def main() -> int:
-    # A. DBnomics
+    # A. DBnomics (need correct dataset code; try search first)
     probe(
-        "DBnomics FRED/IMFSL",
-        "https://api.db.nomics.world/v22/series/FRED/IMFSL?observations=1&format=json",
+        "DBnomics search M2SL",
+        "https://api.db.nomics.world/v22/search?q=M2SL",
     )
     probe(
-        "DBnomics FRED/M2SL",
-        "https://api.db.nomics.world/v22/series/FRED/M2SL?observations=1&format=json",
-    )
-    probe(
-        "DBnomics FRED/MMMFFAQ027S",
-        "https://api.db.nomics.world/v22/series/FRED/MMMFFAQ027S?observations=1&format=json",
+        "DBnomics providers",
+        "https://api.db.nomics.world/v22/providers",
     )
 
-    # B. Federal Reserve DDP - H.6 all series as CSV
-    # Series lookup (H.6 release; MFM = Money and Financial Markets, Mem = memo items)
+    # B. Federal Reserve DDP - full H.6 CSV bundle (no series id needed)
     probe(
-        "FRB DDP H.6 CSV",
-        "https://www.federalreserve.gov/datadownload/Output.aspx?rel=H6&series=d7cbe87b06410f0c1c38b4ec2e62dcd3&filetype=csv&label=include&layout=seriescolumn&from=01/01/2019&to=12/01/2026",
+        "FRB DDP H.6 full CSV",
+        "https://www.federalreserve.gov/datadownload/Output.aspx?rel=H6&filetype=csv&label=include&layout=seriescolumn",
     )
 
     # C. FRED direct CSV (already known to timeout but confirm)
