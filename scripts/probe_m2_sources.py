@@ -1,85 +1,54 @@
 #!/usr/bin/env python3
-"""GH Actions에서 공개 데이터 소스 접근성 테스트 v3.
-
-- 연준 DDP H.6 SDMX zip
-- 연준 DDP Z.1 SDMX zip (가정)
-- DBnomics FED 제공자 H6, Z1 데이터셋
-"""
+"""H.6 SDMX zip 안의 시리즈 코드 조사."""
 import io
+import re
 import sys
 import urllib.request
 import zipfile
 
 
-def probe_bytes(name: str, url: str) -> bytes | None:
-    print(f"\n=== {name}\n  {url}")
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 probe"})
-        with urllib.request.urlopen(req, timeout=120) as resp:
-            body = resp.read()
-            print(f"  status={resp.status}  bytes={len(body)}  content-type={resp.headers.get('content-type')}")
-            return body
-    except Exception as e:  # noqa: BLE001
-        print(f"  FAIL: {type(e).__name__}: {e}")
-        return None
-
-
-def show_head(body: bytes, n: int = 20) -> None:
-    s = body[:4096].decode("utf-8", errors="replace")
-    for line in s.splitlines()[:n]:
-        print(f"    {line[:200]}")
+def get(url: str) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 probe"})
+    with urllib.request.urlopen(req, timeout=180) as resp:
+        return resp.read()
 
 
 def main() -> int:
-    # 1) 연준 DDP H.6 SDMX zip (전체)
-    h6 = probe_bytes(
-        "FRB DDP H.6 full zip",
-        "https://www.federalreserve.gov/datadownload/Output.aspx?rel=H6&filetype=zip",
-    )
-    if h6 and len(h6) > 1000:
-        try:
-            zf = zipfile.ZipFile(io.BytesIO(h6))
-            names = zf.namelist()
-            print(f"  zip members ({len(names)}):")
-            for n in names[:30]:
-                info = zf.getinfo(n)
-                print(f"    {info.file_size:>10}  {n}")
-            # XML/CSV 파일 내부 열어 보기
-            for n in names:
-                if n.lower().endswith(".csv") or n.lower().endswith(".xml"):
-                    with zf.open(n) as fh:
-                        chunk = fh.read(2000)
-                    print(f"  head of {n}:")
-                    for line in chunk.decode("utf-8", errors="replace").splitlines()[:15]:
-                        print(f"    {line[:200]}")
-                    break
-        except Exception as e:  # noqa: BLE001
-            print(f"  zip FAIL: {type(e).__name__}: {e}")
+    print("Downloading H.6 zip...")
+    h6 = get("https://www.federalreserve.gov/datadownload/Output.aspx?rel=H6&filetype=zip")
+    print(f"  {len(h6)} bytes")
+    zf = zipfile.ZipFile(io.BytesIO(h6))
+    with zf.open("H6_struct.xml") as f:
+        struct = f.read().decode("utf-8", errors="replace")
+    # SDMX series codes: look for SERIES_NAME, SeriesKey, or similar
+    # SDMX 1.0 (frb) lists series as dimension combinations. Extract series names/labels.
+    print("\nstruct.xml: 총 bytes", len(struct))
+    # 일반적으로 Code 요소에 코드 들어있음
+    codes = re.findall(r'<Code value="([^"]{2,30})"', struct)
+    print(f"Code elements: {len(codes)} (unique: {len(set(codes))})")
+    # 특정 시리즈 명을 찾을 수 있는지
+    for key in ("M2SL", "M2NS", "RMFSL", "RMFNS", "IMFSL", "IMFNS"):
+        found = key in struct
+        print(f"  {key} in struct: {found}")
 
-    # 2) Z.1 SDMX zip (가정)
-    z1 = probe_bytes(
-        "FRB DDP Z.1 full zip",
-        "https://www.federalreserve.gov/datadownload/Output.aspx?rel=Z1&filetype=zip",
-    )
-    if z1 and len(z1) > 1000:
-        try:
-            zf = zipfile.ZipFile(io.BytesIO(z1))
-            names = zf.namelist()
-            print(f"  zip members ({len(names)}, first 20):")
-            for n in names[:20]:
-                info = zf.getinfo(n)
-                print(f"    {info.file_size:>10}  {n}")
-        except Exception as e:  # noqa: BLE001
-            print(f"  zip FAIL: {type(e).__name__}: {e}")
+    # H6_data.xml 에서 Series 요소 샘플
+    with zf.open("H6_data.xml") as f:
+        head = f.read(20000).decode("utf-8", errors="replace")
+    series_decls = re.findall(r'<frb:Series\s[^>]*>', head)
+    print(f"\nFirst 5 Series declarations in H6_data.xml:")
+    for s in series_decls[:5]:
+        print(f"  {s[:300]}")
 
-    # 3) DBnomics FED 제공자 데이터셋
-    for ds in ("H6", "Z1"):
-        body = probe_bytes(
-            f"DBnomics FED/{ds} dataset",
-            f"https://api.db.nomics.world/v22/datasets/FED/{ds}",
-        )
-        if body:
-            show_head(body)
+    # Full scan: SERIES_NAME attribute values
+    with zf.open("H6_data.xml") as f:
+        all_data = f.read().decode("utf-8", errors="replace")
+    series_names = re.findall(r'SERIES_NAME="([^"]+)"', all_data)
+    uniq = sorted(set(series_names))
+    print(f"\nTotal SERIES_NAME attributes: {len(series_names)}, unique: {len(uniq)}")
+    want = [n for n in uniq if any(k in n for k in ("M2", "MMF", "RMF", "IMF"))]
+    print("series names containing M2/MMF/RMF/IMF (top 40):")
+    for n in want[:40]:
+        print(f"  {n}")
 
     return 0
 
