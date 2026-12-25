@@ -1,17 +1,14 @@
 #!/usr/bin/env python3
 """미국 M2 + 기관용 MMF 확장 통화량 시리즈 갱신기.
 
+정의 일관성을 위해 **기관용 MMF = Z.1 총 MMF 잔액 − H.6 MMFGB(소매 MMF)** 하나만 쓴다.
+MMFIN은 검증용으로만 참고.
+
 데이터 소스 (둘 다 공개 SDMX zip, 키 불필요):
-- 연준 H.6 zip: M2.M (M2SL), MMFGB.M (RMFSL: retail MMF), MMFIN.M (IMFSL: 기관 MMF, ~2021-01 중단)
+- 연준 H.6 zip: M2.M, MMFGB.M (retail MMF), MMFIN.M (verification only)
 - 연준 Z.1 zip: FL634090005.Q (Money Market Funds; Total Financial Assets; Level, 분기, millions $)
 
-계산:
-- 1974-01 ~ 2021-01: 기관 MMF = MMFIN.M (10억 $, SA)
-- 2021-02 ~       : 기관 MMF = FL634090005.Q/1000 − MMFGB.M (분기값 forward-fill, 10억 $)
-- M2 확장 = M2.M + 기관 MMF
-
-접합 검증: 2019-01 ~ 2020-12 overlap. MMFIN.M vs (FL634090005/1000 − MMFGB.M).
-  연평균 절대오차 2019/2020 중 하나라도 10% 초과 시 종료 코드 2.
+검증: 2019~2020 overlap 에서 두 방식 전체 분모 평균 절대오차 > 3% 이면 종료.
 
 출력:
 - longrun/longrun.json: series.us_m2_mmf (연평균, 10억 $, 1974~)
@@ -128,11 +125,14 @@ def quarterly_to_monthly(qs: list[tuple[str, float]]) -> dict[str, float]:
 
 def main() -> int:
     h6 = fetch_h6_series({"M2.M", "MMFGB.M", "MMFIN.M"})
-    for k in ("M2.M", "MMFGB.M", "MMFIN.M"):
+    for k in ("M2.M", "MMFGB.M"):
         if k not in h6:
             print(f"ERROR: H.6 missing {k}", file=sys.stderr)
             return 2
         print(f"  H.6 {k}: {len(h6[k])} obs, last={h6[k][-1]}", flush=True)
+    has_mmfin = "MMFIN.M" in h6
+    if has_mmfin:
+        print(f"  H.6 MMFIN.M: {len(h6['MMFIN.M'])} obs, last={h6['MMFIN.M'][-1]}", flush=True)
 
     z1 = fetch_z1_series({"FL634090005.Q"})
     if "FL634090005.Q" not in z1:
@@ -140,62 +140,63 @@ def main() -> int:
         return 2
     tmf_q = z1["FL634090005.Q"]
     print(f"  Z.1 FL634090005.Q: {len(tmf_q)} obs, last={tmf_q[-1]}", flush=True)
+    tmf_q_asof = tmf_q[-1][0]
 
     m2_by = {ym(d): v for d, v in h6["M2.M"]}
     rmf_by = {ym(d): v for d, v in h6["MMFGB.M"]}
-    imf_by = {ym(d): v for d, v in h6["MMFIN.M"]}
-    # Z.1 is in millions, convert to billions
+    imf_by = {ym(d): v for d, v in h6["MMFIN.M"]} if has_mmfin else {}
     tmf_by_bil = {k: v / 1000.0 for k, v in quarterly_to_monthly(tmf_q).items()}
 
-    # 접합 검증: 2019-01 ~ 2020-12 overlap.
+    # 검증: 2019~2020 overlap, 전체 분모 기준 차이 (방식 A = Z.1−MMFGB, 방식 B = MMFIN).
     overlap = [f"{y}-{m:02d}" for y in (2019, 2020) for m in range(1, 13)]
-    diffs = []
+    detail = []
     for mo in overlap:
-        a = imf_by.get(mo)
-        b = tmf_by_bil.get(mo)
-        c = rmf_by.get(mo)
-        if a is None or b is None or c is None:
+        m2v = m2_by.get(mo); rv = rmf_by.get(mo); iv = imf_by.get(mo); tv = tmf_by_bil.get(mo)
+        if None in (m2v, rv, iv, tv):
             continue
-        inst_from_q = b - c
-        diffs.append((mo, a, inst_from_q, (inst_from_q - a) / a * 100 if a else 0.0))
-    if not diffs:
-        print("ERROR: no overlap months", file=sys.stderr)
+        inst_A = tv - rv
+        denom_A = m2v + max(0.0, inst_A)
+        denom_B = m2v + iv
+        diff = (denom_A - denom_B) / denom_B * 100
+        detail.append((mo, denom_A, denom_B, diff, inst_A, iv))
+    if not detail:
+        print("ERROR: no overlap months with all four series", file=sys.stderr)
         return 2
-    print("\n접합 검증 (MMFIN vs FL634090005/1000 − MMFGB):")
-    for mo, a, b, d in diffs:
-        print(f"  {mo}: MMFIN={a:7.1f}  Q재구성={b:7.1f}  diff={d:+5.1f}%")
-    y2019 = [d for d in diffs if d[0].startswith("2019")]
-    y2020 = [d for d in diffs if d[0].startswith("2020")]
-    avg_2019 = sum(abs(d[3]) for d in y2019) / len(y2019) if y2019 else 0
-    avg_2020 = sum(abs(d[3]) for d in y2020) / len(y2020) if y2020 else 0
-    print(f"\n평균 절대 오차: 2019 {avg_2019:.2f}%  ·  2020 {avg_2020:.2f}%")
-    if max(avg_2019, avg_2020) > 10:
-        print(f"\nABORT: 접합 단차 10% 초과", file=sys.stderr)
+    print("\n전체 분모(M2+기관 MMF) 비교 — 방식 A(Z.1−MMFGB) vs 방식 B(MMFIN):")
+    for mo, A, B, d, iA, iB in detail:
+        print(f"  {mo}: A={A:7.0f}  B={B:7.0f}  diff={d:+5.2f}%  (기관MMF A={iA:5.0f}  B={iB:5.0f})")
+    avg_diff = sum(abs(x[3]) for x in detail) / len(detail)
+    max_diff = max(abs(x[3]) for x in detail)
+    y2019 = [x for x in detail if x[0].startswith("2019")]
+    y2020 = [x for x in detail if x[0].startswith("2020")]
+    avg_2019 = sum(abs(x[3]) for x in y2019) / len(y2019) if y2019 else 0
+    avg_2020 = sum(abs(x[3]) for x in y2020) / len(y2020) if y2020 else 0
+    print(f"\n전체 분모 절대 오차 평균: 2019 {avg_2019:.2f}%  ·  2020 {avg_2020:.2f}%  ·  전체 평균 {avg_diff:.2f}%  ·  최대 {max_diff:.2f}%")
+    if max(avg_2019, avg_2020) > 3:
+        print(f"\nABORT: 전체 분모 기준 접합 단차가 3% 초과", file=sys.stderr)
         return 2
 
-    # 월별 확장 M2 생성.
+    # 월별 확장 M2 생성 — 전체 기간 단일 정의 (Z.1 − MMFGB).
     ext_by: dict[str, float] = {}
+    skipped_neg = 0
     for mo, m2v in m2_by.items():
-        if mo < "1974-01":
+        rv = rmf_by.get(mo)
+        tv = tmf_by_bil.get(mo)
+        if rv is None or tv is None:
             continue
-        if mo <= "2021-01":
-            imf = imf_by.get(mo)
-            if imf is None:
-                continue
-            ext_by[mo] = m2v + imf
-        else:
-            b = tmf_by_bil.get(mo)
-            c = rmf_by.get(mo)
-            if b is None or c is None:
-                continue
-            inst = max(0.0, b - c)
-            ext_by[mo] = m2v + inst
+        inst = tv - rv
+        if inst < 0:
+            skipped_neg += 1
+            continue
+        ext_by[mo] = m2v + inst
 
     if not ext_by:
         print("ERROR: no extended rows built", file=sys.stderr)
         return 2
+    first_month = min(ext_by)
     last_month = max(ext_by)
-    print(f"\n확장 M2 월별 {len(ext_by)}개. 최신 {last_month}: {ext_by[last_month]:.1f} 10억$")
+    print(f"\n확장 M2 월별 {len(ext_by)}개. 범위 {first_month} ~ {last_month}. 음수 스킵 {skipped_neg}")
+    print(f"  최신 {last_month}: {ext_by[last_month]:.1f} 10억$ (M2={m2_by[last_month]:.1f}, 기관MMF={ext_by[last_month]-m2_by[last_month]:.1f})")
 
     # 연평균 (6개월 이상 있는 해만).
     by_year: dict[int, list[float]] = defaultdict(list)
@@ -210,13 +211,14 @@ def main() -> int:
     lr.setdefault("series", {})["us_m2_mmf"] = {
         "title": "미국 M2 + 기관용 MMF 연평균",
         "unit": "십억 달러",
-        "source": "FRB H.6 (M2+MMFGB+MMFIN) + Z.1 FL634090005.Q",
+        "note": "기관 MMF = 연준 Z.1 총 MMF 잔액 − H.6 소매 MMF · M2 밖 일부 MMF도 포함될 수 있음",
+        "source": f"FRB H.6 (M2.M, MMFGB.M) + Z.1 FL634090005.Q (기준 분기 {tmf_q_asof})",
         "rows": [[y, v] for y, v in annual],
     }
     with open(lr_path, "w", encoding="utf-8") as f:
         json.dump(lr, f, ensure_ascii=False, indent=1)
         f.write("\n")
-    print(f"wrote {lr_path}: {len(annual)} annual rows, last {annual[-1]}")
+    print(f"wrote {lr_path}: {len(annual)} annual rows, first {annual[0]}, last {annual[-1]}")
 
     # sp500.json 에 m2_ext.
     sp_path = os.path.join(ROOT, "sp500", "data", "sp500.json")
@@ -226,8 +228,9 @@ def main() -> int:
         "value": round(ext_by[last_month], 1),
         "month": last_month,
         "unit": "십억 달러",
-        "source": "FRB H.6 + Z.1",
-        "method": "M2 + (≤2021-01) MMFIN or (≥2021-02) Z.1 총MMF − MMFGB (분기 ff)",
+        "source": f"FRB H.6 (M2+MMFGB) + Z.1 FL634090005.Q (기준 분기 {tmf_q_asof})",
+        "method": "M2 + (Z.1 총 MMF − H.6 소매 MMF, 분기 forward-fill)",
+        "note": "M2 밖 일부 MMF도 포함될 수 있음",
     }
     with open(sp_path, "w", encoding="utf-8") as f:
         json.dump(sp, f, ensure_ascii=False, indent=1)
