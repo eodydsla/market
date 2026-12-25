@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""H.6 SDMX: 시리즈별 첫/마지막 관측값을 뽑아 코드-정의 매핑 확인."""
+"""Z.1 SDMX zip: MMF 관련 시리즈만 추려 찍기."""
 import io
 import sys
 import urllib.request
@@ -9,62 +9,49 @@ import zipfile
 
 def get(url: str) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 probe"})
-    with urllib.request.urlopen(req, timeout=180) as resp:
+    with urllib.request.urlopen(req, timeout=300) as resp:
         return resp.read()
 
 
 def main() -> int:
-    h6 = get("https://www.federalreserve.gov/datadownload/Output.aspx?rel=H6&filetype=zip")
-    print(f"H.6 zip: {len(h6)} bytes")
-    zf = zipfile.ZipFile(io.BytesIO(h6))
-    with zf.open("H6_data.xml") as f:
-        data = f.read()
-    print(f"H6_data.xml: {len(data)} bytes")
-    root = ET.fromstring(data)
-    # namespaces
-    ns = {
-        "msg": "http://www.SDMX.org/resources/SDMXML/schemas/v1_0/message",
-        "frb": "http://www.federalreserve.gov/structure/compact/H6_H6",
-        "frb_m1": "http://www.federalreserve.gov/structure/compact/H6_H6_M1",
-        "frb_m2": "http://www.federalreserve.gov/structure/compact/H6_H6_M2",
-        "frb_mem": "http://www.federalreserve.gov/structure/compact/H6_H6_MEMO",
-        "frb_m3": "http://www.federalreserve.gov/structure/compact/H6_H6M3_DISCONTINUED",
-        "common": "http://www.SDMX.org/resources/SDMXML/schemas/v1_0/common",
-    }
-    # Iterate over all Series elements under any namespace.
-    want = {"M2.M", "M2.WM", "M2_N.M", "MMFGB.M", "MMFGB_N.M", "MMFIN.M", "MMFIN_N.M",
-            "H0.MMFIN.M", "H0.MMFIN_N.M", "H0.M3@@M2.M"}
-    found = {}
-    for series in root.iter():
-        if not series.tag.endswith("Series"):
-            continue
-        attrs = series.attrib
-        name = attrs.get("SERIES_NAME") or attrs.get("CURRENCY")  # fallback
-        if name not in want:
-            continue
-        obs = []
-        for child in series:
-            if child.tag.endswith("Obs"):
-                tp = child.attrib.get("TIME_PERIOD")
-                v = child.attrib.get("OBS_VALUE")
-                obs.append((tp, v))
-        if obs:
-            found[name] = {
-                "n": len(obs),
-                "first": obs[0],
-                "last": obs[-1],
-                "unit": attrs.get("UNIT_MULT") or attrs.get("UNIT"),
-                "freq": attrs.get("FREQ"),
-                "attrs": {k: v for k, v in attrs.items() if k not in ("SERIES_NAME",)},
-            }
-    for k in sorted(found):
-        s = found[k]
-        print(f"\n{k}")
-        print(f"  n={s['n']}  first={s['first']}  last={s['last']}")
-        print(f"  attrs: {s['attrs']}")
-    missing = want - set(found)
-    if missing:
-        print(f"\nMISSING (no observations): {sorted(missing)}")
+    print("Downloading Z.1 zip (~37MB)...")
+    z1 = get("https://www.federalreserve.gov/datadownload/Output.aspx?rel=Z1&filetype=zip")
+    print(f"Z.1 zip: {len(z1)} bytes")
+    zf = zipfile.ZipFile(io.BytesIO(z1))
+    with zf.open("Z1_data.xml") as f:
+        print("Parsing Z.1 XML (iterparse for memory)...")
+        # 621MB XML: use iterparse
+        wanted_prefixes = ("FL634090005", "FL633090005", "FL634090", "FL633090", "LM634090")
+        out = []
+        count = 0
+        for event, elem in ET.iterparse(f, events=("end",)):
+            tag = elem.tag.split("}")[-1]
+            if tag != "Series":
+                continue
+            count += 1
+            name = elem.attrib.get("SERIES_NAME", "")
+            if not name.startswith(wanted_prefixes):
+                elem.clear()
+                continue
+            obs = []
+            for child in elem:
+                if child.tag.endswith("Obs"):
+                    obs.append((child.attrib.get("TIME_PERIOD"), child.attrib.get("OBS_VALUE")))
+            if obs:
+                out.append({
+                    "name": name,
+                    "n": len(obs),
+                    "first": obs[0],
+                    "last": obs[-1],
+                    "freq": elem.attrib.get("FREQ"),
+                    "unit_mult": elem.attrib.get("UNIT_MULT"),
+                })
+            elem.clear()
+            if count % 2000 == 0:
+                print(f"  ...scanned {count}, matched {len(out)}")
+        print(f"\nScanned {count} Series. Matched {len(out)}")
+        for r in out[:60]:
+            print(f"  {r['name']}  n={r['n']}  first={r['first']}  last={r['last']}  freq={r['freq']} mult={r['unit_mult']}")
     return 0
 
 
